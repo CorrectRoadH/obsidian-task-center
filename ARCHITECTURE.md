@@ -688,7 +688,7 @@ Undo 栈：
 
 **(1) per-tab cursor 状态的唯一持有与持久化。** 这些字段是外壳独占的状态真相源，外部子模块**绝不**直接读写，只能经 §7.6 的 Port 间接访问：
 
-- `state: ViewState`（`view/state.ts:6`）：`tab / anchorISO / savedViewId / expandedDays / selectedMonthDay / collapsedWeeks / selectedTaskId / expandedAreaByTab`。其中 `expandedAreaByTab`（`Record<tabId, areaIndex>`，US-511）记录移动端各 tab 当前展开哪个 area，会话态、不持久化；缺省回退首个内容 area。
+- `state: ViewState` 保留 `tab / anchorISO / savedViewId / selectedWeekDay / selectedMonthDay / collapsedWeeks / selectedTaskId`。切换宽度不重置选中日期。
 - `tabDrafts: Map<string, QueryPreset>`（per-tab 草稿，§1.4 `draftByTabId` 的运行时实现）。
 - `justCompletedIds: Set<string>` + `skipNextRefreshClear`（US-153 linger 状态机，§4.2.1）。
 - `tasks / _effectiveTasks / _taskIndex`（数据基线与派生缓存）。
@@ -702,7 +702,7 @@ Undo 栈：
 
 **(3) 组合根（Composition Root）。** 这是本次重构给外壳新增的核心定位：外壳**实现**各 Port（§7.6–§7.9），把 Port 实现**注入**各 view/ 子模块，并路由顶层事件。具体三件：
 
-- **渲染调度根**：`render`（`view.ts:686`）→ 迁移门 gate → 建 `_taskIndex` → `applyMobileLayoutAttr` → `renderTabBar` / `renderMobileStatusRow` / `renderToolbar` / `renderViewLayout`（`view.ts:3024`）→ `renderLayoutNode`（`view.ts:3042`，layout 树 DFS 分派 area；移动端把 area 包成单开手风琴 §4.5）→ Footer / `renderMobileActionBar`（**移动端两者都不渲染**，§4.5 US-512）。这些**调用**各子模块，不被子模块调用，没有可抽的窄接口，按定义留外壳。
+- **渲染调度根**：`render`（`view.ts:686`）→ 迁移门 gate → 建 `_taskIndex` → `applyPresentation` → `renderTabBar` / `renderMobileStatusRow` / `renderToolbar` / `renderViewLayout`（`view.ts:3024`）→ `renderLayoutNode`（`view.ts:3042`，layout 树 DFS 分派 area；移动端把 area 包成单开手风琴 §4.5）→ Footer / `renderMobileActionBar`（**移动端两者都不渲染**，§4.5 US-512）。这些**调用**各子模块，不被子模块调用，没有可抽的窄接口，按定义留外壳。
 - **注入点**：渲染调度时把 `CalendarRenderPort` / `CardRenderPort` / `SavedViewMutationPort` / `TaskActionsPort` / `PresentationCtx`（§7.7）的实例传给对应子模块函数，取代现在传 `this`。
 - **api / projectArea 调用**：所有 mutation 经 `this.api.*`（done/undone/schedule/drop/nest/tag），所有投影经 `query/projection.ts` 的 `projectArea`。外壳不直接解析 vault、不手写 writer mutation（§2.1）。
 
@@ -797,7 +797,7 @@ E2E 和 UI 自动化依赖稳定 `data-*`，不依赖 CSS 类名或文案：
 
 | 模块（落点） | 职责 | 依赖的 Port | 状态 | 主要符号（view.ts 行号） |
 | --- | --- | --- | --- | --- |
-| `view/render/calendar.ts` | week/month 时间轴渲染、范围导航、移动端选中日 panel | `CalendarRenderPort`（§7.7）+ `PresentationCtx` | 待抽 needs-port | `renderWeek` 2262 / `renderMonth` 2438 / `renderRangeNav` 1324 / `renderMobileMonthDayPanel` 2556 / `scopeTasksToArea` 2256 |
+| `view/render/calendar.ts` | week/month 时间轴渲染、范围导航、移动端选中日 panel | `CalendarRenderPort`（§7.7）+ `PresentationCtx` | 待抽 needs-port | `renderWeek` 2262 / `renderMonth` 2438 / `renderRangeNav` 1324 / `renderDayOutline` 2556 / `scopeTasksToArea` 2256 |
 | `view/render/calendar-grid.ts` | **纯逻辑**：`buildWeekDays(anchorISO,weekStartsOn)` / `buildMonthGrid(...)` / `columnStats` | 无（纯函数，禁 DOM，§2.1） | 可立即抽 **clean** | `columnStats` 2367（已纯，仅 import `formatMinutes`）；网格计算现内联于 `renderWeek`/`renderMonth` |
 | `view/render/card.ts` | 卡片/子卡 DOM 结构、父子展开、事件 wiring、移动手势接线 | `CardRenderPort`（§7.7）+ `PresentationCtx` | 待抽 needs-port | `renderCard` 3311 / `renderSubcard` 3499 / `wireCardEvents` 3661 / `renderTaskTags` 3573 |
 | `view/saved-view-actions.ts` | saved-view CRUD 编排（创建/复制/重命名/删除/隐藏/默认/恢复/激活/重排/保存当前） | `SavedViewMutationPort`（§7.8）+ `SavedViewPromptsPort` | 待抽 needs-port | `copySavedView` 1902 / `setDefaultSavedView` 1913 / `reorderQueryTab` 1930 / `renameSavedView` 1936 / `toggleSavedViewHidden` 1960 / `deleteSavedViewWithConfirm` 2003 / `restoreBuiltinSavedView` 2127 / `saveCurrentView` 3990 |
@@ -856,12 +856,12 @@ export interface CalendarRenderPort {
 
   // ── 语义化状态读写（取代直接写 state.* + this.render()）──
   setAnchor(iso: string): void;               // 取代 renderRangeNav 直写 state.anchorISO + render
-  readonly weekExpanded: { has(day: string): boolean; toggle(day: string): void };   // week 移动端折叠（持久于 state.expandedDays）
+  readonly weekSelection: { day: string | null; select(day: string): void };
   readonly monthSelection: { day: string | null; select(day: string): void };        // month 选中日（select 内清 selectedTaskId 并重渲）
 }
 ```
 
-**为什么这样切能真解耦**：簇内现直接读写 4 个 `state` 字段（`anchorISO`/`expandedDays`/`selectedMonthDay`/`selectedTaskId`）并直接 `this.render()`。换成 `setAnchor`/`weekExpanded.toggle`/`monthSelection.select` 语义回调后，外壳保留状态所有权与 `render` 节奏，**不必把 state 改 public**。`renderRangeNav`(1324) 与 `renderMobileMonthDayPanel`(2556) 作 calendar 模块**私有函数**，靠同一 Port 驱动，桌面和移动端均经区域头注入由外壳装配（`renderRangeNav` 作 `opts.renderNav` 回调传入），使 week/month 不依赖装配顺序。
+**为什么这样切能真解耦**：簇内现直接读写 4 个 `state` 字段（`anchorISO`/`selectedWeekDay`/`selectedMonthDay`/`selectedTaskId`）并直接 `this.render()`。换成 `setAnchor`/`weekSelection.select`/`monthSelection.select` 语义回调后，外壳保留状态所有权与 `render` 节奏，**不必把 state 改 public**。`renderRangeNav`(1324) 与 `renderDayOutline`(2556) 作 calendar 模块**私有函数**，靠同一 Port 驱动，桌面和移动端均经区域头注入由外壳装配（`renderRangeNav` 作 `opts.renderNav` 回调传入），使 week/month 不依赖装配顺序。
 
 **先可抽的 clean 子集**：`columnStats`(2367) 已纯，连同新增 `buildWeekDays` / `buildMonthGrid` 一起进 `view/render/calendar-grid.ts`（纯逻辑禁 DOM，§2.1），让带 Port 的渲染壳变薄。
 
@@ -1137,7 +1137,7 @@ export interface PresentationCtx {
 > **落地实况（截至本轮，覆盖本节后续的设计草案）**：本节是 §4 的早期设计草案，**部分已落地、其余按 §7.14 与 REFACTOR §4.7 评审判定不做**：
 > - **纯核心两半已落地、且是分开两表**，不是合一的 `AREA_SPECS`：能力侧 = `src/areas.ts` 的 `AreaHandler` 层次 + `HANDLERS: Record<AreaType|"unknown", AreaHandler>`；投影侧 = `src/query/projection.ts` 的 `AREA_PROJECTORS: Record<AreaType|"unknown", AreaProjector>`（投影 switch 已消除，`today` 显式注入）。两表都带 exhaustive 编译检查。
 > - **渲染侧已落地为 `AREA_RENDERERS: Record<AreaType|"unknown", (v, el, area, idx)=>void>`**（`src/view.ts`，消除 `renderLayoutNode` 的最后一处 `switch(node.type)`），值是 step8/9 抽出的**收-v 函数**（`renderListArea` / `calendar.ts:renderWeek|renderMonth` / `renderTrashZone` / `renderUnknownArea`）。
-> - **下文的 `AreaView.mount` 生命周期对象 + 窄 `AreaViewPorts` + `AREA_VIEWS` 表不采纳**：按 §7.14 第 11 步「窄 Port/DIP 对单宿主插件是过度设计、收 v 是正确终态」，以及 REFACTOR §4.7 的多维度+对抗式评审结论——渲染函数无跨渲染实例状态（`expandedDays`/`selectedMonthDay` 都在 `v.state`、整树重渲染），AreaView 是为不存在的生命周期造容器；§4.7 的 `AreaKind` 合一对象 / `AreaSettingsSpec` DSL（旗舰示例 `firstDayOfWeek`/`density` 实为未接线死字段）一并不采纳。
+> - **下文的 `AreaView.mount` 生命周期对象 + 窄 `AreaViewPorts` + `AREA_VIEWS` 表不采纳**：按 §7.14 第 11 步「窄 Port/DIP 对单宿主插件是过度设计、收 v 是正确终态」，以及 REFACTOR §4.7 的多维度+对抗式评审结论——渲染函数无跨渲染实例状态（`selectedWeekDay`/`selectedMonthDay` 都在 `v.state`、整树重渲染），AreaView 是为不存在的生命周期造容器；§4.7 的 `AreaKind` 合一对象 / `AreaSettingsSpec` DSL（旗舰示例 `firstDayOfWeek`/`density` 实为未接线死字段）一并不采纳。
 > - 因此「area 渲染走注册表而非 switch」这个**目标已达成**（三张同构注册表：能力/投影/渲染），只是落地形态是收-v 函数表，而非下文的 `AreaSpec`/`AreaView` 双对象。下文保留作设计沿革。
 
 area 渲染走**注册表**而非 `switch(area.type)`（现 `view.ts:renderLayoutNode`(3042) / `query/projection.ts` 的 `switch`，`default→list` 会把新 type 静默当 list）。分两组 strategy + 全量注册表：
@@ -1387,7 +1387,7 @@ function shouldSubmitEnter(e: KeyboardEvent): boolean {
 - 移动端卡片设置 `touch-action: pan-y`。
 - 移动端首屏不挂载桌面搜索输入和筛选控件；Query 编辑 bottom sheet 复用同一套 filter controls，避免双份状态。
 - 移动端 toolbar、body、week row、card 的布局必须基于父容器宽度收缩，不依赖横向滚动承载主路径控件。
-- 移动端 Query tab strip 是例外的横向 pan 区：设置横向 overflow、固定高度、隐藏纵向 overflow，并禁用 tab 拖拽 / dwell / 快捷键提示。
+- 标签栏按可用宽度测量并收纳溢出项。触屏禁用标签拖拽、悬停切换和快捷键提示。
 - “更多”溢出入口（US-109q）按平台分形态，但共用同一行渲染 `renderOverflowTabEntries`：桌面是锚在“更多”按钮的就地下拉浮层（`bt-overflow-tabs-menu`，`position: absolute` + `z-index`），开合状态记在 view 实例字段 `overflowTabsMenuOpen` 上，靠 `render()` 重渲染呈现；关闭复用 area 过滤同一套机制——全局 `pointerdown`（capture）经 `isClickInsideFilterControls` 判定外部点击、`Esc` keydown、选中行后、再次点按钮 toggle。`registerDomEvent` 注册的监听随 view 卸载自动清理，不留全局泄漏。移动端（`mobileLayout`）仍走 `BottomSheet`。窄下拉不承载拖拽重排，溢出 tab 的排序入口在「管理 Tabs」面板。下拉容器与每行保留一等 `data-tab-id` / `data-query-tab-id` / `data-query-tab-dirty` / `data-query-tab-default` 属性，与原 sheet 行契约一致，便于 e2e 断言。
 - 列表容器设置 `overscroll-behavior: contain`。
 - CSS 禁止 `transition: all`。

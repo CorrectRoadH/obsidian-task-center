@@ -121,7 +121,7 @@ npx skills add CorrectRoadH/obsidian-task-center
 | Open Task Center on startup | Off | Open the board when Obsidian starts |
 | Stamp created date | On | Add a created date to new tasks |
 | Task format flavor | Tasks emoji | Write emoji fields or Dataview fields |
-| Force mobile layout | Off | Use the phone layout on tablets and large screens |
+| Use touch controls | Off | Enable touch actions and sheets. Board layout follows the pane width. |
 
 ## License
 

@@ -121,7 +121,7 @@ npx skills add CorrectRoadH/obsidian-task-center
 | 启动时打开看板 | 关闭 | Obsidian 启动时是否自动打开看板 |
 | 自动打创建日期 | 开启 | 新任务是否写上创建日期 |
 | 任务格式风味 | Tasks emoji | 写入用 emoji 还是 Dataview 写法 |
-| 强制移动端布局 | 关闭 | 在平板、大屏上也用手机布局 |
+| 使用触屏操作 | 关闭 | 使用触屏操作与底部面板，看板仍按分栏宽度排版 |
 
 ## 许可证
 
