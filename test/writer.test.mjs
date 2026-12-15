@@ -1671,3 +1671,20 @@ test("US-145: cascade commits once, rejects a stale root without changing descen
   assert.deepEqual(results.map(r => r.line), [1, 0]);
   assert.equal(data, "- [x] Root ✅ 2026-12-15\r\n    - [x] Child ✅ 2026-12-15\r\n");
 });
+
+test("US-128: one invalid tag cancels the entire edit, including removals", async () => {
+  const { editTags, TFile } = await import("./.compiled/writer.bundle.js");
+  const task = { path: "a.md", line: 0, rawLine: "- [ ] Original #old" };
+  let data = task.rawLine;
+  const file = new TFile();
+  file.stat = { mtime: 1 };
+  const app = { vault: {
+    getAbstractFileByPath: () => file,
+    process: async (_, mutate) => { data = mutate(data); },
+  } };
+  await assert.rejects(editTags(app, task, { remove: ["#old"], add: ["#new", "bad tag"] }), { code: "invalid_arg" });
+  assert.equal(data, task.rawLine);
+  const result = await editTags(app, task, { remove: ["#old"], add: ["#new"] });
+  assert.equal(result.before, task.rawLine);
+  assert.equal(data, "- [ ] Original #new");
+});

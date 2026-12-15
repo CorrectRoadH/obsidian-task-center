@@ -1,3 +1,4 @@
+import { BoardActions } from "./view/board-actions";
 import { TaskDetail } from "./view/task-detail";
 import { resolveScheduledDropDate } from "./areas";
 import { ItemView, Scope, Modal, WorkspaceLeaf, Notice, Platform, setIcon } from "obsidian";
@@ -144,6 +145,7 @@ export class TaskCenterView extends ItemView {
   tasks: ParsedTask[] = [];
   tree = new TaskTree([]);
   readonly collapsedBranches = new Set<string>();
+  readonly actions = new BoardActions(this);
   readonly detail = new TaskDetail(this);
   state: ViewState;
   private refreshTimer: number | null = null;
@@ -1060,6 +1062,7 @@ export class TaskCenterView extends ItemView {
   }
 
   showUndoableNotice(message: string, duration = 5000): void {
+    const entry = this.undoStack.latest();
     const notice = new Notice(message, duration);
     const undo = notice.messageEl.createSpan({
       text: `  ${tr("notice.undoAction")}`,
@@ -1070,7 +1073,7 @@ export class TaskCenterView extends ItemView {
       if (used) return;
       used = true;
       notice.hide();
-      void this.undoStack.pop();
+      if (entry && this.undoStack.latest() === entry) void this.undoStack.pop();
     });
   }
 

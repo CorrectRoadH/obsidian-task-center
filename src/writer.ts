@@ -278,29 +278,27 @@ export async function renameTask(
   return { before, after, unchanged: before === after };
 }
 
-export async function addTag(
-  app: App,
-  task: ParsedTask,
-  tag: string,
-): Promise<{ before: string; after: string; unchanged: boolean }> {
-  const { before, after } = await mutateLine(app, task.path, task.line, (raw) => {
-    const nl = addTagIfMissing(raw, tag);
-    return nl === raw ? null : nl;
+export interface TagChanges {
+  add: string[];
+  remove: string[];
+}
+
+export async function editTags(app: App, task: ParsedTask, edit: TagChanges) {
+  const { before, after } = await mutateLine(app, task.path, task.line, raw => {
+    let next = raw;
+    for (const tag of edit.remove) next = next.replace(tagPattern(tag), "");
+    for (const tag of edit.add) next = addTagIfMissing(next, tag);
+    return next === raw ? null : next;
   }, task.rawLine);
   return { before, after, unchanged: before === after };
 }
 
-export async function removeTag(
-  app: App,
-  task: ParsedTask,
-  tag: string,
-): Promise<{ before: string; after: string; unchanged: boolean }> {
-  const re = tagPattern(tag);
-  const { before, after } = await mutateLine(app, task.path, task.line, (raw) => {
-    const nl = raw.replace(re, "");
-    return nl === raw ? null : nl;
-  }, task.rawLine);
-  return { before, after, unchanged: before === after };
+export function addTag(app: App, task: ParsedTask, tag: string) {
+  return editTags(app, task, { add: [tag], remove: [] });
+}
+
+export function removeTag(app: App, task: ParsedTask, tag: string) {
+  return editTags(app, task, { add: [], remove: [tag] });
 }
 
 export interface AddTaskOpts {

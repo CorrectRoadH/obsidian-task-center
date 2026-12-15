@@ -6,7 +6,7 @@ import { todayISO, startOfWeek, addDays } from "../dates";
 import { formatMinutes } from "../parser";
 import { taskDisplayTags } from "../tags";
 import { BottomSheet } from "./bottom-sheet";
-import { openMobileDatePicker, openMobileTagEditor, type TagEditResult } from "./mobile-task-sheet";
+import { openMobileDatePicker, openMobileTagEditor } from "./mobile-task-sheet";
 import { openParentPickerForTask } from "./parent-picker";
 import { openSourceEditShell } from "./source-actions";
 
@@ -178,12 +178,7 @@ export class TaskDetail {
           };
           return button;
         };
-        const add = editField("add-child", tr("tree.add"), "", "text", async text => {
-          const r = await api.add({ text, parent: t.id });
-          v.collapsedBranches.delete(t.id + ":" + t.hash);
-          v.undoStack.push({ label: tr("tree.add"), ops: [{ path: r.path, line: r.line, before: [], after: [r.created] }] });
-          v.showUndoableNotice(tr("tree.added"));
-        });
+        const add = editField("add-child", tr("tree.add"), "", "text", text => v.actions.addChild(t, text));
         editField("rename", tr("tree.rename"), t.title, "text", async text => {
           v.recordUndoableWrite("rename", t, await api.rename(t.id, text), tr("tree.saved"));
         });
@@ -199,11 +194,7 @@ export class TaskDetail {
           promote.dataset.mobileDetailAction = "promote";
           promote.onclick = () => {
             promote.setText(tr("tree.confirm", { title: parent.title }));
-            promote.onclick = () => { void run(async () => {
-              const op = await api.promote(t.id, parent.id);
-              v.undoStack.push({ label: tr("tree.promote"), ops: [op] });
-              v.showUndoableNotice(tr("tree.saved"));
-            }); };
+            promote.onclick = () => { void run(() => v.actions.promote(t, parent)); };
           };
         }
         secondaryAction("tag", tr("sheet.editTag"), async () => {
@@ -214,12 +205,12 @@ export class TaskDetail {
           ).filter((tag) => !initialSet.has(tag)).slice(0, 16);
           const edit = await openMobileTagEditor(v.app, { initialTags, suggestions });
           assertCurrent();
-          if (edit !== null) await this.applyTagEditResult(t, edit);
+          if (edit !== null) await v.actions.editTags(t, edit);
         });
         secondaryAction("nest", tr("sheet.nest"), async () => {
           const parentId = await openParentPickerForTask(v, t);
           assertCurrent();
-          if (parentId !== null) await this.move(t, parentId);
+          if (parentId !== null) await v.actions.move(t, parentId);
         });
         secondaryAction("source", tr("sheet.editSource"), () => openSourceEditShell(v, t));
 
@@ -240,46 +231,4 @@ export class TaskDetail {
     });
     sheet.open();
   }
-
-  private async move(t: EffectiveTask, parentId: string): Promise<void> {
-    const v = this.view;
-    const parent = v.tree.byId.get(parentId);
-    const awaitCachePaths = parent ? [t.path, ...(parent.path !== t.path ? [parent.path] : [])] : [t.path];
-    const result = await v.api.nest(t.id, parentId);
-    if (!result.unchanged) {
-      const message = tr("notice.nested", {
-        title: parent?.title ?? parentId,
-        where: result.crossFile ? tr("notice.crossFile") : "",
-      });
-      if (result.undoOps && result.undoOps.length > 0) {
-        v.undoStack.push({
-          label: `nest under "${(parent?.title ?? parentId).slice(0, 20)}"`,
-          ops: result.undoOps,
-        });
-        v.showUndoableNotice(message);
-      } else {
-        new Notice(message);
-      }
-    }
-    await v.waitForCacheUpdate(awaitCachePaths);
-  }
-
-  private async applyTagEditResult(t: EffectiveTask, edit: TagEditResult): Promise<void> {
-    const v = this.view;
-    const api = v.api;
-    // Collect every changed line into ONE undo entry (ops in forward order;
-    // the stack replays them in reverse), so a mobile tag edit is atomically
-    // undoable from the toast.
-    const ops: Array<{ path: string; line: number; before: string[]; after: string[] }> = [];
-    const record = (r: { before: string; after: string; unchanged: boolean }) => {
-      if (!r.unchanged) ops.push({ path: t.path, line: t.line, before: [r.before], after: [r.after] });
-    };
-    for (const tag of edit.remove) record(await api.tag(t.id, tag, true));
-    for (const tag of edit.add) record(await api.tag(t.id, tag));
-    if (ops.length > 0) {
-      v.undoStack.push({ label: "edit tags", ops });
-      v.showUndoableNotice(tr("notice.tagsUpdated"));
-    }
-  }
-
 }

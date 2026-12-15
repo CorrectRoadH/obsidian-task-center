@@ -350,14 +350,14 @@ describe("Board closure regressions", () => {
       const file = app.vault.getAbstractFileByPath(path) as any;
       const before = await app.vault.read(file);
       const parent = view.getEffectiveTasks().find((t: any) => t.path === path && t.line === 0);
-      await view.applyTagEditResult(parent, { remove: ["#old"], add: ["#new"] });
+      await view.actions.editTags(parent, { remove: ["#old"], add: ["#new"] });
       const tagged = await app.vault.read(file);
       await view.undoStack.pop();
       const restoredTags = await app.vault.read(file);
       await view.plugin.cache.invalidateFile(path);
       await view.reloadTasks();
       const child = view.getEffectiveTasks().find((t: any) => t.path === path && t.line === 1);
-      await view.nestFromMobile(child, parent.id);
+      await view.actions.move(child, parent.id);
       const nested = await app.vault.read(file);
       await view.undoStack.pop();
       return { before, tagged, restoredTags, nested, restoredNest: await app.vault.read(file) };

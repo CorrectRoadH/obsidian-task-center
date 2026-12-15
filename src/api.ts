@@ -29,8 +29,8 @@ import {
   writeTerminalTasks,
   markUndone,
   addTask,
-  addTag,
-  removeTag,
+  editTags,
+  type TagChanges,
   addToActual,
   renameTask,
   nestUnder,
@@ -263,9 +263,11 @@ export class TaskCenterApi {
   }
 
   async tag(id: string, tag: string, remove = false) {
-    const task = await this.resolveRef(id);
-    if (!task) throw new TaskWriterError("not_found", id);
-    return remove ? await removeTag(this.app, task, tag) : await addTag(this.app, task, tag);
+    return this.editTags(id, remove ? { add: [], remove: [tag] } : { add: [tag], remove: [] });
+  }
+
+  async editTags(id: string, edit: TagChanges) {
+    return editTags(this.app, await this.show(id), edit);
   }
 
   async promote(id: string, parentId: string) {

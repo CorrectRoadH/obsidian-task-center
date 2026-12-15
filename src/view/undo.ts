@@ -77,6 +77,10 @@ export class UndoStack {
     return this.stack.length;
   }
 
+  latest(): UndoEntry | undefined {
+    return this.stack[this.stack.length - 1];
+  }
+
   push(entry: UndoEntry): void {
     this.stack.push(entry);
     if (this.stack.length > UndoStack.MAX) this.stack.shift();

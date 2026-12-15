@@ -304,29 +304,10 @@ export function wireCardEvents(
         e.preventDefault();
         e.stopPropagation();
         el.removeClass("nest-target");
-        // Nest writes to one or two files (cross-file). Wait for metadataCache to
-        // reparse them before rendering so the new parent shows the new child.
-        const droppedTask = v.tasks.find((x) => x.id === droppedId);
-        const awaitCachePaths = [t.path];
-        if (droppedTask && droppedTask.path !== t.path) awaitCachePaths.push(droppedTask.path);
+        const droppedTask = v.tree.byId.get(droppedId);
+        if (!droppedTask) return;
         try {
-          await v.runWithRemoveAnim(droppedId, async () => {
-            const r = await v.api.nest(droppedId, t.id);
-            if (!r.unchanged) {
-              if (r.undoOps && r.undoOps.length > 0) {
-                v.undoStack.push({
-                  label: `nest under "${t.title.slice(0, 20)}"`,
-                  ops: r.undoOps,
-                });
-              }
-              new Notice(
-                tr("notice.nested", {
-                  title: t.title,
-                  where: r.crossFile ? tr("notice.crossFile") : "",
-                }),
-              );
-            }
-          }, { awaitCachePaths });
+          await v.actions.move(droppedTask, t.id, true);
         } catch (err) {
           new Notice(tr("notice.error", { msg: (err as Error).message }), 6000);
           v.scheduleRefresh();
