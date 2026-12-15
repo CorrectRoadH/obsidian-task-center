@@ -12,7 +12,10 @@ const mod = () => import("../test/.compiled/presentation.js");
 
 test("US-514: pane width maps to narrow, compact, and wide without input-modality assumptions", async () => {
   const { classifyPaneLayout } = await mod();
-  assert.equal(classifyPaneLayout(520), "narrow");
+  for (const width of [320, 390, 520, 599]) assert.equal(classifyPaneLayout(width), "narrow");
+  assert.equal(classifyPaneLayout(600), "compact");
+  assert.equal(classifyPaneLayout(1119), "compact");
+  assert.equal(classifyPaneLayout(1120), "wide");
   assert.equal(classifyPaneLayout(760), "compact");
   assert.equal(classifyPaneLayout(1200), "wide");
 });

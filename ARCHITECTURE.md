@@ -522,22 +522,22 @@ type AreaModel =
 
 View 层负责把同一份 Query / ViewModel 投射成桌面或移动端 DOM，不允许通过移动端分支改变任务集合、Query DSL 或写回语义。（US-109k / US-117）
 
-**移动端 area 单开手风琴（US-511 / US-511a）**：`renderLayoutNode` 在移动布局下把 layout 树里的每个内容 area 包成可折叠节，复用既有 `renderAreaHead`（标题 + 计数 / 导航 + 编辑入口）当 head，点 head 展开 area body 并收起其它（exclusive）。它是**纯渲染 / DOM 适配层**：不改 `view.layout`、不改任务投影、不写 tab draft——只决定哪个 area 的 body 可见。展开态键（哪个 area 打开）是会话态（§7.1 `expandedAreaByTab`），不持久化；默认首个内容 area。area 内部既有折叠（week 7 日行 `expandedDays`、month `selectedMonthDay`）不受影响。容器（row/col）在移动端退化为竖排手风琴；`drop` 等桌面专属 area 在移动端本就不渲染。手风琴容器贴合页面可用宽度，展开 body 左右各留 8px 层级槽（CSS 在 `mobile.css`，`[data-mobile-layout="true"]`）。桌面端不进此分支，多 area 同时铺开。
+**共享布局树**（US-511）所有内容区域沿用同一 DFS 顺序与过滤条件，窄栏仅改变排列，不存储折叠状态。
 
 **桌面 pane 自适应（US-514 / US-515）**：视图外壳通过 `ResizeObserver` 读取 `contentEl` 自己的宽度并映射为 presentation width band；不得用 `window.innerWidth` 代替 pane 宽度。只有跨 band 时才调度重渲，普通像素抖动只更新 CSS metrics。紧凑 pointer pane 不复用 `data-mobile-layout="true"`，否则会错误关闭 draggable / tab 排序 / 快捷键并把卡片点击改成移动 sheet。
 
 - `wide`：week 7 列、month 格内 mini-card、row 布局与方形 drop area。
 - `compact`：week 日期键 + 选中日 outline；month 负载月历 + 选中日 outline；row 视觉纵排；drop area 紧凑横条。日期键 / 月格仍调用同一 `makeDropZone`，保留 pointer 改期。概览格只渲染日期、计数与风险摘要，不创建再由 CSS 隐藏的 card / mini-card；否则同一 `data-task-id` 会出现不可见重复交互节点。outline 的来源路径由 CSS 渐进披露：默认隐藏，card hover / selected 时显示。
-- `narrow`：沿用移动端手风琴与触控排版；是否启用 swipe / long-press 仍只看 `modality`。
+- `narrow` 复用 compact 日历，压缩日期标签，工具按钮与标签同行。
 
 calendar 的 `selectedDay` 是 view 会话态：week 与 month 都记住当前选中日期，跨 `wide ↔ compact` 不修改 Query DSL、不丢 tab / anchor；选中日期离开当前范围时回退到 today（若在范围内）或范围第一天。
 
-**移动端首屏精简（US-512）**：移动布局下渲染调度根**不调用** `renderFooter`（底部统计行）与 `renderMobileActionBar`（未排期 / + 新建 条）。未排期 tray 仍是 layout 里的一个 area，由手风琴呈现；新建任务入口收敛为顶部 toolbar 的一个「+」→ 打开 Quick Add bottom sheet（US-509 / US-169）。桌面端 Footer 不受影响。
+窄栏将新建合入顶栏，省去底部统计。未排期与其他内容区域按布局顺序渲染。
 
-移动端布局状态分两层：
+布局、输入和宿主状态分别表示。
 
 - `data-pane-layout="wide|compact|narrow"`：只描述 `contentEl` 可用宽度，驱动 calendar / row / drop / tabs 的排版，不改变输入能力。
-- `data-mobile-layout="true"`：真实移动设备或用户强制移动布局，用于移动端手风琴、触控工具栏与 sheet 排版；窄桌面 pane 不设置该值。
+- `data-mobile-layout="true"` 保留兼容名称，只标记触控交互，决定手势、拖放和面板操作。
 - `data-obsidian-mobile="true"`：真实 Obsidian Mobile 环境，用于额外预留 Obsidian 底部工具栏避让空间。窄屏桌面不能自动套用这层底部避让。
 
 `BottomSheet` 是移动端复杂操作的共享 shell，但调用方可以传入语义 class，使 Query 编辑、父任务选择、日期选择、任务动作 sheet 使用不同高度和 footer 策略。sheet 只能承载视图适配和交互编排；区域过滤与统计、嵌套、写回仍调用既有 query / writer / api 路径。

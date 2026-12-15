@@ -56,21 +56,21 @@ async function setMobileForceLayout(value: boolean): Promise<void> {
   }, value);
 }
 
-/**
- * task #42 (US-502 / US-504): when the user has flipped
- * `mobileForceLayout` on (e.g. iPad / split-screen escape hatch), the
- * Month tab's tap-day-to-show-inline-schedule behavior MUST follow that
- * setting — the previous code only consulted `window.innerWidth < 600`,
- * so on a wide screen the click silently no-op'd and the user could
- * never reach the day's task list. Mobile layout is mode, viewport is
- * one of two triggers; this case covers the other trigger.
- */
 describe("Task Center — mobileForceLayout (task #42)", function () {
+  afterEach(async function () {
+    await browser.execute(() => {
+      const view = document.querySelector<HTMLElement>(".task-center-view");
+      view?.style.removeProperty("width");
+      view?.style.removeProperty("flex");
+    });
+    await setMobileForceLayout(false);
+  });
+
   beforeEach(async function () {
     await obsidianPage.resetVault(VAULT);
   });
 
-  it("task #42: wide-screen Month cell tap updates inline day schedule when mobileForceLayout=true", async function () {
+  it("task #42: touch Month switches between wide chips and inline day schedule on resize", async function () {
     const today = todayISO();
     await writeAndWait("Tasks/Inbox.md", `- [ ] Smoke task ⏳ ${today}\n`);
 
@@ -97,6 +97,19 @@ describe("Task Center — mobileForceLayout (task #42)", function () {
       { timeout: 3000, interval: 100, timeoutMsg: "Month tab did not become active" },
     );
 
+    await browser.execute(() => {
+      const view = document.querySelector<HTMLElement>(".task-center-view")!;
+      view.style.width = "1200px";
+      view.style.flex = "none";
+    });
+    await $(".bt-month-cell-list .bt-mini-card").waitForExist();
+    await expect($(".bt-month-day-panel")).not.toExist();
+    await expect($(".bt-mini-card")).not.toHaveAttribute("draggable", "true");
+    await browser.execute(() => {
+      document.querySelector<HTMLElement>(".task-center-view")!.style.width = "390px";
+    });
+    await $(".bt-month-day-panel").waitForExist();
+    await expect($(".bt-month-cell-list .bt-mini-card")).not.toExist();
     // Tap today's calendar cell. The chip is also inside the cell, so click
     // the cell's HEAD (the day-number row) to avoid the chip-select branch.
     await browser.execute((iso: string) => {

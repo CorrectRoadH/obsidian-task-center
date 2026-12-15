@@ -9,7 +9,7 @@
 /* Week grid */
 .task-center-view .bt-week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(200px, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   overflow-x: auto;
   min-height: var(--tc-week-min-height, 50vh);
@@ -61,102 +61,102 @@
 }
 
 /* US-515: Forecast-like compact week — date keys above one readable outline. */
-.task-center-view:not([data-mobile-layout="true"]) .bt-week.bt-week-compact {
+.task-center-view .bt-week.bt-week-compact {
   display: grid;
-  grid-template-columns: repeat(7, minmax(72px, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   min-height: 0;
   overflow-x: auto;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-week-compact .bt-week-col {
+.task-center-view .bt-week-compact .bt-week-col {
   min-height: 54px;
   padding: 4px;
   cursor: pointer;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-week-compact .bt-week-col.selected {
+.task-center-view .bt-week-compact .bt-week-col.selected {
   background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-week-compact .bt-week-head {
+.task-center-view .bt-week-compact .bt-week-head {
   flex-wrap: wrap;
   gap: 2px 5px;
   padding: 2px;
   border-bottom: 0;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-week-compact .bt-week-stats {
+.task-center-view .bt-week-compact .bt-week-stats {
   flex-basis: 100%;
   margin-left: 0;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-calendar-risk {
+.task-center-view .bt-calendar-risk {
   display: flex;
   flex-basis: 100%;
   gap: 3px;
   min-width: 0;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-calendar-risk-overdue,
-.task-center-view:not([data-mobile-layout="true"]) .bt-calendar-risk-near {
+.task-center-view .bt-calendar-risk-overdue,
+.task-center-view .bt-calendar-risk-near {
   padding: 0 4px;
   border-radius: var(--tc-radius-pill);
   font-size: 9px;
   line-height: 1.5;
   white-space: nowrap;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-calendar-risk-overdue {
+.task-center-view .bt-calendar-risk-overdue {
   color: var(--color-red);
   background: color-mix(in srgb, var(--color-red) 10%, transparent);
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-calendar-risk-near {
+.task-center-view .bt-calendar-risk-near {
   color: var(--color-orange);
   background: color-mix(in srgb, var(--color-orange) 10%, transparent);
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-week-compact .bt-week-list {
+.task-center-view .bt-week-compact .bt-week-list {
   display: none;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-week-compact > .bt-month-day-panel {
+.task-center-view .bt-week-compact > .bt-month-day-panel {
   grid-column: 1 / -1;
 }
 
 /* Compact month is a load map; full cards live in the selected-day outline. */
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="compact"] .bt-month-cell-list,
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="narrow"] .bt-month-cell-list {
+.task-center-view[data-pane-layout="compact"] .bt-month-cell-list,
+.task-center-view[data-pane-layout="narrow"] .bt-month-cell-list {
   display: none;
 }
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="compact"] .bt-month-cell,
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="narrow"] .bt-month-cell {
+.task-center-view[data-pane-layout="compact"] .bt-month-cell,
+.task-center-view[data-pane-layout="narrow"] .bt-month-cell {
   min-height: 46px;
   cursor: pointer;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-cell.selected {
+.task-center-view .bt-month-cell.selected {
   outline: 2px solid var(--interactive-accent);
   outline-offset: -2px;
   background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel {
+.task-center-view .bt-month-day-panel {
   margin-top: 10px;
   padding: 10px;
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
   background: var(--background-secondary);
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel-head,
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel-list {
+.task-center-view .bt-month-day-panel-head,
+.task-center-view .bt-month-day-panel-list {
   display: flex;
   gap: 8px;
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel-head {
+.task-center-view .bt-month-day-panel-head {
   align-items: center;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--background-modifier-border);
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel-title {
+.task-center-view .bt-month-day-panel-title {
   flex: 1;
   font-weight: var(--font-semibold);
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel-count,
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-empty {
+.task-center-view .bt-month-day-panel-count,
+.task-center-view .bt-month-day-empty {
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
 }
-.task-center-view:not([data-mobile-layout="true"]) .bt-month-day-panel-list {
+.task-center-view .bt-month-day-panel-list {
   flex-direction: column;
   padding-top: 8px;
 }

@@ -29,7 +29,7 @@ import { shouldCloseFilterPopoverOnPointerDown, isClickInsideFilterControls } fr
 import { isMobileMode } from "./platform";
 import { classifyPaneLayout, summarizeAreaTasks } from "./view/presentation";
 import { weekMinHeightFromViewHeightPx } from "./view/layout";
-import { defaultExpandedAreaIndex, resolveExpandedAreaIndex, nextExpandedAreaIndex } from "./view/area-accordion";
+
 import { mapAreaAt } from "./layout-ops";
 import { Masonry, configureGrid } from "./view/masonry";
 import { decorateLayout, attachScheduleStrip } from "./view/direct-layout";
@@ -226,7 +226,7 @@ export class TaskCenterView extends ItemView {
   }
 
   get usesRail(): boolean {
-    return this.contentEl.dataset.paneLayout === "wide" && this.contentEl.dataset.mobileLayout !== "true" && !this.railCollapsed;
+    return this.contentEl.dataset.paneLayout === "wide" && !this.railCollapsed;
   }
 
   toggleRail(): void {
@@ -271,7 +271,7 @@ export class TaskCenterView extends ItemView {
   // US-109q: desktop tab-overflow geometry (measured-width cache + fit state).
   readonly tabOverflow = new TabOverflowMeasure({
     visibleTabs: () => this.visibleQueryTabs(),
-    isMobileLayout: () => this.contentEl.dataset.mobileLayout === "true" || this.usesRail,
+    usesRail: () => this.usesRail,
     findTabbar: () => this.contentEl.querySelector<HTMLElement>(".bt-tabbar"),
     requestRender: () => this.render(),
   });
@@ -281,10 +281,6 @@ export class TaskCenterView extends ItemView {
   // Whether the first content area has been seen this render pass — used to
   // give that area a title fallback (the tab name) so its header is labeled.
   private firstContentPlaced = false;
-  // US-511: DFS index of the active view's first content (task-rendering) area.
-  // It is the default-expanded area of the mobile accordion when the user has
-  // not toggled one yet. Recomputed per render in renderViewLayout.
-  private firstContentAreaIndex = 0;
   // US-109p10: the Query editor panel (its render + transient scope/area state)
   // lives in view/query-editor.ts now; this view just holds the instance and
   // exposes the shared helpers it reads.
@@ -328,10 +324,8 @@ export class TaskCenterView extends ItemView {
       savedViewStatus: restoredFilters.status,
       showUnscheduledPool: true,
       collapsedWeeks: new Set(),
-      expandedDays: new Set(),
       selectedWeekDay: null,
       selectedMonthDay: null,
-      expandedAreaByTab: {},
     };
   }
 
@@ -392,15 +386,15 @@ export class TaskCenterView extends ItemView {
 
     // US-502 / US-514: pane width controls presentation; real/forced mobile
     // controls input modality. A narrow desktop pane must keep pointer affordances.
-    this.applyMobileLayoutAttr();
+    this.applyPresentation();
     this.registerDomEvent(window, "resize", () => {
-      const layoutChanged = this.applyMobileLayoutAttr();
+      const layoutChanged = this.applyPresentation();
       this.updateViewLayoutMetrics();
       this.tabOverflow.onResize();
       if (layoutChanged) this.render();
     });
     this.viewResizeObserver = new ResizeObserver(() => {
-      const layoutChanged = this.applyMobileLayoutAttr();
+      const layoutChanged = this.applyPresentation();
       this.updateViewLayoutMetrics();
       this.tabOverflow.onResize();
       if (layoutChanged) this.render();
@@ -417,9 +411,9 @@ export class TaskCenterView extends ItemView {
   }
 
   /** Idempotent — write orthogonal pane-layout and interaction attributes. */
-  private applyMobileLayoutAttr(): boolean {
-    const measuredWidth = this.contentEl.getBoundingClientRect().width || this.contentEl.clientWidth || window.innerWidth;
-    const paneLayout = classifyPaneLayout(measuredWidth);
+  private applyPresentation(): boolean {
+    const measuredWidth = this.contentEl.getBoundingClientRect().width || this.contentEl.clientWidth;
+    const paneLayout = measuredWidth ? classifyPaneLayout(measuredWidth) : (this.contentEl.dataset.paneLayout ?? "narrow");
     const mobileLayout = isMobileMode() || !!this.plugin.settings.mobileForceLayout;
     const changed = this.contentEl.dataset.paneLayout !== paneLayout;
     this.contentEl.dataset.paneLayout = paneLayout;
@@ -703,8 +697,9 @@ export class TaskCenterView extends ItemView {
     const savedScrollTop = this.scrollByView.get(current) ?? 0;
     const resumeEntry = this.capture?.contains(activeDocument.activeElement) ?? false;
     if (this.editingId !== current) this.editingId = undefined;
+    const previousBand = oldBody?.dataset.paneLayout;
     const retained = new Map<number, HTMLElement>();
-    if (this.editingDraft && previous === current && el.dataset.mobileLayout !== "true") {
+    if (previousBand === el.dataset.paneLayout && this.editingDraft && previous === current && el.dataset.mobileLayout !== "true") {
       oldBody?.querySelectorAll<HTMLElement>(".bt-area[data-layout-index]").forEach(node => {
         retained.set(Number(node.dataset.layoutIndex), node);
       });
@@ -725,7 +720,7 @@ export class TaskCenterView extends ItemView {
       return;
     }
 
-    this.applyMobileLayoutAttr();
+    this.applyPresentation();
     el.toggleClass("tc-with-rail", this.usesRail);
     const rail = this.usesRail ? el.createDiv({ cls: "tc-rail" }) : null;
     if (rail) rail.createDiv({ cls: "tc-rail-title", text: tr("design.views") });
@@ -740,8 +735,9 @@ export class TaskCenterView extends ItemView {
 
     const body = el.createDiv({ cls: "bt-body" });
     body.dataset.scrollOwner = current;
+    body.dataset.paneLayout = el.dataset.paneLayout;
     if (previous && previous !== current) body.addClass("tc-arrive");
-    if (el.dataset.mobileLayout !== "true") {
+    if (el.dataset.paneLayout !== "narrow" && el.dataset.mobileLayout !== "true") {
       this.capture ??= createCapture(this);
       body.appendChild(this.capture);
       if (resumeEntry) this.capture.querySelector("input")?.focus({ preventScroll: true });
@@ -754,9 +750,7 @@ export class TaskCenterView extends ItemView {
       try { this.renderViewLayout(body); } finally { this.retainedAreas = undefined; }
     }
 
-    // US-512: 移动端首屏把竖向空间留给内容——不渲染底部统计行，也没有底部
-    // 「未排期 / + 新建」动作条（未排期是手风琴里的一个 area，新建走 toolbar 的 +）。
-    if (this.contentEl.dataset.mobileLayout !== "true") {
+    if (el.dataset.paneLayout !== "narrow" && el.dataset.mobileLayout !== "true") {
       this.renderFooter(el);
     }
     this.updateViewLayoutMetrics();
@@ -1520,33 +1514,12 @@ export class TaskCenterView extends ItemView {
     this.renderAreaCounter = 0;
     // Reset the per-pass "first content area" guard before walking the layout.
     this.firstContentPlaced = false;
-    // US-511: the first task-rendering area is the mobile accordion's default
-    // open section. collectAreas DFS order matches the render area index.
-    this.firstContentAreaIndex = defaultExpandedAreaIndex(
-      collectAreas(layout).map((a) => areaHandler(a.type).rendersTasks()),
-    );
     // US-720d2: 全空布局不再折叠成一个 view 级居中空状态。每个 area 各自渲染各自
     // 的空状态（list/grid 为空 → 本区空状态；四象限四格全空 → 四个格各显示各的），
     // 避免一个居中空状态把多个并排面板「干没了」。
     this.renderLayoutNode(root, layout);
     if (this.editingLayout) decorateLayout(this, root, layout);
     else if (this.contentEl.dataset.mobileLayout !== "true") attachScheduleStrip(this, root);
-  }
-
-  // US-511: which area (DFS index) the mobile accordion has open for the active
-  // tab. Falls back to the first content area when the user has not toggled one.
-  // -1 means the user collapsed the open section, so nothing is expanded.
-  mobileExpandedAreaIndex(): number {
-    const tabId = this.effectiveSavedView().id;
-    return resolveExpandedAreaIndex(this.state.expandedAreaByTab[tabId], this.firstContentAreaIndex);
-  }
-
-  // US-511: single-open accordion toggle. Re-clicking the open section collapses
-  // it (all closed); clicking another opens it and closes the rest.
-  toggleMobileArea(areaIndex: number): void {
-    const tabId = this.effectiveSavedView().id;
-    this.state.expandedAreaByTab[tabId] = nextExpandedAreaIndex(this.mobileExpandedAreaIndex(), areaIndex);
-    this.render();
   }
 
   private renderLayoutNode(parent: HTMLElement, node: LayoutNode): void {
@@ -1635,12 +1608,6 @@ export class TaskCenterView extends ItemView {
     if (explicit) return explicit;
     if (!area.onDrop && !this.firstContentPlaced) {
       this.firstContentPlaced = true;
-      // US-511a: on mobile the first content area's head would echo the saved-view
-      // name (e.g. "TODO") right under the tab label that already says it — a
-      // duplicate. Drop the echo on mobile; the caret + edit affordance carry the
-      // tap target. Multi-area views (quadrants) use explicit titles above, so are
-      // unaffected.
-      if (this.contentEl.dataset.mobileLayout === "true") return "";
       return this.effectiveSavedView().name;
     }
     return tr(areaHandler(area.type).labelKey as Parameters<typeof tr>[0]);
@@ -1812,23 +1779,6 @@ export class TaskCenterView extends ItemView {
     // overview lives in the Tab panel's layout tree instead.
     edit.addEventListener("click", () => this.openQueryControlsSheet({ scope: "area", areaIndex, areaTab: "filter" }));
 
-    // US-511: on mobile every task-rendering area is a single-open accordion
-    // section. The head is the toggle; collapsed sections hide their body via
-    // CSS (.bt-area-collapsed). Same path for list / grid / week / month — no
-    // per-type exception. The date nav and the edit button keep their own
-    // handlers (excluded from the toggle hit test).
-    if (this.contentEl.dataset.mobileLayout === "true" && areaHandler(area.type).rendersTasks()) {
-      const expanded = this.mobileExpandedAreaIndex() === areaIndex;
-      parent.addClass("bt-area-accordion");
-      parent.toggleClass("bt-area-collapsed", !expanded);
-      head.dataset.accordion = expanded ? "expanded" : "collapsed";
-      head.createSpan({ cls: "bt-area-caret", text: expanded ? "▾" : "▸" });
-      head.addEventListener("click", (e) => {
-        const el = e.target as HTMLElement;
-        if (el.closest("button, a, input, .bt-area-head-nav, .bt-area-edit")) return;
-        this.toggleMobileArea(areaIndex);
-      });
-    }
   }
 
   // US-109d4: the canonical tag filter is one boolean expression string.

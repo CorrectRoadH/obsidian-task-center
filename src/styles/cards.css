@@ -163,21 +163,21 @@
 
 /* US-515: compact outlines optimize for scanning. Source remains available
  * through the card action and appears on hover/selection when context matters. */
-.task-center-view:not([data-mobile-layout="true"]):is(
+.task-center-view:is(
   [data-pane-layout="compact"],
   [data-pane-layout="narrow"]
 ) .bt-card .bt-meta-path {
   display: none;
 }
 @media (hover: hover) {
-  .task-center-view:not([data-mobile-layout="true"]):is(
+  .task-center-view:is(
     [data-pane-layout="compact"],
     [data-pane-layout="narrow"]
   ) .bt-card:hover .bt-meta-path {
     display: inline;
   }
 }
-.task-center-view:not([data-mobile-layout="true"]):is(
+.task-center-view:is(
   [data-pane-layout="compact"],
   [data-pane-layout="narrow"]
 ) .bt-card.selected .bt-meta-path {

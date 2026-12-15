@@ -216,9 +216,9 @@ const EN = {
   "settings.mobileSwipe.name": "Swipe gestures",
   "settings.mobileSwipe.desc":
     "Left = mark done, right = drop. Disable if swipes conflict with your scroll habits.",
-  "settings.mobileForceLayout.name": "Force mobile layout",
+  "settings.mobileForceLayout.name": "Use touch controls",
   "settings.mobileForceLayout.desc":
-    "Keep the narrow / mobile layout regardless of viewport width. Useful on iPad in landscape, split-screen, or large foldables when you prefer the column layout over the desktop one.",
+    "Use touch actions and sheets. The pane width still determines the board layout.",
   "settings.skillInstall.name": "AI skill",
   "settings.skillInstall.desc": "Install the Task Center skill for agents:",
   "settings.copy": "Copy",
@@ -773,9 +773,9 @@ const ZH: Partial<typeof EN> = {
   "settings.mobileSwipe.name": "滑动手势",
   "settings.mobileSwipe.desc":
     "左滑 = 完成，右滑 = 放弃。如果跟你的滚动习惯冲突可以关掉。",
-  "settings.mobileForceLayout.name": "强制移动布局",
+  "settings.mobileForceLayout.name": "使用触屏操作",
   "settings.mobileForceLayout.desc":
-    "无论屏幕宽度都保持窄/移动布局。iPad 横屏、分屏、大屏可折叠设备的用户如果更想要列式布局, 打开这个.",
+    "使用触屏操作与底部面板。看板仍按分栏宽度排版。",
   "settings.skillInstall.name": "AI skill",
   "settings.skillInstall.desc": "给 agent 安装 Task Center skill：",
   "settings.copy": "复制",

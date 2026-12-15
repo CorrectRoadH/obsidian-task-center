@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | Task Center 主视图 | 全屏 WorkspaceLeaf | Obsidian Mobile 内占满当前 leaf |
 | Header 状态 | 嵌入主视图 header | 替代桌面状态栏，显示 `📋 N today · ⚠ M overdue`（US-106） |
-| Query Tab Strip | 横向滚动 tab 条 + 更多 | tab 是 QueryPreset，不是固定页面名（US-109g / US-109q） |
+| Query Tab Strip | 自适应 tab 条 + 更多 | tab 是 QueryPreset，不是固定页面名（US-109g / US-109q） |
 | Query 编辑 | bottom sheet | 入口必须叫“编辑 Query”或等价对象名（US-109p4 / US-117） |
 | Quick Add | bottom sheet | 唯一新增主路径；写入 Daily Note（US-169 / US-509） |
 | 卡片动作 | tap / long-press → 任务详情 sheet；swipe | 替代右键、hover、拖拽（US-506~508） |
@@ -47,7 +47,7 @@
 
 规则：
 
-- Tab 条横向滚动；过多 tab 收进“更多”，仍是完整 Query Tab，不降级为菜单项。（US-109q）
+- Tab 条按可用宽度排布；过多 tab 收进“更多”，仍是完整 Query Tab，不降级为菜单项。（US-109q）
 - Tab badge 显示实际渲染顶层卡数；不显示桌面快捷键编号。（US-105 / US-510）
 - Header 嵌入 `📋 N today · ⚠ M overdue`；点击不需要再“打开看板”，因为用户已经在看板内。（US-106）
   - 零态（today 0 且 overdue 0）时该行不渲染：它紧贴 tab 条，空的「今日 0」会被误读为“当前 tab 没有内容”，与 tab 自己的计数徽标撞车。（US-512）
@@ -133,41 +133,20 @@ List 移动端为单列满宽卡片列表。（US-103）多段（如今日）是
 
 ### 5.2 Week View
 
-Week 移动端是 7 行折叠面板，不是 7 列。（US-503）
-
-```text
-今天 05-04 · 3 tasks · 2h30m   [展开]
-  Task Card
-周二 05-05 · 1 task · 25m       [折叠]
-...
-```
-
-规则：
-
-- 当前日默认展开，其它日期默认折叠。
-- Row 顺序遵循周一 / 周日起始日设置。（US-112）
-- Row header 显示 `星期 MM-DD · N tasks · XhYm`。（US-116）
-- Row body 不是 drop zone；改期走 action sheet → 日期选择器。（US-507）
-- 上一周 / 今天 / 下一周用可点击按钮，不依赖键盘。
-
-如果 Query view 开启未排期 tray，移动端在 week rows 下方显示可折叠“未排期”区：
-
-- 数据来源是 tray query。
-- 卡片单列满宽。
-- 安排到某天通过卡片 action sheet 选择日期。
+周历遵循 [共用响应式布局](UX.md#131-共用响应式布局)。窄栏一行七日，点日期切换下方任务，未排期与周历同时展示。改期仍通过任务操作面板。
 - 清空排期通过 action sheet；若有效排期来自父级继承，提示编辑源 Markdown 或先移出父级。（US-122a）
 
 ### 5.3 Month View
 
-Month 移动端显示“月历 + 日期数字 + 任务数圆点”。（US-504）
+Month 紧凑与窄栏显示月历、日期和任务数。宽栏显示格内任务。（US-504）
 
-- 日期格不渲染完整卡片。
+- 紧凑与窄栏的日期格不渲染完整卡片。
 - 点击日期格只更新月历下方的当天排期内联面板，不弹 dialog / bottom sheet（与验收 checklist 一致；sheet 会遮住月历本身，破坏“边看月历边翻天”的浏览节奏）。
 - 当天面板中卡片仍使用通用移动卡片和 action sheet。
 - 日期格不是 drop target。
 - 上月 / 今天 / 下月用可点击按钮。
 
-如果 Query view 开启未排期 tray，tray 位于月历下方，行为同 Week。
+如果 Query view 开启未排期 tray，未排期区域与月历同时展示，行为同 Week。
 
 ### 5.4 Matrix View
 
@@ -350,7 +329,7 @@ Quick Add 是移动端唯一新增入口。（US-169 / US-509）
 
 - [ ] `< 600px` 走移动布局；`≥ 600px` 走桌面布局；设置可强制移动布局。（US-502）
 - [ ] Header 显示 `📋 N today · ⚠ M overdue`；今日 0 且逾期 0 时隐藏（零态规则见 §2）。（US-106）
-- [ ] Tab strip 横向滚动，更多 tab 在“更多”sheet 中仍保留 badge / 排序 / 默认语义。（US-109q）
+- [ ] Tab strip 无横滚，更多 tab 在“更多”sheet 中仍保留 badge / 排序 / 默认语义。（US-109q）
 - [ ] 首屏只有“编辑 Query”，没有铺满搜索 / 标签 / 排期 / 状态按钮。（US-117）
 
 ### Query / Tab
@@ -361,7 +340,7 @@ Quick Add 是移动端唯一新增入口。（US-169 / US-509）
 
 ### Views
 
-- [ ] Week 为 7 行折叠面板，今日默认展开，row header 显示 `N tasks · XhYm`。（US-503 / US-116）
+- [ ] 同宽周历布局一致，切日后只挂载选中日任务。
 - [ ] Month 为日期数字 + 任务数圆点；点击日期只更新月历下方的当天排期区域，不弹 dialog / bottom sheet。（US-504）
 - [ ] List / 今日 / 未排期 / 已完成 / 已放弃都是单列可读卡片列表。
 - [ ] Matrix 默认纵向 bucket 列表，保留 axis / bucket 语义。（US-103a）

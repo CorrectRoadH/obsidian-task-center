@@ -6,7 +6,7 @@ import { setWriteFlavor } from "./_journeys";
  * task #44 (US-501–510): mobile e2e coverage gap-fill.
  *
  * Six mobile-only surfaces reviewer's QA pass called out:
- *   ✅ Week 折叠/展开 (US-503)
+ *   ✅ Week 日期切换 (US-503)
  *   ✅ Month inline day schedule (US-504, also covered in mobile-force-layout.e2e.ts)
  *   ✅ Quick Add bottom-sheet styling (US-509)
  *   ✅ 长按 → action sheet (US-506)
@@ -164,21 +164,7 @@ async function openMobileBoardWeek() {
   );
 }
 
-// US-511: a view's areas are a single-open accordion whose expanded section is
-// remembered in-session (so it also carries across tests in the same Obsidian
-// instance). A card a test targets can sit inside a currently-collapsed area
-// (e.g. the week area after the accordion test opened the unscheduled tray),
-// where it renders with a zero-size box and is not interactable. Expand the
-// card's own area first so the test is independent of prior accordion state /
-// test order. No-op when the card's area is already open.
 async function ensureCardVisible(cardSel: string): Promise<void> {
-  await browser.execute((sel: string) => {
-    const card = document.querySelector<HTMLElement>(sel);
-    const area = card?.closest<HTMLElement>(".bt-area-accordion");
-    if (area?.classList.contains("bt-area-collapsed")) {
-      area.querySelector<HTMLElement>(".bt-area-head")?.click();
-    }
-  }, cardSel);
   await $(cardSel).waitForDisplayed({ timeout: 3000 });
 }
 
@@ -210,103 +196,48 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await setTestForceMobile(false);
   });
 
-  // US-503: mobile Week is a vertical list; today's row is expanded by
-  // default and other days collapse. Tapping a collapsed day-head
-  // expands its tasks. The collapse/expand state machine reads
-  // `expandedDays` set in the constructor's mobile branch — running the
-  // board with `mobileForceLayout=true` is enough to trip that path
-  // without needing the test hook.
-  it("US-503: mobile Week — today expanded by default; tapping a collapsed day expands it", async function () {
+  // @feature docs/feature/task-board/README.md
+  it("US-503/511: touch and pointer share a seven-day row, outline and visible tray", async function () {
     const today = todayISO();
-    const targetDay = inWeekNeighbor();
-    await writeAndWait(
-      "Tasks/Inbox.md",
-      `- [ ] Today task ⏳ ${today}\n- [ ] Neighbor task ⏳ ${targetDay}\n`,
-    );
+    const neighbor = inWeekNeighbor();
+    await writeAndWait("Tasks/Inbox.md",
+      `- [ ] Today task ⏳ ${today}\n- [ ] Neighbor task ⏳ ${neighbor}\n- [ ] Unscheduled task\n`);
     await openMobileBoardWeek();
-
-    await $(`.task-center-view [data-task-id="Tasks/Inbox.md:L1"]`).waitForExist({
-      timeout: 5000,
-    });
-
-    const expanded = await browser.execute((iso: string) => {
-      const day = document.querySelector<HTMLElement>(
-        `.task-center-view [data-date="${iso}"]`,
-      );
-      if (!day) return false;
-      const head = day.querySelector<HTMLElement>(".bt-week-head") ?? day;
-      head.click();
-      return true;
-    }, targetDay);
-    expect(expanded).toBe(true);
-
-    await $(`.task-center-view [data-task-id="Tasks/Inbox.md:L2"]`).waitForExist({
-      timeout: 5000,
-      timeoutMsg:
-        "US-503: tapping yesterday's collapsed day-head did not surface its task card",
-    });
-  });
-
-  // US-503: mobile week 的折叠/展开不能制造空白大块；统计数字也必须留在 header。
-  it("US-503: mobile Week keeps stats in the row header and empty expanded rows compact", async function () {
-    const today = todayISO();
-    await writeAndWait("Tasks/Inbox.md", `- [ ] Mobile week min-height task ⏳ ${today}\n`);
-    await openMobileBoardWeek();
-
-    await $(".task-center-view .bt-week").waitForExist({ timeout: 5000 });
-    const metrics = await browser.execute((iso: string) => {
-      const todayRow = document.querySelector<HTMLElement>(`.task-center-view [data-date="${iso}"]`)!;
-      const head = todayRow.querySelector<HTMLElement>(".bt-week-head")!;
-      const stats = todayRow.querySelector<HTMLElement>(".bt-week-stats")!;
-      const emptyRow = Array.from(document.querySelectorAll<HTMLElement>(".task-center-view .bt-week-col"))
-        .find((row) => row.dataset.date !== iso && !row.querySelector(".bt-card"))!;
-      const emptyHead = emptyRow.querySelector<HTMLElement>(".bt-week-head")!;
-      return {
-        statsParentIsHead: stats.parentElement === head,
-        emptyRowHeight: emptyRow.getBoundingClientRect().height,
-        emptyHeadHeight: emptyHead.getBoundingClientRect().height,
-      };
-    }, today);
-
-    expect(metrics.statsParentIsHead).toBe(true);
-    expect(metrics.emptyRowHeight).toBeLessThanOrEqual(metrics.emptyHeadHeight + 4);
-  });
-
-  // US-511: a view's content areas are a single-open accordion. Week (the
-  // first content area) is expanded by default; opening another area's head
-  // collapses the rest.
-  it("US-511: mobile areas are a single-open accordion (week open by default; opening another collapses it)", async function () {
-    const today = todayISO();
-    await writeAndWait(
-      "Tasks/Inbox.md",
-      `- [ ] Scheduled today ⏳ ${today}\n- [ ] No schedule task\n`,
-    );
-    await openMobileBoardWeek();
-
-    await $(".task-center-view .bt-area-accordion").waitForExist({ timeout: 5000 });
-
-    // Default: exactly the first accordion area (week) is expanded.
-    const initial = await browser.execute(() =>
-      Array.from(document.querySelectorAll<HTMLElement>(".task-center-view .bt-area-accordion"))
-        .map((a) => a.classList.contains("bt-area-collapsed")),
-    );
-    expect(initial.length).toBeGreaterThanOrEqual(2);
-    expect(initial[0]).toBe(false);
-    expect(initial.slice(1).every(Boolean)).toBe(true);
-
-    // Tapping the second area's head opens it and collapses the first.
-    await browser.execute(() => {
-      const areas = Array.from(
-        document.querySelectorAll<HTMLElement>(".task-center-view .bt-area-accordion"),
-      );
-      areas[1]?.querySelector<HTMLElement>(".bt-area-head")?.click();
-    });
-    const after = await browser.execute(() =>
-      Array.from(document.querySelectorAll<HTMLElement>(".task-center-view .bt-area-accordion"))
-        .map((a) => a.classList.contains("bt-area-collapsed")),
-    );
-    expect(after[0]).toBe(true);
-    expect(after[1]).toBe(false);
+    const resize = async (width: number) => {
+      await browser.execute((px: number) => {
+        const view = document.querySelector<HTMLElement>(".task-center-view")!;
+        view.style.width = px + "px";
+        view.style.flex = "none";
+      }, width);
+      await browser.waitUntil(async () =>
+        (await $(".task-center-view").getAttribute("data-pane-layout")) === (width < 600 ? "narrow" : "compact"));
+    };
+    try {
+      for (const width of [390, 320, 599, 760]) {
+        await resize(width);
+        await browser.waitUntil(() => browser.execute(() => {
+          const keys = Array.from(document.querySelectorAll<HTMLElement>(".bt-week-compact .bt-week-col"));
+          const rows = Array.from(document.querySelectorAll<HTMLElement>(".bt-header, .bt-tabbar, .bt-body, .bt-week"));
+          return keys.length === 7 && new Set(keys.map(k => k.offsetTop)).size === 1 &&
+            rows.every(row => row.scrollWidth <= row.clientWidth + 1);
+        }));
+        await expect($('[data-task-id="Tasks/Inbox.md:L3"]')).toBeDisplayed();
+      }
+      await resize(390);
+      await $('.bt-week-col.today').click();
+      await expect($('.bt-month-day-panel [data-task-id="Tasks/Inbox.md:L1"]')).toBeDisplayed();
+      await $(`.bt-week-col[data-date="${neighbor}"]`).click();
+      await expect($('.bt-month-day-panel [data-task-id="Tasks/Inbox.md:L2"]')).toBeDisplayed();
+      await expect($('[data-task-id="Tasks/Inbox.md:L1"]')).not.toExist();
+      await resize(760);
+      await expect($('.bt-month-day-panel [data-task-id="Tasks/Inbox.md:L2"]')).toBeDisplayed();
+    } finally {
+      await browser.execute(() => {
+        const view = document.querySelector<HTMLElement>(".task-center-view")!;
+        view.style.removeProperty("width");
+        view.style.removeProperty("flex");
+      });
+    }
   });
 
   it("US-505: mobile task check circles align with the first title line", async function () {

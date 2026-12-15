@@ -76,7 +76,7 @@ export class QuickAddModal extends Modal {
     // mobile behavior on via `plugin.__setTestForceMobile(true)` in
     // WDIO desktop Chromium. Default value matches Platform.isMobile so
     // the production code path is unchanged.
-    if (isMobileMode()) {
+    if (isMobileMode() || this.settings?.mobileForceLayout) {
       // US-509: mobile Quick Add is a bottom sheet (not centered modal),
       // and the visualViewport-based keyboard avoidance below shifts the
       // sheet above the soft keyboard when it pops up.

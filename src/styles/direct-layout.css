@@ -44,7 +44,7 @@
   color: var(--text-accent);
   border: 1px dashed var(--background-modifier-border-hover);
 }
-.task-center-view[data-pane-layout="wide"][data-mobile-layout="false"] .bt-stack-row > .bt-stack,
+.task-center-view[data-pane-layout="wide"] .bt-stack-row > .bt-stack,
 .task-center-view.tc-arranging[data-pane-layout="wide"] .bt-stack-row > .bt-area-drop {
   flex: 1 1 0;
 }

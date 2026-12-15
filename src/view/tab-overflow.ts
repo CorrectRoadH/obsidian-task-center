@@ -1,4 +1,4 @@
-// Desktop tab-bar overflow geometry, extracted from TaskCenterView
+// Shared tab-bar overflow geometry, extracted from TaskCenterView
 // (ARCHITECTURE §7.9 TabOverflowMeasure). The class holds the measured-width
 // cache + fit state and reads the DOM (offsetWidth is inherently view-layer);
 // the core `fitTabCountFromWidths` is DOM-free and unit-testable (§0 原则 10).
@@ -34,7 +34,7 @@ export function fitTabCountFromWidths(widths: number[], avail: number, moreReser
 
 export interface TabOverflowDeps {
   visibleTabs: () => Array<{ id: string }>;
-  isMobileLayout: () => boolean;
+  usesRail: () => boolean;
   findTabbar: () => HTMLElement | null;
   requestRender: () => void;
 }
@@ -58,7 +58,7 @@ export class TabOverflowMeasure {
   measure(bar: HTMLElement): void {
     window.requestAnimationFrame(() => {
       if (!bar.isConnected) return;
-      if (this.deps.isMobileLayout()) return;
+      if (this.deps.usesRail()) return;
       const barWidth = bar.clientWidth;
       // Layout not settled (leaf still mounting) — bail without caching a bad
       // width; the ResizeObserver fires again once the bar has real width.
@@ -107,7 +107,7 @@ export class TabOverflowMeasure {
 
   /** Re-measure when the bar width actually changed (resize / css change). */
   onResize(): void {
-    if (this.deps.isMobileLayout()) return;
+    if (this.deps.usesRail()) return;
     const bar = this.deps.findTabbar();
     if (!bar) return;
     if (Math.abs(bar.clientWidth - this.lastTabbarMeasureWidth) < 1) return;

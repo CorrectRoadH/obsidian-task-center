@@ -14,7 +14,7 @@ import type { EffectiveTask } from "../../task-tree";
 import { t as tr } from "../../i18n";
 import { todayISO, daysBetween } from "../../dates";
 import { formatMinutes } from "../../parser";
-import { isMobileMode } from "../../platform";
+
 import { countDescendants } from "../../task-tree";
 import { attachCardGestures } from "../touch";
 import { BottomSheet } from "../bottom-sheet";
@@ -127,7 +127,7 @@ export function renderCard(
   wireCardEvents(v, card, t);
   // Mobile gestures still need the pointer controller; source/context
   // editing is now the single-click source shell on every platform.
-  if (isMobileMode()) {
+  if (v.contentEl.dataset.mobileLayout === "true") {
     // Unified mobile gesture controller (UX-mobile §13 #6): long-press,
     // scroll cancellation, and swipe share one state machine.
     //   US-506: hold N ms still → openMobileTaskDetailSheet (same grouped

@@ -9,7 +9,7 @@ import type { QueryPreset } from "../types";
 import { t as tr } from "../i18n";
 import { BottomSheet } from "./bottom-sheet";
 import { attachLongPress } from "./touch";
-import { isMobileMode } from "../platform";
+
 import { normalizeQueryPreset, sameQueryPresetContent } from "../saved-views";
 import { countTopLevel, recomputeTopLevelInQuery } from "../task-tree";
 import { todayISO, addDays, startOfWeek, startOfMonth, endOfMonth } from "../dates";
@@ -29,15 +29,7 @@ export function renderTabBar(v: TaskCenterView, parent: HTMLElement): void {
   const bar = parent.createDiv({ cls: "bt-tabbar" });
   const tabs = v.visibleQueryTabs();
   const mobileLayout = v.contentEl.dataset.mobileLayout === "true";
-  // VAL-GUI-005 / US-109q / US-117a: overflow handling differs by regime:
-  //  - Mobile: the strip pans horizontally and shows ALL tabs — no "更多"
-  //    overflow button (US-117a: one compact strip that scrolls; no desktop
-  //    affordances). CSS gives `.bt-tabbar` `overflow-x: auto` on mobile.
-  //  - Desktop: width-driven. `fittedVisibleTabCount` (measured after layout,
-  //    see scheduleTabOverflowMeasure) caps how many leading tabs fit so the
-  //    bar never scrolls horizontally; the rest go into the "更多" button.
-  // ⌃1–⌃9 map to the first 9 of `visibleQueryTabs()` regardless of the split.
-  const visibleCount = mobileLayout || v.usesRail
+  const visibleCount = v.usesRail
     ? tabs.length
     : (v.tabOverflow.fittedCount ?? tabs.length);
   const visibleTabs = tabs.slice(0, visibleCount);
@@ -51,6 +43,15 @@ export function renderTabBar(v: TaskCenterView, parent: HTMLElement): void {
   if (overflowTabs.length > 0) {
     const moreBtn = bar.createDiv({ cls: "bt-tab bt-tab-more" });
     // data-tab-id anchors this as a first-class entry for e2e selectors
+    moreBtn.tabIndex = 0;
+    moreBtn.setAttr("role", "button");
+    moreBtn.addEventListener("keydown", event => {
+      if (event.target !== moreBtn || !["Enter", " "].includes(event.key)) return;
+      event.preventDefault();
+      moreBtn.click();
+    });
+    const activeOverflow = overflowTabs.find(tab => tab.id === v.state.savedViewId);
+    if (activeOverflow) moreBtn.addClass("active");
     moreBtn.dataset.queryTabId = "__overflow__";
     moreBtn.dataset.tabId = "__overflow__";
     // Aggregate metadata: show dirty/default if ANY overflow tab carries it
@@ -61,13 +62,14 @@ export function renderTabBar(v: TaskCenterView, parent: HTMLElement): void {
       moreBtn.dataset.queryTabDefault = "true";
     }
     const label = moreBtn.createDiv({ cls: "bt-tab-label" });
-    label.createSpan({ text: tr("savedViews.tabMore"), cls: "bt-tab-name" });
+    label.createSpan({ text: activeOverflow && v.contentEl.dataset.paneLayout === "narrow" ? activeOverflow.name : tr("savedViews.tabMore"), cls: "bt-tab-name" });
     if (overflowTabs.some((vw) => isSavedViewDirty(v, vw))) {
       label.createSpan({ text: "•", cls: "bt-tab-dirty-dot" });
     }
     // US-109q: the badge counts collapsed tabs ("还有 N 个 tab"), not the sum
     // of their task counts — per-tab task counts already show on each row.
     moreBtn.createSpan({ text: String(overflowTabs.length), cls: "bt-tab-count" });
+    moreBtn.setAttr("aria-label", tr("savedViews.tabMore"));
     moreBtn.title = overflowTabs.map((vw) => vw.name).join(", ");
 
     // US-109q: desktop opens an in-place dropdown anchored under the "更多"
@@ -111,19 +113,32 @@ export function renderTabBar(v: TaskCenterView, parent: HTMLElement): void {
   // home), not the per-query toolbar. Settings is app chrome — a standalone
   // gear in the top strip, not buried in a query action drawer.
   const tail = bar.createDiv({ cls: "bt-tabbar-tail" });
-  const manageBtn = tail.createEl("button", { cls: "bt-tabbar-tail-btn" });
-  setIcon(manageBtn, "list");
-  manageBtn.setAttr("aria-label", tr("savedViews.manage"));
-  manageBtn.dataset.action = "manage-query-tabs";
-  manageBtn.addEventListener("click", () => openManageTabsSheet(v));
-  const gearBtn = tail.createEl("button", { cls: "bt-tabbar-tail-btn" });
-  setIcon(gearBtn, "settings");
-  gearBtn.setAttr("aria-label", tr("toolbar.settings"));
-  gearBtn.addEventListener("click", () => v.openPluginSettings());
+  if (v.contentEl.dataset.paneLayout === "narrow") {
+    const actions = tail.createEl("button", { cls: "bt-tabbar-tail-btn" });
+    setIcon(actions, "ellipsis");
+    actions.setAttr("aria-label", tr("savedViews.manage") + " / " + tr("toolbar.settings"));
+    actions.addEventListener("click", event => {
+      const menu = new Menu();
+      menu.addItem(item => item.setTitle(tr("savedViews.manage")).onClick(() => openManageTabsSheet(v)));
+      if (!mobileLayout) {
+        menu.addItem(item => item.setTitle(tr(v.editingLayout ? "design.finish" : "design.edit")).onClick(() => v.toggleLayout()));
+      }
+      menu.addItem(item => item.setTitle(tr("toolbar.settings")).onClick(() => v.openPluginSettings()));
+      menu.showAtMouseEvent(event);
+    });
+  } else {
+    const manageBtn = tail.createEl("button", { cls: "bt-tabbar-tail-btn" });
+    setIcon(manageBtn, "list");
+    manageBtn.setAttr("aria-label", tr("savedViews.manage"));
+    manageBtn.dataset.action = "manage-query-tabs";
+    manageBtn.addEventListener("click", () => openManageTabsSheet(v));
+    const gearBtn = tail.createEl("button", { cls: "bt-tabbar-tail-btn" });
+    setIcon(gearBtn, "settings");
+    gearBtn.setAttr("aria-label", tr("toolbar.settings"));
+    gearBtn.addEventListener("click", () => v.openPluginSettings());
+  }
 
-  // US-109q: desktop width-driven overflow runs after layout — measure which
-  // tabs actually fit and collapse the rest into "更多". Mobile pans instead.
-  if (!mobileLayout && !v.usesRail) {
+  if (!v.usesRail) {
     v.tabOverflow.measure(bar);
   }
 }
@@ -181,7 +196,7 @@ function renderTabButton(v: TaskCenterView, bar: HTMLElement, view: QueryPreset,
 
   // UX-mobile §3.2: long-press on a tab opens the tab management sheet
   // on mobile (desktop uses right-click / contextmenu instead).
-  if (isMobileMode()) {
+  if (v.contentEl.dataset.mobileLayout === "true") {
     attachLongPress(btn, {
       durationMs: v.plugin.settings.mobileLongPressMs,
       moveThresholdPx: 4,
@@ -351,7 +366,7 @@ function openOverflowTabsSheet(v: TaskCenterView, overflowTabs: QueryPreset[]): 
     title: tr("savedViews.tabMore"),
     populate: (el) => {
       const body = el.createDiv({ cls: "bt-overflow-tabs-sheet" });
-      renderOverflowTabEntries(v, body, overflowTabs, () => sheet.close());
+      renderOverflowTabEntries(v, body, overflowTabs, () => sheet.close(), { draggable: false });
     },
   });
   sheet.open();

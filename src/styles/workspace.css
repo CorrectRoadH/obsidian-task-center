@@ -60,8 +60,8 @@
 }
 .tc-capture-message { font-size: var(--font-ui-smaller); color: var(--text-muted); max-width: 45%; overflow-wrap: anywhere; }
 .tc-capture-message.is-error { color: var(--text-error); }
-.task-center-view[data-mobile-layout="false"] .bt-list-view[data-view="list"] { gap: 0; }
-.task-center-view[data-mobile-layout="false"] .bt-list-view[data-view="list"] .bt-card {
+.task-center-view .bt-list-view[data-view="list"] { gap: 0; }
+.task-center-view .bt-list-view[data-view="list"] .bt-card {
   border-width: 0 0 1px;
   border-radius: 0;
   padding: 6px 8px;

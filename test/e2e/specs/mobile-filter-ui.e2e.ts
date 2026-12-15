@@ -92,6 +92,11 @@ describe("Task Center — mobile filter UI (US-117 / US-109z2)", function () {
   });
 
   afterEach(async function () {
+    await browser.execute(() => {
+      const view = document.querySelector<HTMLElement>(".task-center-view");
+      view?.style.removeProperty("width");
+      view?.style.removeProperty("flex");
+    });
     await setMobileMode(false);
   });
 
@@ -108,6 +113,12 @@ describe("Task Center — mobile filter UI (US-117 / US-109z2)", function () {
     await $(".task-center-view[data-mobile-layout='true']").waitForExist({ timeout: 5000 });
     await $('[data-task-id="Tasks/Inbox.md:L1"]').waitForExist({ timeout: 5000 });
 
+    await browser.execute(() => {
+      const view = document.querySelector<HTMLElement>(".task-center-view")!;
+      view.style.width = "390px";
+      view.style.flex = "none";
+    });
+    await $(".bt-tab-more").waitForDisplayed();
     // 首屏 toolbar: one compact entry, none of the removed desktop controls.
     await expect($("[data-mobile-action='filters']")).toExist();
     await expect($(".task-center-view .bt-toolbar .bt-search")).not.toExist();
@@ -132,30 +143,17 @@ describe("Task Center — mobile filter UI (US-117 / US-109z2)", function () {
     });
     expect(widthOk).toBe(true);
 
-    // Tab strip scrolls horizontally, fixed height, no drag / hotkeys (US-117b).
-    const tabbarShape = await browser.execute(() => {
-      const tabbar = document.querySelector<HTMLElement>(".task-center-view .bt-tabbar");
-      const tabs = Array.from(document.querySelectorAll<HTMLElement>(".task-center-view .bt-tabbar .bt-tab"));
-      const oldWidth = tabbar?.style.width ?? "";
-      if (tabbar) tabbar.style.width = "320px";
-      const style = tabbar ? getComputedStyle(tabbar) : null;
-      const shape = {
-        hasMore: tabs.some((tab) => tab.dataset.queryTabId === "__overflow__"),
-        hotkeyCount: document.querySelectorAll(".task-center-view .bt-tabbar .bt-hotkey").length,
-        draggableCount: tabs.filter((tab) => tab.getAttribute("draggable") === "true").length,
-        overflowX: style?.overflowX ?? "",
-        overflowY: style?.overflowY ?? "",
-        hasVerticalScroll: tabbar ? tabbar.scrollHeight > Math.ceil(tabbar.clientHeight) + 1 : true,
-      };
-      if (tabbar) tabbar.style.width = oldWidth;
-      return shape;
+    const fits = await browser.execute(() => {
+      const bar = document.querySelector<HTMLElement>(".bt-tabbar")!;
+      const add = document.querySelector<HTMLElement>(".bt-add-btn")!;
+      return Math.abs(bar.getBoundingClientRect().top - add.getBoundingClientRect().top) < 3 &&
+        bar.scrollWidth <= bar.clientWidth + 1 && !bar.querySelector('.bt-hotkey, [draggable="true"]');
     });
-    expect(tabbarShape.hasMore).toBe(false);
-    expect(tabbarShape.hotkeyCount).toBe(0);
-    expect(tabbarShape.draggableCount).toBe(0);
-    expect(tabbarShape.overflowX).toBe("auto");
-    expect(tabbarShape.overflowY).toBe("hidden");
-    expect(tabbarShape.hasVerticalScroll).toBe(false);
+    expect(fits).toBe(true);
+    await $(".bt-tab-more").click();
+    await $(".bt-overflow-tabs-sheet .bt-overflow-tab-row").waitForDisplayed();
+    await browser.keys(["Escape"]);
+    await $(".bt-overflow-tabs-sheet").waitForExist({ reverse: true });
 
     // Per-area filtering: the area head 编辑区域 opens the Area panel as a
     // near-fullscreen mobile sheet whose 本区过滤 edits this area's `when`.

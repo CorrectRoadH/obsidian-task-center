@@ -173,26 +173,26 @@
   min-height: 0;
 }
 
-/* US-514: compact desktop panes reflow, but retain pointer interactions. */
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="compact"] .bt-stack-row,
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="narrow"] .bt-stack-row {
+/* US-514: compact panes reflow, but retain pointer interactions. */
+.task-center-view[data-pane-layout="compact"] .bt-stack-row,
+.task-center-view[data-pane-layout="narrow"] .bt-stack-row {
   flex-direction: column;
 }
 /* Stacked panes size by content. Horizontal weights must not collapse card rows. */
-.task-center-view[data-mobile-layout="false"]:is([data-pane-layout="compact"], [data-pane-layout="narrow"]) .bt-stack-row > :is(.bt-area, .bt-stack) {
+.task-center-view:is([data-pane-layout="compact"], [data-pane-layout="narrow"]) .bt-stack-row > :is(.bt-area, .bt-stack) {
   flex-basis: auto;
   flex-shrink: 0;
 }
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="compact"] .bt-stack-row.bt-row-has-head > .bt-area:not(.bt-has-head),
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="narrow"] .bt-stack-row.bt-row-has-head > .bt-area:not(.bt-has-head) {
+.task-center-view[data-pane-layout="compact"] .bt-stack-row.bt-row-has-head > .bt-area:not(.bt-has-head),
+.task-center-view[data-pane-layout="narrow"] .bt-stack-row.bt-row-has-head > .bt-area:not(.bt-has-head) {
   margin-top: 0;
 }
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="compact"] .bt-area-drop,
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="narrow"] .bt-area-drop {
+.task-center-view[data-pane-layout="compact"] .bt-area-drop,
+.task-center-view[data-pane-layout="narrow"] .bt-area-drop {
   align-self: stretch;
 }
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="compact"] .bt-area-drop .bt-trash,
-.task-center-view:not([data-mobile-layout="true"])[data-pane-layout="narrow"] .bt-area-drop .bt-trash {
+.task-center-view[data-pane-layout="compact"] .bt-area-drop .bt-trash,
+.task-center-view[data-pane-layout="narrow"] .bt-area-drop .bt-trash {
   width: 100%;
   min-height: 52px;
   aspect-ratio: auto;
@@ -201,7 +201,7 @@
 /* grid area：响应式多列任务卡（未排期 tray 用） */
 .task-center-view .bt-list-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 6px;
   align-content: start;
 }
