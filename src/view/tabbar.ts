@@ -95,6 +95,7 @@ export function renderTabBar(v: TaskCenterView, parent: HTMLElement): void {
       moreBtn.addEventListener("click", toggleMenu);
       moreBtn.addEventListener("contextmenu", toggleMenu);
       if (v.overflowTabsMenuOpen) {
+        moreBtn.focus({ preventScroll: true });
         const menu = moreBtn.createDiv({ cls: "bt-overflow-tabs-menu" });
         // Stop clicks inside the menu chrome from bubbling to the toggle.
         menu.addEventListener("click", (e) => e.stopPropagation());

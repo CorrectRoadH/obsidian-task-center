@@ -27,18 +27,15 @@ export function renderToolbar(v: TaskCenterView, parent: HTMLElement): void {
       toggle.addEventListener("click", () => v.toggleRail());
       if (v.usesRail) mainRow.createSpan({ cls: "tc-view-name", text: v.activeSavedView().name });
     }
-    const layout = mainRow.createEl("button", {
-      text: tr(v.editingLayout ? "design.finish" : "design.edit"), cls: "tc-arrange-toggle",
-    });
-    layout.dataset.action = "toggle-layout";
-    layout.setAttr("aria-pressed", String(v.editingLayout));
-    layout.addEventListener("click", () => v.toggleLayout());
-    const code = mainRow.createEl("button", { cls: "tc-layout-code" });
-    code.dataset.action = "open-layout-code";
-    setIcon(code, "code-xml");
-    code.setAttr("aria-label", tr("design.code"));
-    code.addEventListener("click", () => v.openQueryControlsSheet({ dsl: true }));
+    renderLayoutControls(v, mainRow);
     renderSavedViewsToolbar(v, mainRow);
+  }
+
+  // Keep the draft actions reachable when a split is resized mid-edit.
+  if (narrow && (v.editingLayout || v.isSelectedSavedViewDirty(v.activeSavedView()))) {
+    const draft = parent.createDiv({ cls: "tc-draft-actions" });
+    if (v.editingLayout) renderLayoutControls(v, draft);
+    v.renderSavedViewsActionControls(draft, undefined, { includeSaveAs: true, contextualSaveAs: true });
   }
 
   const utility = mainRow.createDiv({ cls: "bt-toolbar-utility" });
@@ -77,4 +74,18 @@ function renderSavedViewsToolbar(v: TaskCenterView, parent: HTMLElement, rerende
     includeDsl: true,
     includeManage: false,
   });
+}
+
+function renderLayoutControls(v: TaskCenterView, parent: HTMLElement): void {
+  const layout = parent.createEl("button", {
+    text: tr(v.editingLayout ? "design.finish" : "design.edit"), cls: "tc-arrange-toggle",
+  });
+  layout.dataset.action = "toggle-layout";
+  layout.setAttr("aria-pressed", String(v.editingLayout));
+  layout.addEventListener("click", () => v.toggleLayout());
+  const code = parent.createEl("button", { cls: "tc-layout-code" });
+  code.dataset.action = "open-layout-code";
+  setIcon(code, "code-xml");
+  code.setAttr("aria-label", tr("design.code"));
+  code.addEventListener("click", () => v.openQueryControlsSheet({ dsl: true }));
 }

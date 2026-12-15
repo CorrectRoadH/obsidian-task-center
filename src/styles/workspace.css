@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: clamp(172px, 16%, 232px) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  column-gap: 18px;
+  gap: 0 18px;
   padding-left: 0;
 }
 .tc-with-rail .tc-rail {

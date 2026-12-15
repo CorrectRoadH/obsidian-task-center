@@ -3634,9 +3634,7 @@
   .task-center-view .bt-card,
   .task-center-view .bt-subcard,
   .task-center-view .bt-check,
-  .task-center-view .bt-sub-check,
-  .task-center-view .bt-area-accordion > .bt-area-head,
-  .task-center-view .bt-area-caret {
+  .task-center-view .bt-sub-check {
     transition-duration: 50ms;
   }
   .task-center-view .bt-card[data-swipe-ready=true]::before,
@@ -4895,7 +4893,7 @@
   display: grid;
   grid-template-columns: clamp(172px, 16%, 232px) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  column-gap: 18px;
+  gap: 0 18px;
   padding-left: 0;
 }
 .tc-with-rail .tc-rail {
@@ -5493,6 +5491,14 @@
   .task-center-bottom-sheet .tc-design-switch {
     flex-wrap: wrap;
   }
+}
+.task-center-view .tc-draft-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-block: 4px;
 }
 
 /* src/styles/index.css */

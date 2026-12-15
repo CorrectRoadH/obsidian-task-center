@@ -233,6 +233,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
       await expect($('.bt-month-day-panel [data-task-id="Tasks/Inbox.md:L2"]')).toBeDisplayed();
     } finally {
       await browser.execute(() => {
+        document.querySelector<HTMLElement>(".bt-week-compact .bt-week-col.today")?.click();
         const view = document.querySelector<HTMLElement>(".task-center-view")!;
         view.style.removeProperty("width");
         view.style.removeProperty("flex");

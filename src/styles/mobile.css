@@ -779,9 +779,7 @@
   .task-center-view .bt-card,
   .task-center-view .bt-subcard,
   .task-center-view .bt-check,
-  .task-center-view .bt-sub-check,
-  .task-center-view .bt-area-accordion > .bt-area-head,
-  .task-center-view .bt-area-caret {
+  .task-center-view .bt-sub-check {
     transition-duration: 50ms;
   }
   .task-center-view .bt-card[data-swipe-ready="true"]::before,
