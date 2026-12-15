@@ -48,8 +48,7 @@
 }
 
   .task-center-view[data-mobile-layout="true"] .bt-card-tags,
-  .task-center-view[data-mobile-layout="true"] .bt-card-meta,
-  .task-center-view[data-mobile-layout="true"] .bt-card-children {
+  .task-center-view[data-mobile-layout="true"] .bt-card-meta {
     /* 32px control, -4px leading margin and 8px gap align with the title. */
     margin-left: 36px;
   }
@@ -81,32 +80,6 @@
   .task-center-view[data-mobile-layout="true"] .bt-card-title,
   .task-center-view[data-mobile-layout="true"] .bt-subcard-title {
     padding-top: 7px;
-  }
-
-  /* `+N` chip on subcards with deeper subtrees (US-505). Tap → bottom
-     sheet with full tree. Visual: small pill at the right of the subcard. */
-  .task-center-view[data-mobile-layout="true"] .bt-subcard-more {
-    flex: 0 0 auto;
-    margin-left: auto;
-    margin-right: 2px;
-    padding: 4px 10px;
-    border-radius: 10px;
-    background: var(--background-modifier-border);
-    color: var(--text-muted);
-    font-size: 11px;
-    cursor: pointer;
-    user-select: none;
-    /* The visible pill stays small; the tap target extends to ~44px via the
-       invisible overlay (UX-mobile §0.3). */
-    position: relative;
-  }
-  .task-center-view[data-mobile-layout="true"] .bt-subcard-more::before {
-    content: "";
-    position: absolute;
-    inset: -10px;
-  }
-  .task-center-view[data-mobile-layout="true"] .bt-subcard-more:active {
-    background: var(--background-modifier-hover);
   }
 
   /* Swipe confirm feedback (US-508): below 50% the card stays visually
@@ -786,4 +759,46 @@
   .task-center-view .bt-card[data-swipe-ready="true"]::after {
     animation-duration: 50ms;
   }
+}
+
+.task-center-bottom-sheet .bt-tree-path,
+.task-center-bottom-sheet .bt-tree-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.task-center-bottom-sheet .bt-tree-form input {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: 16px;
+}
+.task-center-bottom-sheet .bt-tree-list {
+  display: grid;
+  max-height: 22vh;
+  overflow-y: auto;
+}
+.task-center-bottom-sheet .bt-tree-link {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 40px;
+  color: var(--text-accent);
+  background: transparent;
+  box-shadow: none;
+}
+.task-center-bottom-sheet .bt-tree-path .bt-tree-link::before {
+  content: "‹";
+  margin-right: 6px;
+}
+.task-center-bottom-sheet .bt-mobile-task-detail-secondary {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+.task-center-bottom-sheet .bt-tree-form,
+.task-center-bottom-sheet [data-mobile-detail-action="promote"] {
+  grid-column: 1 / -1;
+  height: auto;
+  white-space: normal;
 }

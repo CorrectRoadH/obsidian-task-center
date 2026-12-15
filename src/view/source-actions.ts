@@ -61,6 +61,7 @@ async function openNativeSourceEditor(v: TaskCenterView, task: ParsedTask): Prom
 // see USER_STORIES.md
 export function openContextMenu(v: TaskCenterView, e: MouseEvent, task: EffectiveTask): void {
   const m = new Menu();
+  m.addItem(i => i.setTitle(tr("tree.add")).onClick(() => v.detail.open(task, true)));
   m.addItem((i) =>
     i.setTitle(task.effectiveStatus === "done" ? tr("ctx.markTodo") : tr("ctx.markDone")).onClick(async () => {
       // US-153: same linger-in-place behavior as the ✔ check.

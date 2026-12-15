@@ -28,7 +28,7 @@ function compile() {
 }
 
 compile();
-const { deriveEffectiveTasks, countTopLevel } = await import(
+const { TaskTree, deriveEffectiveTasks, countTopLevel } = await import(
   "../test/.compiled/task-tree.bundle.js"
 );
 
@@ -592,4 +592,18 @@ test("bug#6: two-task cycle in parent chain does not hang", () => {
 
   const eff = deriveEffectiveTasks(tasks);
   assert.equal(eff.length, 2, "both tasks should be returned");
+});
+
+test("US-801: dated breakout retains its structural path and children", () => {
+  const [root, child, leaf, sibling] = mkTasks([
+    [0, "", " ", "root", { scheduled: "2026-05-03" }],
+    [1, "    ", " ", "child", { scheduled: "2026-05-04" }],
+    [2, "        ", " ", "leaf"],
+    [3, "    ", "x", "sibling"],
+  ]);
+  const tree = new TaskTree([root, child, leaf, sibling]);
+  assert.deepEqual(tree.ancestors(leaf).map(t => t.id), [root.id, child.id]);
+  assert.deepEqual(tree.direct(root.id).map(t => t.id), [child.id, sibling.id]);
+  assert.equal(tree.visible(root.id).some(t => t.id === child.id), false);
+  assert.equal(tree.visible(child.id)[0].id, leaf.id);
 });

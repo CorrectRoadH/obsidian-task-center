@@ -73,7 +73,7 @@ describe("Task Center — IME composition guard (US-413)", function () {
   // US-413 chunk b used to cover card-title inline rename. US-168 made source
   // edit shell the single card/title edit path, so no `.bt-title-edit` should
   // be reachable from the card title anymore.
-  it("US-168/US-413 chunk b — card title click opens source shell, not inline rename", async function () {
+  it("US-168/US-413 chunk b — task details open source shell, not inline rename", async function () {
     const today = todayISO();
     await writeAndWait("Tasks/Inbox.md", `- [ ] Original title ⏳ ${today}\n`);
 
@@ -101,6 +101,7 @@ describe("Task Center — IME composition guard (US-413)", function () {
       const title = document.querySelector(`${sel} .bt-card-title`) as HTMLElement | null;
       title?.click();
     }, cardSel);
+    await $("[data-mobile-detail-action='source']").click();
 
     await expect($(`${cardSel} .bt-title-edit`)).not.toExist();
     const shell = $("[data-source-edit-shell]");

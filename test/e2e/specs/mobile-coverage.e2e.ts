@@ -241,6 +241,33 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     }
   });
 
+  it("US-801/802: touch outline expands inline, navigates up, and promotes the whole branch", async function () {
+    await setTestForceMobile(true);
+    const path = "Tasks/Inbox.md";
+    const root = "- [ ] Project ⏳ " + todayISO();
+    const initial = [root, "    - [ ] Branch", "        - [ ] Leaf", "    - [ ] Sibling", ""].join("\n");
+    await writeAndWait(path, initial);
+    await openMobileBoardWeek();
+    const branch = '.task-center-view .bt-subcard[data-task-id="Tasks/Inbox.md:L2"]';
+    const leaf = '.task-center-view .bt-subcard[data-task-id="Tasks/Inbox.md:L3"]';
+    await $(leaf).waitForDisplayed({ timeout: 5000 });
+    await $(branch + " .bt-tree-toggle").click();
+    await expect($(leaf)).not.toExist();
+    await expect($(".bt-mobile-task-detail")).not.toExist();
+    await $(branch + " .bt-tree-toggle").click();
+    await $(leaf + " .bt-subcard-title").click();
+    await $('[data-related-task="Tasks/Inbox.md:L2"]').click();
+    await expect($('[data-related-task="Tasks/Inbox.md:L3"]')).toExist();
+    const promote = "[data-mobile-detail-action='promote']";
+    await $(promote).click();
+    expect(await readFile(path)).toBe(initial);
+    await $(promote).click();
+    const expected = [root, "    - [ ] Sibling", "- [ ] Branch", "    - [ ] Leaf", ""].join("\n");
+    await browser.waitUntil(async () => (await readFile(path)) === expected, { timeout: 5000 });
+    await $(".bt-notice-undo").click();
+    await browser.waitUntil(async () => (await readFile(path)) === initial, { timeout: 5000 });
+  });
+
   it("US-505: mobile task check circles align with the first title line", async function () {
     const today = todayISO();
     await writeAndWait(

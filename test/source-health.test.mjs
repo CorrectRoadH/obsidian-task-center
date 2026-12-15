@@ -95,3 +95,14 @@ test("US-102/US-305: month mini cards expose distinct todo/done/dropped states",
     "dropped month mini cards need a visual treatment distinct from done",
   );
 });
+
+test("US-801: task derivation and Markdown plans bundle without the host or view", async () => {
+  const { build } = await import("esbuild");
+  const result = await build({
+    entryPoints: ["src/task-tree.ts", "src/task-block.ts", "src/query/reports.ts", "src/query/filter.ts"],
+    outdir: "test/.compiled", bundle: true, write: false, metafile: true, platform: "browser",
+  });
+  for (const path of Object.keys(result.metafile.inputs)) {
+    assert.doesNotMatch(path, /(?:^|\/)(?:view(?:\/|\.ts)|main\.ts|cache\.ts|writer\.ts|node_modules\/)/);
+  }
+});

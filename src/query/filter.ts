@@ -216,3 +216,13 @@ export function applyQueryFilters(
     taskMatchesNormalizedQueryFilters(task, normalized, weekStartsOn, today, exemptStatusIds),
   );
 }
+
+export function compileQueryFilter(
+  filters: QueryPresetFilters,
+  weekStartsOn: 0 | 1,
+  today: string = todayISO(),
+  exemptStatusIds?: ReadonlySet<string>,
+): (task: EffectiveTask) => boolean {
+  const normalized = normalizeQueryFilters(filters);
+  return task => taskMatchesNormalizedQueryFilters(task, normalized, weekStartsOn, today, exemptStatusIds);
+}

@@ -20,12 +20,8 @@
 
 import { App, TFile } from "obsidian";
 
-export interface UndoOp {
-  path: string;
-  line: number;
-  before: string[];
-  after: string[];
-}
+import type { UndoOp } from "../task-block";
+export type { UndoOp } from "../task-block";
 
 export interface UndoEntry {
   /** Short human description shown in the toast on undo. */
@@ -104,7 +100,8 @@ export class UndoStack {
           throw new Error(`file not found: ${op.path}`);
         }
         await this.app.vault.process(file, (data) => {
-          const lines = data.split("\n");
+          const eol = data.includes("\r\n") ? "\r\n" : "\n";
+          const lines = data.split(eol);
           for (let j = 0; j < op.after.length; j++) {
             if (lines[op.line + j] !== op.after[j]) {
               throw new Error(
@@ -117,7 +114,7 @@ export class UndoStack {
             ...op.before,
             ...lines.slice(op.line + op.after.length),
           ];
-          return out.join("\n");
+          return out.join(eol);
         });
       }
       this.opts.notify(`undo: ${entry.label}`);

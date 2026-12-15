@@ -12,7 +12,8 @@
 import { App, EventRef, TFile } from "obsidian";
 import { ParsedTask } from "./types";
 import { parseFileTasks, parseTaskFromLine } from "./parser";
-import { TaskWriterError, parseTaskId } from "./writer";
+import { TaskWriterError } from "./task-block";
+import { parseTaskId } from "./task-ref";
 
 // Re-exported so cache.test.mjs can construct TFile instances that pass the
 // bundle's `instanceof TFile` checks. esbuild's `--alias:obsidian=...` makes

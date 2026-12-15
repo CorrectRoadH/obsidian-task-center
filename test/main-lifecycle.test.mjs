@@ -30,7 +30,7 @@ async function compile() {
           }));
           build.onResolve({ filter: /^\.\/(types|settings|view|cli|api|cache|status-bar|dep-health|quickadd|i18n|dates|parser|writer|platform)$/ }, (args) => {
             // US-219: exercise real DSL translations; stub only the Obsidian language boundary.
-            if (args.path === "./i18n" && args.importer.endsWith("/saved-views.ts")) return undefined;
+            if (args.path === "./i18n" && /\/(saved-views|preset-codec)\.ts$/.test(args.importer)) return undefined;
             return { path: args.path, namespace: "main-lifecycle-stub" };
           });
           build.onLoad({ filter: /.*/, namespace: "main-lifecycle-stub" }, (args) => {
@@ -259,7 +259,7 @@ test("CLI write handlers rely on cache events instead of directly refreshing ope
     },
   };
 
-  await plugin.cliDone({ ref: "Tasks/Inbox.md:L1" });
+  await plugin.cli.cliDone({ ref: "Tasks/Inbox.md:L1" });
   assert.equal(refreshCalls, 0, "CLI writes should not force an immediate view render");
 });
 
@@ -295,9 +295,9 @@ for (const version of ["1.5.0", "1.5.1", "1.5.2"]) {
     assert.deepEqual(plugin.settings, expected);
     for (const preset of expected.queryPresets) {
       const id = preset.id;
-      const dsl = plugin.cliQueryShow({ id });
+      const dsl = plugin.cli.cliQueryShow({ id });
       assert.deepEqual(JSON.parse(dsl), preset);
-      await plugin.cliQueryUpdate({ id, dsl });
+      await plugin.cli.cliQueryUpdate({ id, dsl });
     }
     assert.equal(writes, 0, "reapplying the exported DSL is a no-op");
     await plugin.saveSettings();
@@ -310,15 +310,15 @@ for (const version of ["1.5.0", "1.5.1", "1.5.2"]) {
     const edited = expected.queryPresets.find(p => p.id === id);
     const grid = edited.view.layout.children[0];
     Object.assign(grid, { layout: "masonry", gap: 0, minColumnWidth: 216 });
-    await restarted.cliQueryUpdate({ id, dsl: JSON.stringify(edited) });
+    await restarted.cli.cliQueryUpdate({ id, dsl: JSON.stringify(edited) });
     assert.equal(writes, 2);
     assert.deepEqual(JSON.parse(disk), expected);
     const final = await boot();
-    assert.deepEqual(JSON.parse(final.cliQueryShow({ id })), edited);
+    assert.deepEqual(JSON.parse(final.cli.cliQueryShow({ id })), edited);
     for (const invalid of [{ layout: "waterfall" }, { gap: -1 }, { minColumnWidth: 0 }]) {
       const bad = structuredClone(edited);
       Object.assign(bad.view.layout.children[0], invalid);
-      await assert.rejects(final.cliQueryUpdate({ id, dsl: JSON.stringify(bad) }), { code: "invalid_query" });
+      await assert.rejects(final.cli.cliQueryUpdate({ id, dsl: JSON.stringify(bad) }), { code: "invalid_query" });
     }
     assert.equal(writes, 2);
     assert.deepEqual(final.settings, expected);
@@ -511,13 +511,13 @@ test("query-list 默认隐藏 hidden preset，format=json 会带出 builtin/defa
     ],
   });
 
-  const text = await plugin.cliQueryList({});
+  const text = await plugin.cli.cliQueryList({});
   assert.match(text, /^2 query presets/m);
   assert.match(text, /preset-week  Week  builtin · visible/);
   assert.match(text, /sv-alpha  Alpha  custom · default · visible/);
   assert.doesNotMatch(text, /sv-beta/);
 
-  const json = JSON.parse(await plugin.cliQueryList({ hidden: "true", format: "json" }));
+  const json = JSON.parse(await plugin.cli.cliQueryList({ hidden: "true", format: "json" }));
   assert.deepEqual(json, [
     { id: "preset-week", name: "Week", builtin: true, hidden: false, default: false },
     { id: "sv-alpha", name: "Alpha", builtin: false, hidden: false, default: true },
@@ -540,7 +540,7 @@ test("query-show 返回当前 preset 的 DSL JSON", async () => {
     ],
   });
 
-  const shown = JSON.parse(await plugin.cliQueryShow({ id: "sv-alpha" }));
+  const shown = JSON.parse(await plugin.cli.cliQueryShow({ id: "sv-alpha" }));
   // US-109z2: presets carry no tab-level filters; DSL is identity + view only.
   assert.deepEqual(shown, {
     id: "sv-alpha",
@@ -581,7 +581,7 @@ test("US-220: query-run 支持临时 view 覆盖输出", async () => {
     }),
   };
 
-  const out = await plugin.cliQueryRun({ id: "preset-today", view: "week", anchor: "2026-05-04" });
+  const out = await plugin.cli.cliQueryRun({ id: "preset-today", view: "week", anchor: "2026-05-04" });
 
   assert.match(out, /Query preset-today · Today/);
   assert.match(out, /view week · 0 tasks · anchor 2026-05-04/);
@@ -591,7 +591,7 @@ test("query-save 总是新建 preset id，而不是复用 DSL 里的 id", async 
   const { plugin, calls } = await createPluginForQueryCli();
 
   await withDeterministicSavedViewId(async () => {
-    const result = await plugin.cliQuerySave({
+    const result = await plugin.cli.cliQuerySave({
       dsl: JSON.stringify({
         id: "sv-from-dsl",
         name: " Deep Work ",
@@ -640,7 +640,7 @@ test("query-update 固定覆盖当前 id，不允许 DSL 偷换 preset 身份", 
     ],
   });
 
-  const result = await plugin.cliQueryUpdate({
+  const result = await plugin.cli.cliQueryUpdate({
     id: "sv-alpha",
     dsl: JSON.stringify({
       id: "sv-should-not-win",
@@ -691,7 +691,7 @@ test("query-copy / hide / set-default / delete 维护 preset 生命周期与默�
   });
 
   await withDeterministicSavedViewId(async () => {
-    const copied = await plugin.cliQueryCopy({ id: "sv-alpha", name: "Alpha Copy" });
+    const copied = await plugin.cli.cliQueryCopy({ id: "sv-alpha", name: "Alpha Copy" });
     assert.match(copied, /^ok  sv-[a-z0-9]+-4fzz  Alpha Copy/);
   });
 
@@ -699,26 +699,26 @@ test("query-copy / hide / set-default / delete 维护 preset 生命周期与默�
   const copiedId = plugin.settings.queryPresets.find((view) => view.name === "Alpha Copy")?.id;
   assert.match(copiedId, /^sv-[a-z0-9]+-4fzz$/);
 
-  const hidden = await plugin.cliQueryHide({ id: "sv-alpha", hidden: "true" });
+  const hidden = await plugin.cli.cliQueryHide({ id: "sv-alpha", hidden: "true" });
   assert.match(hidden, /hidden query preset/);
   assert.equal(plugin.settings.defaultSavedViewId, null);
   assert.equal(plugin.settings.lastSavedViewId, null);
   assert.equal(plugin.settings.queryPresets.find((view) => view.id === "sv-alpha")?.hidden, true);
 
   await assert.rejects(
-    () => plugin.cliQuerySetDefault({ id: "sv-alpha" }),
+    () => plugin.cli.cliQuerySetDefault({ id: "sv-alpha" }),
     /invalid_query/,
   );
 
-  const setDefault = await plugin.cliQuerySetDefault({ id: copiedId });
+  const setDefault = await plugin.cli.cliQuerySetDefault({ id: copiedId });
   assert.match(setDefault, /set as default query preset/);
   assert.equal(plugin.settings.defaultSavedViewId, copiedId);
 
-  const cleared = await plugin.cliQuerySetDefault({ id: "null" });
+  const cleared = await plugin.cli.cliQuerySetDefault({ id: "null" });
   assert.match(cleared, /default-query-preset/);
   assert.equal(plugin.settings.defaultSavedViewId, null);
 
-  const deleted = await plugin.cliQueryDelete({ id: copiedId });
+  const deleted = await plugin.cli.cliQueryDelete({ id: copiedId });
   assert.match(deleted, /deleted query preset/);
   assert.deepEqual(plugin.settings.queryPresets, [
     {
@@ -762,7 +762,7 @@ test("query-save rejects legacy flat SavedTaskView DSL with invalid_query", asyn
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: legacyDsl }),
+    () => plugin.cli.cliQuerySave({ dsl: legacyDsl }),
     (err) => err.code === "invalid_query" && /更新 skill/.test(err.message) && /view\.layout/.test(err.message),
   );
 
@@ -783,7 +783,7 @@ test("query-save rejects legacy flat DSL with only search field", async () => {
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: legacyDsl }),
+    () => plugin.cli.cliQuerySave({ dsl: legacyDsl }),
     (err) => err.code === "invalid_query" && /更新 skill/.test(err.message) && /view\.layout/.test(err.message),
   );
 
@@ -802,7 +802,7 @@ test("query-save rejects legacy flat DSL with only status field", async () => {
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: legacyDsl }),
+    () => plugin.cli.cliQuerySave({ dsl: legacyDsl }),
     (err) => err.code === "invalid_query" && /更新 skill/.test(err.message) && /view\.layout/.test(err.message),
   );
 
@@ -832,7 +832,7 @@ test("query-save rejects invalid QueryPreset DSL (unknown view type) with invali
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: invalidDsl }),
+    () => plugin.cli.cliQuerySave({ dsl: invalidDsl }),
     (err) => err.code === "invalid_query" && /invalid_area_type/.test(err.message),
   );
 
@@ -847,7 +847,7 @@ test("query-save rejects invalid QueryPreset DSL (non-object root) with invalid_
   const { plugin, calls } = await createPluginForQueryCli();
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: '"not an object"' }),
+    () => plugin.cli.cliQuerySave({ dsl: '"not an object"' }),
     (err) => err.code === "invalid_query",
   );
 
@@ -869,7 +869,7 @@ test("query-save rejects legacy DSL wrapped in query key with invalid_query", as
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: wrappedLegacy }),
+    () => plugin.cli.cliQuerySave({ dsl: wrappedLegacy }),
     (err) => err.code === "invalid_query" && /更新 skill/.test(err.message) && /view\.layout/.test(err.message),
   );
 
@@ -903,7 +903,7 @@ test("query-update rejects legacy flat SavedTaskView DSL with invalid_query", as
   });
 
   await assert.rejects(
-    () => plugin.cliQueryUpdate({ id: "sv-alpha", dsl: legacyDsl }),
+    () => plugin.cli.cliQueryUpdate({ id: "sv-alpha", dsl: legacyDsl }),
     (err) => err.code === "invalid_query" && /更新 skill/.test(err.message) && /view\.layout/.test(err.message),
   );
 
@@ -936,7 +936,7 @@ test("query-update rejects invalid QueryPreset DSL (unknown view type) with inva
   });
 
   await assert.rejects(
-    () => plugin.cliQueryUpdate({ id: "sv-alpha", dsl: invalidDsl }),
+    () => plugin.cli.cliQueryUpdate({ id: "sv-alpha", dsl: invalidDsl }),
     (err) => err.code === "invalid_query" && /invalid_area_type/.test(err.message),
   );
 
@@ -967,7 +967,7 @@ test("US-219: query-update without name preserves the existing name", async () =
     view: { layout: { type: "list" } },
   });
 
-  await plugin.cliQueryUpdate({ id: "sv-alpha", dsl: invalidDsl });
+  await plugin.cli.cliQueryUpdate({ id: "sv-alpha", dsl: invalidDsl });
   assert.equal(plugin.settings.queryPresets[0].name, "Alpha");
 
   // US-203: identical normalized layout and name require no write or refresh.
@@ -999,7 +999,7 @@ test("query-update rejects invalid QueryPreset DSL (multi-section errors) with i
 
   let caught = null;
   try {
-    await plugin.cliQueryUpdate({ id: "sv-alpha", dsl: invalidDsl });
+    await plugin.cli.cliQueryUpdate({ id: "sv-alpha", dsl: invalidDsl });
   } catch (err) {
     caught = err;
   }
@@ -1042,7 +1042,7 @@ test("query-update: non-existent preset id throws query_not_found, leaves settin
   });
 
   await assert.rejects(
-    () => plugin.cliQueryUpdate({ id: "sv-nonexistent", dsl: validDsl }),
+    () => plugin.cli.cliQueryUpdate({ id: "sv-nonexistent", dsl: validDsl }),
     (err) => err.code === "query_not_found",
   );
 
@@ -1075,7 +1075,7 @@ test("query-create 创建新 preset，输出稳定 id，且不覆盖已有 prese
   });
 
   await withDeterministicSavedViewId(async () => {
-    const result = await plugin.cliQuerySave({
+    const result = await plugin.cli.cliQuerySave({
       dsl: JSON.stringify({
         name: " New via Create ",
         view: {
@@ -1136,7 +1136,7 @@ test("query-create rejects legacy flat SavedTaskView DSL with invalid_query, lea
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: legacyDsl }),
+    () => plugin.cli.cliQuerySave({ dsl: legacyDsl }),
     (err) => err.code === "invalid_query" && /更新 skill/.test(err.message) && /view\.layout/.test(err.message),
   );
 
@@ -1156,7 +1156,7 @@ test("query-create rejects invalid QueryPreset DSL (unknown view type) with inva
   });
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: invalidDsl }),
+    () => plugin.cli.cliQuerySave({ dsl: invalidDsl }),
     (err) => err.code === "invalid_query" && /invalid_area_type/.test(err.message),
   );
 
@@ -1169,7 +1169,7 @@ test("query-create rejects invalid QueryPreset DSL (non-object root) with invali
   const { plugin, calls } = await createPluginForQueryCli();
 
   await assert.rejects(
-    () => plugin.cliQuerySave({ dsl: '"not an object"' }),
+    () => plugin.cli.cliQuerySave({ dsl: '"not an object"' }),
     (err) => err.code === "invalid_query",
   );
 
@@ -1271,7 +1271,7 @@ test("query-delete 删除内置 preset 并把 id 记入 deletedBuiltinIds 墓碑
     ],
   });
 
-  const result = await plugin.cliQueryDelete({ id: "preset-today" });
+  const result = await plugin.cli.cliQueryDelete({ id: "preset-today" });
   assert.match(result, /^ok  preset-today  今日/);
   assert.match(result, /deleted query preset/);
 
@@ -1298,7 +1298,7 @@ test("query-delete 允许删除非内置的自定义 preset", async () => {
     ],
   });
 
-  const result = await plugin.cliQueryDelete({ id: "sv-custom" });
+  const result = await plugin.cli.cliQueryDelete({ id: "sv-custom" });
   assert.match(result, /^ok  sv-custom  Custom/);
   assert.match(result, /deleted query preset/);
   assert.equal(plugin.settings.queryPresets.length, 0);

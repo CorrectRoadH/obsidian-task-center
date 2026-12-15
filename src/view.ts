@@ -1,30 +1,14 @@
+import { TaskDetail } from "./view/task-detail";
 import { resolveScheduledDropDate } from "./areas";
-import {
-  ItemView,
-  Scope,
-  Modal,
-  WorkspaceLeaf,
-  Notice,
-  Platform,
-  setIcon,
-} from "obsidian";
+import { ItemView, Scope, Modal, WorkspaceLeaf, Notice, Platform, setIcon } from "obsidian";
 import { ParsedTask, VIEW_TYPE_TASK_CENTER } from "./types";
 import { formatMinutes } from "./parser";
 import { TaskCenterApi } from "./api";
-import {
-  todayISO,
-  addDays,
-  shiftMonth,
-  startOfWeek,
-  startOfMonth,
-  isoWeekNumber,
-} from "./dates";
+import { todayISO, addDays, shiftMonth, startOfWeek, startOfMonth, isoWeekNumber } from "./dates";
 import { t as tr } from "./i18n";
 import { animateOut } from "./anim";
 import { TabDwellTracker } from "./view/dnd";
 import { UndoStack, UndoEntry, UndoOp, buildLineUndoOps } from "./view/undo";
-import { BottomSheet } from "./view/bottom-sheet";
-import { openMobileDatePicker, openMobileTagEditor, type TagEditResult } from "./view/mobile-task-sheet";
 import { shouldCloseFilterPopoverOnPointerDown, isClickInsideFilterControls } from "./view/filter-popover";
 import { isMobileMode } from "./platform";
 import { classifyPaneLayout, summarizeAreaTasks } from "./view/presentation";
@@ -36,21 +20,14 @@ import { decorateLayout, attachScheduleStrip } from "./view/direct-layout";
 import { QueryEditorView, type QueryEditorScope, type QueryEditorAreaTab } from "./view/query-editor";
 import { renderMigrationGate } from "./view/migration-gate";
 import type { FilterPopoverKey, TabKey, ViewState } from "./view/state";
-import { taskDisplayTags } from "./tags";
-import { taskMatchesTimeToken, timeTokenAppliesToField } from "./time-filter";
-import { deriveEffectiveTasks } from "./task-tree";
+import { TaskTree } from "./task-tree";
 import type { EffectiveTask } from "./task-tree";
 import { projectListArea } from "./query/projection";
-import { applyQueryFilters, queryFilterHasActiveConditions } from "./query/filter";
+import { compileQueryFilter, applyQueryFilters, queryFilterHasActiveConditions } from "./query/filter";
 import { TabOverflowMeasure } from "./view/tab-overflow";
-import {
-  suggestSavedViewName,
-  askSavedViewName,
-  saveCurrentView,
-} from "./view/saved-view-actions";
+import { suggestSavedViewName, askSavedViewName, saveCurrentView } from "./view/saved-view-actions";
 import { openManageTabsSheet } from "./view/manage-tabs";
-import { openParentPickerForTask } from "./view/parent-picker";
-import { createCapture, openSourceEditShell, openQuickAdd, openContextMenu as openTaskContextMenu } from "./view/source-actions";
+import { createCapture, openQuickAdd, openContextMenu as openTaskContextMenu } from "./view/source-actions";
 import { renderCard } from "./view/render/card";
 import { renderWeek, renderMonth } from "./view/render/calendar";
 import { renderTabBar } from "./view/tabbar";
@@ -71,7 +48,6 @@ import {
   visibleQueryPresets,
   queryPresetTagString,
 } from "./saved-views";
-import { parseTagExpr, evalTagExpr } from "./query/tag-expr";
 import type {
   AreaConfig,
   AreaType,
@@ -87,7 +63,7 @@ import type {
 } from "./types";
 import { isStackNode } from "./types";
 import { areaSupportsWhen, areaHandler } from "./areas";
-import type { QueryTimeField, QueryTimeFilters } from "./types";
+import type { QueryTimeField } from "./types";
 import type TaskCenterPlugin from "./main";
 
 type FilterControlsRerender = () => void;
@@ -111,33 +87,6 @@ function parseFilterTags(value: string): string[] {
     out.push(tag);
   }
   return out;
-}
-
-function taskHasTag(t: ParsedTask, tag: string): boolean {
-  const wanted = normalizeFilterTag(tag);
-  return t.tags.some((existing) => existing.toLowerCase() === wanted);
-}
-
-function taskMatchesText(t: ParsedTask, q: string): boolean {
-  if (t.title.toLowerCase().includes(q)) return true;
-  for (const tag of t.tags) if (tag.toLowerCase().includes(q)) return true;
-  return false;
-}
-
-function effectiveTimeValue(t: EffectiveTask, field: QueryTimeField): string | null {
-  if (field === "scheduled") return t.effectiveScheduled;
-  if (field === "deadline") return t.effectiveDeadline;
-  if (field === "completed") return t.completed;
-  if (field === "dropped") return t.cancelled;
-  return t.effectiveCreated ?? t.created;
-}
-
-function taskMatchesTimeFilter(t: EffectiveTask, field: QueryTimeField, token: string, weekStartsOn: 0 | 1): boolean {
-  if (!timeTokenAppliesToField(field, token)) return false;
-  // "unscheduled" means effective scheduled is empty
-  if (field === "scheduled" && token === "unscheduled") return t.effectiveScheduled === null;
-  if (token === "unscheduled") return effectiveTimeValue(t, field) === null;
-  return taskMatchesTimeToken(effectiveTimeValue(t, field), token, weekStartsOn);
 }
 
 class SwitchTabConfirmModal extends Modal {
@@ -193,12 +142,9 @@ export class TaskCenterView extends ItemView {
   plugin: TaskCenterPlugin;
   api: TaskCenterApi;
   tasks: ParsedTask[] = [];
-  /** Cached effective tasks derived from `this.tasks` via `deriveEffectiveTasks`. */
-  private _effectiveTasks: EffectiveTask[] = [];
-  /** Cached renderParentId→children buckets over `getEffectiveTasks()`.
-      Built once per reload instead of one full-array filter per rendered
-      card (which was O(cards × tasks) — visibly slow on mobile). */
-  private _childrenByParent: Map<string, EffectiveTask[]> | null = null;
+  tree = new TaskTree([]);
+  readonly collapsedBranches = new Set<string>();
+  readonly detail = new TaskDetail(this);
   state: ViewState;
   private refreshTimer: number | null = null;
   private cacheVersion = 0;
@@ -234,8 +180,6 @@ export class TaskCenterView extends ItemView {
     this.render();
   }
   private cacheUnsub: (() => void) | null = null;
-  /** Prebuilt id→task index for O(1) parent lookups. Rebuilt for each new cache snapshot. */
-  _taskIndex: Map<string, ParsedTask> = new Map();
   // Cross-tab drag dwell: hovering a card over a tab head for 600ms switches
   // tabs. UX.md §6.1 / ARCHITECTURE.md §11. One tracker for the whole view —
   // tab heads route their dragover events through `update()`.
@@ -432,6 +376,7 @@ export class TaskCenterView extends ItemView {
   }
 
   onClose(): Promise<void> {
+    this.detail.close();
     if (this.refreshTimer !== null) {
       window.clearTimeout(this.refreshTimer);
     }
@@ -547,10 +492,29 @@ export class TaskCenterView extends ItemView {
    * `scheduleRefresh`, `onOpen`). The in-place reload+render below deliberately
    * does NOT clear it, otherwise the card would vanish the instant we re-render.
    */
+  private readonly toggling = new Set<string>();
+
   async toggleDone(t: EffectiveTask): Promise<void> {
+    if (this.toggling.has(t.id)) return;
+    if (this.tree.byId.get(t.id)?.hash !== t.hash) {
+      new Notice(tr("tree.changed"));
+      return;
+    }
+    this.toggling.add(t.id);
+    try {
+      await this.commitToggle(t);
+    } catch (error) {
+      new Notice(tr("notice.error", { msg: (error as Error).message }));
+      this.scheduleRefresh();
+    } finally {
+      this.toggling.delete(t.id);
+    }
+  }
+
+  private async commitToggle(t: EffectiveTask): Promise<void> {
     const wasDone = t.effectiveStatus === "done";
     const result = wasDone ? await this.api.undone(t.id) : await this.api.done(t.id);
-    this.recordUndoableWrite(wasDone ? "mark undone" : "mark done", t, result);
+    this.recordUndoableWrite(wasDone ? "mark undone" : "mark done", t, result, wasDone ? tr("notice.undone") : tr("sheet.done"));
     // Exempt this id from status filtering regardless of direction, so the card
     // stays put after either done or undone.
     this.justCompletedIds.add(t.id);
@@ -619,42 +583,14 @@ export class TaskCenterView extends ItemView {
     // Filtering here also removes them from tab counts and tree traversals.
     this.tasks = all.filter((t) => t.title.trim() !== "");
     this.api = this.plugin.api.forSnapshot(this.tasks);
-    this._taskIndex = new Map(this.tasks.map(t => [t.id, t]));
-    this._effectiveTasks = [];
-    this._childrenByParent = null;
+    this.tree = new TaskTree(this.tasks);
+    const keys = new Set(this.tasks.map(t => t.id + ":" + t.hash));
+    for (const key of this.collapsedBranches) if (!keys.has(key)) this.collapsedBranches.delete(key);
   }
 
-  /**
-   * Returns the EffectiveTask[] derived from `this.tasks` via
-   * `deriveEffectiveTasks`.  The result is cached until the next
-   * `reloadTasks` clears it, so multiple render calls within a
-   * single paint never recompute the tree.
-   */
-  getEffectiveTasks(): EffectiveTask[] {
-    if (this._effectiveTasks.length === 0 && this.tasks.length > 0) {
-      this._effectiveTasks = deriveEffectiveTasks(this.tasks);
-    }
-    return this._effectiveTasks;
-  }
+  getEffectiveTasks(): EffectiveTask[] { return this.tree.tasks; }
 
-  /**
-   * renderParentId→children buckets over `getEffectiveTasks()`, memoised
-   * until the next `reloadTasks`. Card rendering reads its inline children
-   * from here in O(1) instead of filtering the full effective array per card.
-   */
-  getEffectiveChildren(parentId: string): EffectiveTask[] {
-    if (!this._childrenByParent) {
-      const buckets = new Map<string, EffectiveTask[]>();
-      for (const e of this.getEffectiveTasks()) {
-        if (!e.renderParentId) continue;
-        const bucket = buckets.get(e.renderParentId);
-        if (bucket) bucket.push(e);
-        else buckets.set(e.renderParentId, [e]);
-      }
-      this._childrenByParent = buckets;
-    }
-    return this._childrenByParent.get(parentId) ?? [];
-  }
+  getEffectiveChildren(parentId: string): EffectiveTask[] { return this.tree.visible(parentId); }
 
   /**
    * Test hook (ARCHITECTURE.md §8.5). Flushes the 400ms `scheduleRefresh`
@@ -1100,238 +1036,6 @@ export class TaskCenterView extends ItemView {
   }
 
   /**
-   * If a task's parent is also in the visible set, hide the child at the top
-   * level — it will still render inside the parent's children block.
-   *
-   * US-143: parent-visible cards never duplicate the same child as a
-   *  standalone top-level card; the child rides inside the parent's
-   *  children block. This is the implementation of "child not duplicated
-   *  as top-level when parent is visible".
-   * US-148 carve-out: a child that has its OWN `⏳` different from the
-   * parent's must NOT be hidden by the "parent has scheduled" branch — it
-   * needs to surface in its own day column as a top-level card. Only hide
-   * children that lack an independent schedule (so they ride with the
-   * parent) or that share the parent's day (already represented by the
-   * parent card).
-   * see USER_STORIES.md
-   */
-  private hideChildrenOfVisibleParents(visible: ParsedTask[]): ParsedTask[] {
-    const ids = new Set(visible.map((t) => t.id));
-    return visible.filter((t) => {
-      if (t.parentLine === null) return true;
-      const parentId = `${t.path}:L${t.parentLine + 1}`;
-      // Already in this list? Parent will render the child inline — but
-      // only if the child rides with the parent (no independent ⏳ or
-      // same day). Otherwise we want both: parent card without this
-      // child, and the child as a top-level card on its own day.
-      if (ids.has(parentId)) {
-        const parent = this.findParentTask(t);
-        return parent ? this.hasIndependentDateFromParent(t, parent) : true;
-      }
-      // Parent lives in another day column (has its own ⏳).
-      const parent = this._taskIndex.get(parentId);
-      if (parent && parent.scheduled) {
-        // Only hide when the child rides with the parent — no independent
-        // ⏳, or matching ⏳ (which is already covered by the parent card).
-        if (!this.hasIndependentDateFromParent(t, parent)) return false;
-      }
-      return true;
-    });
-  }
-
-  private hasIndependentDateFromParent(child: ParsedTask, parent: ParsedTask): boolean {
-    const parentDate = parent.scheduled;
-    if (child.scheduled && child.scheduled !== parentDate) return true;
-    if (child.completed && child.completed !== parentDate) return true;
-    if (child.cancelled && child.cancelled !== parentDate) return true;
-    return false;
-  }
-
-  private findParentTask(t: ParsedTask): ParsedTask | undefined {
-    if (t.parentLine === null) return undefined;
-    return this._taskIndex.get(`${t.path}:L${t.parentLine + 1}`);
-  }
-
-  /**
-   * Mobile-only: long-press a card → bottom sheet with task actions.
-   * Mirrors the desktop right-click menu (UX-mobile.md §5.1 / US-506)
-   * into a single thumb-reachable surface. Buttons call the same `api.*`
-   * methods as the desktop UI; rendered as a flat list of large tap targets.
-   */
-  /**
-   * Mobile default card tap: task details first, source Markdown only by
-   * explicit action. This keeps the touch path small while still preserving
-   * US-168's source-edit capability.
-   */
-  openMobileTaskDetailSheet(t: EffectiveTask): void {
-    let sheet: BottomSheet | null = null;
-    const run = async (op: () => Promise<unknown>) => {
-      sheet?.close();
-      try {
-        await op();
-      } catch (err) {
-        new Notice(tr("notice.error", { msg: (err as Error).message }), 4000);
-      }
-      this.scheduleRefresh();
-    };
-
-    const scheduleTo = async (date: string | null) => {
-      const r = await this.api.schedule(t.id, date);
-      this.recordUndoableWrite(
-        date === null ? "clear schedule" : `schedule ${date}`,
-        t,
-        r,
-        date === null ? tr("notice.clearedSchedule") : tr("notice.scheduled", { date }),
-      );
-    };
-
-    const scheduleWithPicker = async () => {
-      const date = await openMobileDatePicker(this.app, {
-        initialISO: t.effectiveScheduled ?? todayISO(),
-        weekStartsOn: this.plugin.settings.weekStartsOn,
-      });
-      if (date !== null) await scheduleTo(date);
-    };
-
-    sheet = new BottomSheet(this.app, {
-      title: t.title,
-      populate: (el) => {
-        const detail = el.createDiv({ cls: "bt-mobile-task-detail" });
-
-        // Source + meta chips
-        detail.createDiv({ cls: "bt-sheet-source", text: `${t.path}:L${t.line + 1}` });
-        const meta = detail.createDiv({ cls: "bt-mobile-task-detail-meta" });
-        if (t.effectiveScheduled) meta.createSpan({ text: `⏳ ${t.effectiveScheduled}` });
-        else meta.createSpan({ text: tr("sheet.unscheduled") });
-        if (t.effectiveDeadline) meta.createSpan({ text: `📅 ${t.effectiveDeadline}` });
-        if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
-        if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }) });
-        for (const tag of taskDisplayTags(t.tags)) meta.createSpan({ text: tag });
-
-        // ── Primary: Done ──────────────────────────────────
-        const primaryZone = detail.createDiv({ cls: "bt-mobile-task-detail-primary" });
-        const isDone = t.effectiveStatus === "done";
-        const doneBtn = primaryZone.createEl("button", {
-          cls: "bt-sheet-action bt-sheet-action-done" + (isDone ? " bt-sheet-action-done-active" : ""),
-          text: isDone ? tr("sheet.markUndone") : tr("sheet.done"),
-        });
-        doneBtn.dataset.mobileDetailAction = "done";
-        doneBtn.addEventListener("click", () => {
-          void run(async () => {
-            const r = isDone ? await this.api.undone(t.id) : await this.api.done(t.id);
-            this.recordUndoableWrite(
-              isDone ? "mark undone" : "mark done",
-              t,
-              r,
-              isDone ? tr("notice.undone") : tr("sheet.done"),
-            );
-          });
-        });
-
-        // ── Quick reschedule ───────────────────────────────
-        const rescheduleZone = detail.createDiv({ cls: "bt-mobile-task-detail-reschedule" });
-        const quickRow = rescheduleZone.createDiv({ cls: "bt-mobile-task-detail-quick-row" });
-
-        const today = todayISO();
-        const tomorrow = addDays(today, 1);
-        const nextWeekStart = startOfWeek(addDays(today, 7), this.plugin.settings.weekStartsOn);
-
-        const quickBtn = (id: string, label: string, date: string) => {
-          const btn = quickRow.createEl("button", {
-            cls: "bt-sheet-quick-btn" + (t.effectiveScheduled === date ? " active" : ""),
-            text: label,
-          });
-          btn.dataset.mobileDetailAction = id;
-          btn.addEventListener("click", () => { void run(() => scheduleTo(date)); });
-        };
-        // UX-mobile §8.1/§8.2 quick items: today / tomorrow / next week.
-        quickBtn("quick-today", tr("toolbar.today"), today);
-        quickBtn("quick-tomorrow", tr("sheet.tomorrow"), tomorrow);
-        quickBtn("quick-next-week", tr("sheet.nextWeek"), nextWeekStart);
-        const pickerBtn = quickRow.createEl("button", {
-          cls: "bt-sheet-quick-btn",
-          text: tr("sheet.scheduleCustom"),
-        });
-        pickerBtn.dataset.mobileDetailAction = "schedule";
-        pickerBtn.addEventListener("click", () => { void run(scheduleWithPicker); });
-
-        if (t.effectiveScheduled) {
-          const clearBtn = rescheduleZone.createEl("button", {
-            cls: "bt-sheet-clear-btn",
-            text: tr("sheet.clearSchedule"),
-          });
-          clearBtn.dataset.mobileDetailAction = "clear-schedule";
-          clearBtn.addEventListener("click", () => { void run(() => scheduleTo(null)); });
-        }
-
-        // ── Secondary actions ──────────────────────────────
-        const secondary = detail.createDiv({ cls: "bt-mobile-task-detail-secondary" });
-        const secondaryAction = (id: string, text: string, fn: () => Promise<unknown>) => {
-          const btn = secondary.createEl("button", { cls: "bt-sheet-action bt-sheet-action-secondary", text });
-          btn.dataset.mobileDetailAction = id;
-          btn.addEventListener("click", () => { void run(fn); });
-        };
-        secondaryAction("tag", tr("sheet.editTag"), async () => {
-          const initialTags = taskDisplayTags(t.tags);
-          const initialSet = new Set(initialTags);
-          const suggestions = taskDisplayTags(
-            this.getEffectiveTasks().flatMap((task) => taskDisplayTags(task.tags)),
-          ).filter((tag) => !initialSet.has(tag)).slice(0, 16);
-          const edit = await openMobileTagEditor(this.app, { initialTags, suggestions });
-          if (edit !== null) await this.applyTagEditResult(t, edit);
-        });
-        secondaryAction("nest", tr("sheet.nest"), async () => {
-          const parentId = await openParentPickerForTask(this, t);
-          if (parentId !== null) await this.nestFromMobile(t, parentId);
-        });
-        secondaryAction("source", tr("sheet.editSource"), () => openSourceEditShell(this, t));
-
-        // ── Danger zone ────────────────────────────────────
-        const dangerZone = detail.createDiv({ cls: "bt-mobile-task-detail-danger" });
-        const dropBtn = dangerZone.createEl("button", {
-          cls: "bt-sheet-action bt-sheet-action-danger",
-          text: tr("sheet.drop"),
-        });
-        dropBtn.dataset.mobileDetailAction = "drop";
-        dropBtn.addEventListener("click", () => {
-          void run(async () => {
-            const r = await this.api.drop(t.id);
-            this.recordUndoableWrite("drop", t, r, tr("trash.dropped"));
-          });
-        });
-      },
-    });
-    sheet.open();
-  }
-
-  /**
-   * Mobile nest commit. The picker only chooses a parent id; the actual
-   * mutation still goes through the shared API/writer path used by desktop
-   * drag and CLI nest.
-   */
-  private async nestFromMobile(t: EffectiveTask, parentId: string): Promise<void> {
-    const parent = this._taskIndex.get(parentId) ?? this.tasks.find((candidate) => candidate.id === parentId);
-    const awaitCachePaths = parent ? [t.path, ...(parent.path !== t.path ? [parent.path] : [])] : [t.path];
-    const result = await this.api.nest(t.id, parentId);
-    if (!result.unchanged) {
-      const message = tr("notice.nested", {
-        title: parent?.title ?? parentId,
-        where: result.crossFile ? tr("notice.crossFile") : "",
-      });
-      if (result.undoOps && result.undoOps.length > 0) {
-        this.undoStack.push({
-          label: `nest under "${(parent?.title ?? parentId).slice(0, 20)}"`,
-          ops: result.undoOps,
-        });
-        this.showUndoableNotice(message);
-      } else {
-        new Notice(message);
-      }
-    }
-    await this.waitForCacheUpdate(awaitCachePaths);
-  }
-
-  /**
    * US-128 / US-508 (mobile reachability): record a completed line-level
    * write on the undo stack and surface a toast whose embedded "Undo" span
    * is tappable — on mobile there is no Ctrl/Cmd+Z, so the toast IS the undo
@@ -1368,28 +1072,6 @@ export class TaskCenterView extends ItemView {
       notice.hide();
       void this.undoStack.pop();
     });
-  }
-
-  /**
-   * Opens a bottom sheet for parent selection. It is intentionally not a
-   * raw "search + click commits" list: choosing a parent changes task
-   * structure, so mobile users get context, disabled invalid rows, and an
-   * explicit confirmation button before the shared nest writer runs.
-   */
-  private async applyTagEditResult(t: EffectiveTask, edit: TagEditResult): Promise<void> {
-    // Collect every changed line into ONE undo entry (ops in forward order;
-    // the stack replays them in reverse), so a mobile tag edit is atomically
-    // undoable from the toast.
-    const ops: Array<{ path: string; line: number; before: string[]; after: string[] }> = [];
-    const record = (r: { before: string; after: string; unchanged: boolean }) => {
-      if (!r.unchanged) ops.push({ path: t.path, line: t.line, before: [r.before], after: [r.after] });
-    };
-    for (const tag of edit.remove) record(await this.api.tag(t.id, tag, true));
-    for (const tag of edit.add) record(await this.api.tag(t.id, tag));
-    if (ops.length > 0) {
-      this.undoStack.push({ label: "edit tags", ops });
-      this.showUndoableNotice(tr("notice.tagsUpdated"));
-    }
   }
 
   // US-123: bottom abandon target — dragging a card here marks it
@@ -1884,23 +1566,12 @@ export class TaskCenterView extends ItemView {
    * checkbox is unchecked.
    */
   getTextFilter(): (t: EffectiveTask) => boolean {
-    const q = this.state.filter.trim().toLowerCase();
-    const tags = parseFilterTags(this.state.savedViewTag);
-    const time = this.state.savedViewTime;
-    const status = normalizeQueryStatus(this.state.savedViewStatus);
-    if (!q && tags.length === 0 && !this.hasTimeFilters(time) && status === "all") return () => true;
-    return (t) => {
-      if (q && !taskMatchesText(t, q)) return false;
-      for (const tag of tags) {
-        if (!taskHasTag(t, tag)) return false;
-      }
-      if (!this.taskMatchesTimeFilters(t, time)) return false;
-      // US-153: a just-completed task bypasses the status predicate only (the
-      // base preset.filters layer carries `status: todo` for built-in single-
-      // area tabs like Today / TODO). search / tags / time still apply.
-      if (status !== "all" && !this.justCompletedIds.has(t.id) && !status.includes(t.effectiveStatus)) return false;
-      return true;
-    };
+    return compileQueryFilter({
+      search: this.state.filter,
+      tags: parseFilterTags(this.state.savedViewTag),
+      time: this.state.savedViewTime,
+      status: this.state.savedViewStatus,
+    }, this.plugin.settings.weekStartsOn, todayISO(), this.justCompletedIds);
   }
 
   getSavedViewFilter(view: QueryPreset): (t: EffectiveTask) => boolean {
@@ -1913,32 +1584,7 @@ export class TaskCenterView extends ItemView {
       primary && primary.type !== "unknown" && primary.type !== "drop"
         ? ((primary as { when?: QueryPresetFilters }).when ?? {})
         : {};
-    const q = (when.search ?? "").trim().toLowerCase();
-    // US-109d4: tag filtering is one boolean expression; parse once, eval per task.
-    const tagExprStr = tagsToExpr(when.tags);
-    const tagAst = tagExprStr.trim() ? parseTagExpr(tagExprStr).ast : null;
-    const time = when.time ?? {};
-    const status = normalizeQueryStatus(when.status);
-    if (!q && !tagAst && !this.hasTimeFilters(time) && status === "all") return () => true;
-    return (t) => {
-      if (q && !taskMatchesText(t, q)) return false;
-      if (tagAst && !evalTagExpr(tagAst, t.tags)) return false;
-      if (!this.taskMatchesTimeFilters(t, time)) return false;
-      if (status !== "all" && !status.includes(t.effectiveStatus)) return false;
-      return true;
-    };
-  }
-
-  private hasTimeFilters(time: QueryTimeFilters): boolean {
-    return Object.values(time).some((value) => !!value?.trim());
-  }
-
-  private taskMatchesTimeFilters(task: EffectiveTask, time: QueryTimeFilters): boolean {
-    for (const field of ["scheduled", "deadline", "completed", "created"] as QueryTimeField[]) {
-      const token = time[field]?.trim();
-      if (token && !taskMatchesTimeFilter(task, field, token, this.plugin.settings.weekStartsOn)) return false;
-    }
-    return true;
+    return compileQueryFilter(when, this.plugin.settings.weekStartsOn);
   }
 
   collectTagOptions(selectedTags?: string[]): Array<{ tag: string; count: number }> {
@@ -1958,13 +1604,13 @@ export class TaskCenterView extends ItemView {
         options.set(key, { tag, count });
       }
     };
-    const q = this.state.filter.trim().toLowerCase();
-    const time = this.state.savedViewTime;
-    const status = normalizeQueryStatus(this.state.savedViewStatus);
+    const matches = compileQueryFilter({
+      search: this.state.filter,
+      time: this.state.savedViewTime,
+      status: this.state.savedViewStatus,
+    }, this.plugin.settings.weekStartsOn);
     for (const task of this.getEffectiveTasks()) {
-      if (q && !taskMatchesText(task, q)) continue;
-      if (!this.taskMatchesTimeFilters(task, time)) continue;
-      if (status !== "all" && !status.includes(task.effectiveStatus)) continue;
+      if (!matches(task)) continue;
       for (const tag of task.tags) add(tag, 1);
     }
     for (const view of this.plugin.settings.queryPresets.map((item) => normalizeQueryPreset(item))) {

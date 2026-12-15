@@ -5,7 +5,6 @@
 
 import type { TaskCenterView } from "../view";
 import type { EffectiveTask } from "../task-tree";
-import type { ParsedTask } from "../types";
 import { t as tr } from "../i18n";
 import { taskDisplayTags } from "../tags";
 import { BottomSheet } from "./bottom-sheet";
@@ -27,18 +26,15 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
     };
 
     const descendantIds = new Set<string>([t.id]);
-    const collectDescendants = (task: ParsedTask) => {
-      for (const line of task.childrenLines) {
-        const child = v._taskIndex.get(`${task.path}:L${line + 1}`);
-        if (!child || descendantIds.has(child.id)) continue;
+    const queue = [t];
+    for (const task of queue) {
+      for (const child of v.tree.direct(task.id)) {
+        if (descendantIds.has(child.id)) continue;
         descendantIds.add(child.id);
-        collectDescendants(child);
+        queue.push(child);
       }
-    };
-    const rootTask = v._taskIndex.get(t.id) ?? t;
-    collectDescendants(rootTask);
-
-    const effectiveById = new Map(v.getEffectiveTasks().map((task) => [task.id, task]));
+    }
+    const effectiveById = v.tree.byId;
     const visibleIds = new Set(
       Array.from(v.contentEl.querySelectorAll<HTMLElement>("[data-task-id]"))
         .map((el) => el.dataset.taskId)

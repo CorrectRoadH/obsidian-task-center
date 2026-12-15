@@ -113,6 +113,7 @@ async function openBoardToTask(taskId: string) {
 async function editSourceAtLine(taskId: string, line: number, text: string) {
   const card = await openBoardToTask(taskId);
   await card.click();
+  await $("[data-mobile-detail-action='source']").click();
   const shell = $("[data-source-edit-shell]");
   await shell.waitForExist({ timeout: 5000 });
   await browser.executeObsidian(
@@ -256,6 +257,7 @@ describe("Task Center - subtasks via source edit (US-141/162/168)", function () 
     await card.waitForExist({ timeout: 5000 });
     await expect($(".task-center-view .bt-subtask-add-trigger")).not.toExist();
     await card.click();
+    await $("[data-mobile-detail-action='source']").click();
     const shell = $("[data-source-edit-shell]");
     await shell.waitForExist({ timeout: 5000 });
     await browser.executeObsidian(async () => {

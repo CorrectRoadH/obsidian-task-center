@@ -364,3 +364,60 @@ export function countDescendants(c: ParsedTask, index: Map<string, ParsedTask>):
   }
   return count;
 }
+
+export function collectDescendants(task: ParsedTask, sameFileTasks: ParsedTask[]): ParsedTask[] {
+  const out: ParsedTask[] = [];
+  const queue: number[] = [...task.childrenLines];
+  const seen = new Set([task.line]);
+  const byLine = new Map(sameFileTasks.map(t => [t.line, t]));
+  for (const line of queue) {
+    if (seen.has(line)) continue;
+    seen.add(line);
+    const child = byLine.get(line);
+    if (child) {
+      out.push(child);
+      queue.push(...child.childrenLines);
+    }
+  }
+  return out;
+}
+
+// Markdown ancestry and inline placement deliberately diverge for dated children.
+export class TaskTree {
+  readonly tasks: EffectiveTask[];
+  readonly byId = new Map<string, EffectiveTask>();
+  private readonly children = new Map<string, EffectiveTask[]>();
+  private readonly inline = new Map<string, EffectiveTask[]>();
+
+  constructor(source: ParsedTask[]) {
+    this.tasks = deriveEffectiveTasks(source);
+    const add = (index: Map<string, EffectiveTask[]>, key: string | null, task: EffectiveTask) => {
+      if (!key) return;
+      const bucket = index.get(key);
+      if (bucket) bucket.push(task);
+      else index.set(key, [task]);
+    };
+    for (const task of this.tasks) {
+      this.byId.set(task.id, task);
+      add(this.children, parentKey(task), task);
+      add(this.inline, task.renderParentId, task);
+    }
+  }
+
+  direct(id: string) { return this.children.get(id) ?? []; }
+  visible(id: string) { return this.inline.get(id) ?? []; }
+
+  ancestors(task: ParsedTask): EffectiveTask[] {
+    const path: EffectiveTask[] = [];
+    const seen = new Set([task.id]);
+    let id = parentKey(task);
+    while (id && !seen.has(id)) {
+      const parent = this.byId.get(id);
+      if (!parent) break;
+      seen.add(id);
+      path.push(parent);
+      id = parentKey(parent);
+    }
+    return path.reverse();
+  }
+}

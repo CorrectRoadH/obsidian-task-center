@@ -186,7 +186,7 @@
 
 .task-center-view .bt-card-children {
   margin-top: 4px;
-  margin-left: 22px;
+  margin-left: 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -263,3 +263,39 @@
 /* US-152: completed subcards match the main card — muted, no strike-through. */
 .task-center-view .bt-subcard.done { opacity: 0.7; color: var(--text-muted); }
 .task-center-view .bt-subcard.done .bt-subcard-title { color: var(--text-muted); }
+
+.task-center-view .bt-deep-branch {
+  margin-left: 0;
+}
+.task-center-view .bt-tree-toggle,
+.task-center-view .bt-tree-progress {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+  gap: 3px;
+  padding: 0 3px;
+  height: auto;
+  min-height: 22px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-ui-smaller);
+  background: transparent;
+  box-shadow: none;
+}
+.task-center-view .bt-tree-toggle:hover {
+  background: var(--background-modifier-hover);
+}
+.task-center-view[data-mobile-layout="true"] .bt-tree-toggle {
+  min-height: 44px;
+  min-width: 44px;
+}
+.task-center-view .bt-tree-toggle svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.task-center-view .bt-subcard-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -151,13 +151,14 @@ describe("US-168 source edit panel replaces old source-preview paths", function 
     });
   });
 
-  it("US-168a/b: clicking a normal task card opens a Markdown-backed source edit shell at that task", async function () {
+  it("US-168a/b: choosing Edit source in task details opens a Markdown-backed source edit shell at that task", async function () {
     const { card, taskId } = await openBoardWithTask();
     const beforeViewType = (await browser.executeObsidian(async ({ app }) => {
       return app.workspace.activeLeaf?.view.getViewType() ?? null;
     })) as string | null;
 
     await card.click();
+    await $("[data-mobile-detail-action='source']").click();
 
     const shell = $("[data-source-edit-shell]");
     await shell.waitForExist({ timeout: 5000 });
@@ -229,6 +230,7 @@ describe("US-168 source edit panel replaces old source-preview paths", function 
     await expect($(".task-center-view")).toExist();
 
     await card.click();
+    await $("[data-mobile-detail-action='source']").click();
     const shell = $("[data-source-edit-shell]");
     await shell.waitForExist({ timeout: 5000 });
     const beforeEsc = await activeLeafSnapshot();
@@ -275,6 +277,7 @@ describe("US-168 source edit panel replaces old source-preview paths", function 
     const { card } = await openBoardWithTask();
 
     await card.click();
+    await $("[data-mobile-detail-action='source']").click();
     const shell = $("[data-source-edit-shell]");
     await shell.waitForExist({ timeout: 5000 });
 
@@ -338,6 +341,7 @@ describe("US-168 source edit panel replaces old source-preview paths", function 
     await expect($('[data-view="today"] [data-action="open-source"]')).not.toExist();
 
     await todayCard.click();
+    await $("[data-mobile-detail-action='source']").click();
 
     const shell = $("[data-source-edit-shell]");
     await shell.waitForExist({ timeout: 5000 });

@@ -825,7 +825,7 @@ function cliFixture(initial = '- [ ] Task') {
   plugin.cache=new runtime.TaskCache(app);
   plugin.api=new runtime.TaskCenterApi(app,plugin.cache,()=>plugin.settings);
   const handlers=new Map(); plugin.registerCliHandler=(name,_desc,_flags,handler)=>handlers.set(name,handler);
-  plugin.registerAllCliHandlers(); plugin.saveSettings=async()=>{}; plugin.refreshOpenViews=async()=>{};
+  plugin.cli.registerAllCliHandlers(); plugin.saveSettings=async()=>{}; plugin.refreshOpenViews=async()=>{};
   return {plugin,app,put,content,run:(verb,args={})=>handlers.get(verb ? `task-center:${verb}`:'task-center')(args)};
 }
 test('US-203/222 handler preserves historical completion and clears cancelled dates',async()=>{

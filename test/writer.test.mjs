@@ -1636,3 +1636,38 @@ test("fix-m4: cascade drop undo restores parent and todo children, preserves don
   // Done child must be exactly preserved (unchanged)
   assert.equal(restored["f.md"][1], initial[1], "Done child preserved through undo");
 });
+
+test("US-802: promote keeps siblings, notes, blank lines and dates, undo guards the range", async () => {
+  const { planPromote } = await import("./.compiled/writer.bundle.js");
+  const lines = ["- [ ] Parent", "\t- [ ] Child 📅 2026-12-21", "", "\t\tnote", "\t\t- [ ] Leaf", "\t- [ ] Sibling", "", "# Next"];
+  const parent = { path: "a.md", indent: "", line: 0, rawLine: lines[0] };
+  const child = { path: "a.md", indent: "\t", parentLine: 0, line: 1, rawLine: lines[1] };
+  const op = planPromote(lines, child, parent);
+  assert.deepEqual(op.after, [lines[0], lines[5], lines[1].slice(1), "", "\tnote", "\t- [ ] Leaf"]);
+  const after = [...op.after, "", "# Next"];
+  assert.deepEqual(applyUndoOps({ "a.md": after }, [op])["a.md"], lines);
+  after[1] = "edited";
+  assert.throws(() => applyUndoOps({ "a.md": after }, [op]), { code: "undo_diverged" });
+  assert.throws(() => planPromote(lines, { ...child, rawLine: "stale" }, parent), { code: "write_conflict" });
+  assert.throws(() => planPromote(lines, child, { ...parent, path: "b.md" }), { code: "write_conflict" });
+});
+
+test("US-145: cascade commits once, rejects a stale root without changing descendants and preserves CRLF", async () => {
+  const { TFile, writeTerminalTasks } = await import("./.compiled/writer.bundle.js");
+  const root = { path: "a.md", line: 0, rawLine: "- [ ] Root" };
+  const child = { path: "a.md", line: 1, rawLine: "    - [ ] Child" };
+  const original = root.rawLine + "\r\n" + child.rawLine + "\r\n";
+  let data = original;
+  let writes = 0;
+  const app = { vault: {
+    getAbstractFileByPath: () => new TFile(),
+    process: async (_, mutate) => { data = mutate(data); writes++; },
+  } };
+  const done = task => writeTerminalTasks(app, task, [child], "done", "2026-12-15", "tasks");
+  await assert.rejects(done({ ...root, rawLine: "- [ ] Old" }), { code: "write_conflict" });
+  assert.equal(data, original);
+  const results = await done(root);
+  assert.equal(writes, 1);
+  assert.deepEqual(results.map(r => r.line), [1, 0]);
+  assert.equal(data, "- [x] Root ✅ 2026-12-15\r\n    - [x] Child ✅ 2026-12-15\r\n");
+});

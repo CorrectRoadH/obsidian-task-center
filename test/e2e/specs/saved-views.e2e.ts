@@ -394,8 +394,8 @@ describe("US-109x/z2 area filter model", function () {
     const readQuery = () => browser.executeObsidian(async ({ app }) => {
       const plugin = (app as any).plugins.plugins["task-center"];
       const id = "sv-planning";
-      const dsl = JSON.parse(plugin.cliQueryShow({ id }));
-      const run = JSON.parse(await plugin.cliQueryRun({ id, format: "json" }));
+      const dsl = JSON.parse(plugin.cli.cliQueryShow({ id }));
+      const run = JSON.parse(await plugin.cli.cliQueryRun({ id, format: "json" }));
       return { dsl, areas: run.areas, migration: plugin.migratedLegacyCount };
     });
     const before = await readQuery();
@@ -406,7 +406,7 @@ describe("US-109x/z2 area filter model", function () {
     Object.assign(expected.view.layout.children[0], { layout: "masonry", minColumnWidth: 210, gap: 8 });
     await browser.executeObsidian(async ({ app }, preset) => {
       const plugin = (app as any).plugins.plugins["task-center"];
-      await plugin.cliQueryUpdate({ id: preset.id, dsl: JSON.stringify(preset) });
+      await plugin.cli.cliQueryUpdate({ id: preset.id, dsl: JSON.stringify(preset) });
     }, expected);
     await obsidianPage.disablePlugin("task-center");
     await obsidianPage.enablePlugin("task-center");

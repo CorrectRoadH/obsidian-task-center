@@ -1,27 +1,19 @@
-// 卡片渲染 + 手势/拖拽/嵌套，从 TaskCenterView god class 抽出
-// （ARCHITECTURE §7.8 CardRenderPort / §7.14 step8）。收 v: TaskCenterView——
-// 渲染卡片 DOM、子卡递归、移动端长按/滑动手势、桌面拖拽嵌套，行为派发到壳的
-// 变更引擎（v.toggleDone / v.runWithRemoveAnim / v.scheduleRefresh / v.api …）。
-// 导出 renderCard / wireCardEvents（calendar/list 渲染复用）；renderSubcard /
-// swipeAction / openSubtreeSheet / statusIcon 为模块内部实现。后续可收窄为
-// CardRenderPort + PresentationCtx。
-
 import { deadlineRisk } from "../presentation";
-import { Notice, Platform, setIcon } from "obsidian";
+import { Notice, setIcon } from "obsidian";
 import type { TaskCenterView } from "../../view";
-import type { ParsedTask } from "../../types";
+
 import type { EffectiveTask } from "../../task-tree";
 import { t as tr } from "../../i18n";
 import { todayISO, daysBetween } from "../../dates";
 import { formatMinutes } from "../../parser";
 
-import { countDescendants } from "../../task-tree";
+
 import { attachCardGestures } from "../touch";
-import { BottomSheet } from "../bottom-sheet";
+
 import { isQueryDate } from "../../query/schema";
 import { compactPath } from "../paths";
 import { renderTaskTags } from "./card-bits";
-import { openSourceEditShell } from "../source-actions";
+
 
 function statusIcon(s: string): string {
   if (s === "done") return "✔";
@@ -116,21 +108,44 @@ export function renderCard(
   const path = meta.createSpan({ text: source, cls: "bt-meta-path" });
   path.title = t.path;
 
-  // Children expansion — uses the EffectiveTask tree's renderParentId
-  // buckets to determine which children render inline under this card.
-  const children = v.getEffectiveChildren(t.id);
-  if (children.length > 0) {
-    const expander = card.createDiv({ cls: "bt-card-children" });
-    for (const c of children) renderSubcard(v, expander, c, t.effectiveScheduled);
-  }
-
+  renderBranch(v, titleRow, card, t, 0);
   wireCardEvents(v, card, t);
-  // Mobile gestures still need the pointer controller; source/context
-  // editing is now the single-click source shell on every platform.
+}
+
+function renderBranch(v: TaskCenterView, row: HTMLElement, container: HTMLElement, task: EffectiveTask, depth: number) {
+  const inline = v.getEffectiveChildren(task.id);
+  const children = v.tree.direct(task.id);
+  if (!children.length) return;
+  const progress = children.filter(c => c.effectiveStatus === "done").length + "/" + children.length;
+  if (!inline.length) {
+    row.createSpan({ cls: "bt-tree-progress", text: progress });
+    return;
+  }
+  const key = task.id + ":" + task.hash;
+  const collapsed = v.collapsedBranches.has(key);
+  const toggle = row.createEl("button", { cls: "bt-tree-toggle" });
+  toggle.type = "button";
+  toggle.setAttr("aria-expanded", String(!collapsed));
+  toggle.setAttr("aria-label", tr("tree.toggle") + " · " + task.title + " " + progress);
+  toggle.createSpan({ text: progress });
+  setIcon(toggle.createSpan(), collapsed ? "chevron-right" : "chevron-down");
+  toggle.onclick = event => {
+    event.stopPropagation();
+    if (collapsed) v.collapsedBranches.delete(key);
+    else v.collapsedBranches.add(key);
+    v.render();
+  };
+  if (collapsed) return;
+  const group = container.createDiv({ cls: "bt-card-children" });
+  if (depth >= 3) group.addClass("bt-deep-branch");
+  for (const child of inline) renderSubcard(v, group, child, depth + 1);
+}
+
+function wireTouch(v: TaskCenterView, card: HTMLElement, t: EffectiveTask) {
   if (v.contentEl.dataset.mobileLayout === "true") {
     // Unified mobile gesture controller (UX-mobile §13 #6): long-press,
     // scroll cancellation, and swipe share one state machine.
-    //   US-506: hold N ms still → openMobileTaskDetailSheet (same grouped
+    //   US-506: hold N ms still → task detail (same grouped
     //           sheet a tap opens; long-press is just a second way in, so
     //           there is no cryptic flat duplicate action menu anymore).
     //   US-507: no mobile drag/drop; movement routes to scroll/swipe.
@@ -143,7 +158,7 @@ export function renderCard(
       longPressMs: settings.mobileLongPressMs,
       moveThresholdPx: 4,
       swipeThresholdRatio: 0.5,
-      onLongPress: () => v.openMobileTaskDetailSheet(t),
+      onLongPress: () => v.detail.open(t),
       onSwipeProgress: (el, direction, progress) => {
         if (direction === null || progress < 1) {
           delete el.dataset.swipeReady;
@@ -158,10 +173,10 @@ export function renderCard(
       // Per US-510, swipe is opt-out via settings. When disabled the
       // gesture controller still parses left/right but never commits.
       onSwipeLeft: settings.mobileSwipeEnabled
-        ? () => { void swipeAction(v, t, "done"); }
+        ? () => { if (t.effectiveStatus !== "done") void v.toggleDone(t); }
         : undefined,
       onSwipeRight: settings.mobileSwipeEnabled
-        ? () => { void swipeAction(v, t, "drop"); }
+        ? () => { void swipeDrop(v, t); }
         : undefined,
     });
   }
@@ -173,52 +188,21 @@ export function renderCard(
  * with a tappable Undo — on mobile there is no Ctrl/Cmd+Z, so the toast is
  * the only reachable undo entry point for a swipe.
  */
-async function swipeAction(v: TaskCenterView, t: ParsedTask, kind: "done" | "drop"): Promise<void> {
+async function swipeDrop(v: TaskCenterView, t: EffectiveTask): Promise<void> {
   try {
-    const r = kind === "done" ? await v.api.done(t.id) : await v.api.drop(t.id);
-    v.recordUndoableWrite(
-      kind === "done" ? "swipe done" : "swipe drop",
-      t,
-      r,
-      kind === "done" ? tr("sheet.done") : tr("trash.dropped"),
-    );
+    const r = await v.api.drop(t.id);
+    v.recordUndoableWrite("swipe drop", t, r, tr("trash.dropped"));
   } catch (err) {
     new Notice(tr("notice.error", { msg: (err as Error).message }), 4000);
   }
   v.scheduleRefresh();
 }
 
-// Renders a subcard + its own children recursively. The nested
-// `.bt-card-children` block is a sibling of the subcard so each level
-// inherits the 22px margin-left from CSS, producing a staircase indent.
-//
-// No `parent` parameter: cross-day subtasks are surfaced as top-level
-// cards on their own day (US-148), so by the time we reach this
-// function the subtask either rides with its parent's `⏳` or has none
-// — no `parent` comparison needed.
-//
-// US-142: subcards render recursively (this fn calls itself for each
-// grandchild that's still in scope), so nested subtasks display all
-// levels under their visible parent on desktop.
-// US-149: subtask `⏳` badge rules — child sharing parent's date never
-// shows a badge here (parent's column already implies it); cross-day
-// children are filtered out before reaching this function (US-148).
-// US-505: on mobile, deeper-than-1-level subtrees collapse to a `+N`
-// chip that opens a bottom sheet (see Platform.isMobile branch below)
-// rather than rendering inline — keeps card height bounded on phones.
-//
-// Task #36: `effectiveScheduled` is the date inherited from the
-// visible card chain — top card's `⏳` for direct children, propagated
-// through subcards that don't carry their own `⏳`. The recursive
-// grandchild filter compares against this inherited value, so a
-// grandchild whose `⏳` matches the TOP card still renders even if
-// the middle subcard has no `⏳` of its own.
-// see USER_STORIES.md
 function renderSubcard(
   v: TaskCenterView,
   container: HTMLElement,
   c: EffectiveTask,
-  effectiveScheduled: string | null,
+  depth: number,
 ): void {
   const subCard = container.createDiv({ cls: "bt-subcard" });
   subCard.dataset.taskId = c.id;
@@ -231,20 +215,10 @@ function renderSubcard(
   check.dataset.cardAction = "done";
   check.title = c.effectiveStatus === "done" ? tr("ctx.markTodo") : tr("ctx.markDone");
   check.setAttr("aria-label", `${check.title} · ${c.title}`);
-  const toggleInPlace = (e: Event) => {
-    void (async () => {
-      e.stopPropagation();
-      try {
-        if (c.effectiveStatus === "done") await v.api.undone(c.id);
-        else await v.api.done(c.id);
-        v.scheduleRefresh();
-      } catch (err) {
-        new Notice(tr("notice.error", { msg: (err as Error).message }), 4000);
-        v.scheduleRefresh();
-      }
-    })();
-  };
-  check.addEventListener("click", toggleInPlace);
+  check.addEventListener("click", e => {
+    e.stopPropagation();
+    void v.toggleDone(c);
+  });
 
   const title = subCard.createDiv({ cls: "bt-subcard-title", text: c.title });
   title.dataset.cardAction = "open";
@@ -267,85 +241,7 @@ function renderSubcard(
   // when it has its own ⏳.
   wireCardEvents(v, subCard, c, { acceptNestDrop: false });
 
-  // Grandchildren — use the EffectiveTask tree's renderParentId buckets
-  // to determine which grandchildren render inline.
-  const grand = v.getEffectiveChildren(c.id);
-  if (grand.length > 0) {
-    if (Platform.isMobile) {
-      // US-505: mobile collapses to 1 level.
-      const total = countDescendants(c, v._taskIndex);
-      const more = subCard.createDiv({ cls: "bt-subcard-more" });
-      more.setText(`+${total}`);
-      more.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openSubtreeSheet(v, c);
-      });
-    } else {
-      const inheritedDown = c.effectiveScheduled ?? effectiveScheduled;
-      const sub = container.createDiv({ cls: "bt-card-children" });
-      for (const g of grand) renderSubcard(v, sub, g, inheritedDown);
-    }
-  }
-}
-
-/**
- * Mobile-only: open a bottom-sheet preview of a subtree. Each descendant
- * renders as one row, indented by depth. Used by the `+N` chip on
- * subcards (US-505 second sentence — visual collapse to 1 level, full
- * tree available on demand).
- */
-function openSubtreeSheet(v: TaskCenterView, root: ParsedTask): void {
-  // Walk the subtree depth-first, recording each task with its depth
-  // relative to the root. Same-file children only (ARCHITECTURE §1.4).
-  // Cycle guard mirrors `countDescendants` — production data shouldn't
-  // produce cycles, but parser bugs / hand-edited files could, and a
-  // BottomSheet that hangs is worse than one that under-counts.
-  const rows: Array<{ task: ParsedTask; depth: number }> = [];
-  const seen = new Set<number>();
-  const walk = (parent: ParsedTask, depth: number) => {
-    for (const line of parent.childrenLines) {
-      if (seen.has(line)) continue;
-      seen.add(line);
-      const child = v._taskIndex.get(`${parent.path}:L${line + 1}`);
-      if (!child) continue;
-      rows.push({ task: child, depth });
-      walk(child, depth + 1);
-    }
-  };
-  walk(root, 0);
-
-  const sheet = new BottomSheet(v.app, {
-    title: root.title,
-    populate: (el) => {
-      if (rows.length === 0) {
-        el.createDiv({ cls: "bt-sheet-empty", text: tr("sheet.empty") });
-        return;
-      }
-      for (const { task, depth } of rows) {
-        const row = el.createDiv({ cls: "bt-sheet-task" });
-        row.dataset.taskId = task.id;
-        // Indent visually by depth — uses padding-left so the row stays
-        // a normal flex container for the title + meta.
-        row.style.paddingLeft = `${8 + depth * 16}px`;
-        row.createSpan({
-          cls: "bt-sheet-task-title",
-          text: `${statusIcon(task.status)} ${task.title}`,
-        });
-        if (task.scheduled) {
-          row.createSpan({
-            cls: "bt-sheet-task-meta",
-            text: `⏳ ${task.scheduled}`,
-          });
-        }
-        row.addEventListener("click", () => {
-          sheet.close();
-          v.state.selectedTaskId = task.id;
-          v.render();
-        });
-      }
-    },
-  });
-  sheet.open();
+  renderBranch(v, subCard, container, c, depth);
 }
 
 export function wireCardEvents(
@@ -439,17 +335,21 @@ export function wireCardEvents(
     });
   }
 
-  // Click → source edit shell. US-168 replaces hover previews and
-  // double-click source jumps with one primary card action. On mobile,
-  // the primary action is a compact task detail sheet; editing source
-  // Markdown is still available there as an explicit action.
-  el.addEventListener("click", (e) => {
+  wireTouch(v, el, t);
+  const title = el.querySelector<HTMLElement>(".bt-card-title, .bt-subcard-title");
+  if (title) {
+    title.tabIndex = 0;
+    title.setAttr("role", "button");
+    title.onkeydown = event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      v.detail.open(t, event.shiftKey);
+    };
+  }
+  el.addEventListener("click", e => {
     e.stopPropagation();
-    if (v.contentEl.dataset.mobileLayout === "true") {
-      v.openMobileTaskDetailSheet(t);
-    } else {
-      void openSourceEditShell(v, t);
-    }
+    v.detail.open(t);
   });
 
   // Right-click context menu. On mobile layout, Android webviews synthesize
