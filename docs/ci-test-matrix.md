@@ -32,10 +32,9 @@ CI run for the pushed commit. Tag releases independently repeat preflight.
 
 | Surface | Trigger | Checks | E2E coverage | Purpose |
 | --- | --- | --- | --- | --- |
-| Local quick check | Maintainer decides | Local e2e is blocked by `wdio-local-guard.mts`; run only explicit lightweight checks if requested | None | Protect the user's running Obsidian app. |
+| Local quick check | Maintainer decides | Local e2e is blocked by `scripts/wdio/local-guard.mts`; run only explicit lightweight checks if requested | None | Protect the user's running Obsidian app. |
 | `CI` | Pull request and `main` push | `pnpm install --frozen-lockfile`, typecheck, lint, unit, full e2e suite | The full `test/e2e/specs/**` suite with `OBSIDIAN_VERSIONS=latest/latest` | Merge confidence; same behavioral gate as release preflight. |
 | `Release` | Strict semver tag, no `v` prefix | typecheck, lint, unit, full e2e suite, build, GitHub Release asset upload | The full `test/e2e/specs/**` suite with `OBSIDIAN_VERSIONS=latest/latest` | Hard release gate. A red e2e blocks publishing assets. |
-| `CI Xvfb POC` | Manual dispatch or changes to `.github/workflows/ci-xvfb-poc.yml` only | install Xvfb/Electron deps, install deps, build | One non-timing-sensitive spec: `board-basics.e2e.ts` | Proves hosted Linux + Xvfb can boot and drive Obsidian without becoming a PR/release gate. |
 
 ## Full-suite stabilization backlog
 

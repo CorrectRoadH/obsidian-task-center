@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Product requirements
-    url: https://github.com/CorrectRoadH/obsidian-task-center/blob/main/USER_STORIES.md
-    about: Read the current user stories before proposing larger behavior changes.
-  - name: UX specification
-    url: https://github.com/CorrectRoadH/obsidian-task-center/blob/main/UX.md
+  - name: Product specs
+    url: https://github.com/CorrectRoadH/obsidian-task-center/blob/main/docs/README.md
+    about: Read the Concord product specs before proposing larger behavior changes.
+  - name: UI specification
+    url: https://github.com/CorrectRoadH/obsidian-task-center/blob/main/docs/feature/task-board/ui.md
     about: Check the documented interaction model and UI states.

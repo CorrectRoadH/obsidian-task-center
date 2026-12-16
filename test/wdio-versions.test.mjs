@@ -11,7 +11,7 @@ before(() => {
     "npx",
     [
       "esbuild",
-      "wdio-versions.mts",
+      "scripts/wdio/versions.mts",
       "--bundle=false",
       "--format=esm",
       "--platform=node",
@@ -30,7 +30,7 @@ before(() => {
 // contributors don't have, blocking `pnpm test:e2e` outright.
 test("task #45 — default version matrix is just `latest/latest` (no beta, no earliest — both require Insiders download)", async () => {
   const { pickWdioVersions } = await import(
-    `../test/.compiled/wdio-versions.js?cachebust=${Date.now()}`
+    `../test/.compiled/versions.js?cachebust=${Date.now()}`
   );
   const v = pickWdioVersions({}, /* betaCached */ true);
   assert.equal(v, "latest/latest");
@@ -42,7 +42,7 @@ test("task #45 — default version matrix is just `latest/latest` (no beta, no e
 // for maintainers who have the Insiders login and want broad coverage.
 test("task #45 — OBSIDIAN_USE_BETA=1 + cached beta opts back into the beta matrix", async () => {
   const { pickWdioVersions } = await import(
-    `../test/.compiled/wdio-versions.js?cachebust=${Date.now()}_optin`
+    `../test/.compiled/versions.js?cachebust=${Date.now()}_optin`
   );
   const v = pickWdioVersions({ OBSIDIAN_USE_BETA: "1" }, /* betaCached */ true);
   assert.equal(v, "latest/latest latest-beta/latest");
@@ -53,7 +53,7 @@ test("task #45 — OBSIDIAN_USE_BETA=1 + cached beta opts back into the beta mat
 // downloaded fresh.
 test("task #45 — OBSIDIAN_USE_BETA=1 but beta not cached → still no beta (avoid login download)", async () => {
   const { pickWdioVersions } = await import(
-    `../test/.compiled/wdio-versions.js?cachebust=${Date.now()}_optin_nocache`
+    `../test/.compiled/versions.js?cachebust=${Date.now()}_optin_nocache`
   );
   const v = pickWdioVersions({ OBSIDIAN_USE_BETA: "1" }, /* betaCached */ false);
   assert.equal(v, "latest/latest");
@@ -67,7 +67,7 @@ test("task #45 — OBSIDIAN_USE_BETA=1 but beta not cached → still no beta (av
 // docs: only the literal "1" enables beta.
 test("task #45 followup — OBSIDIAN_USE_BETA=0 keeps beta off even when cached", async () => {
   const { pickWdioVersions } = await import(
-    `../test/.compiled/wdio-versions.js?cachebust=${Date.now()}_optout_zero`
+    `../test/.compiled/versions.js?cachebust=${Date.now()}_optout_zero`
   );
   const v = pickWdioVersions({ OBSIDIAN_USE_BETA: "0" }, /* betaCached */ true);
   assert.equal(v, "latest/latest");
@@ -75,7 +75,7 @@ test("task #45 followup — OBSIDIAN_USE_BETA=0 keeps beta off even when cached"
 
 test("task #45 followup — OBSIDIAN_USE_BETA=false keeps beta off even when cached", async () => {
   const { pickWdioVersions } = await import(
-    `../test/.compiled/wdio-versions.js?cachebust=${Date.now()}_optout_false`
+    `../test/.compiled/versions.js?cachebust=${Date.now()}_optout_false`
   );
   const v = pickWdioVersions(
     { OBSIDIAN_USE_BETA: "false" },
@@ -88,7 +88,7 @@ test("task #45 followup — OBSIDIAN_USE_BETA=false keeps beta off even when cac
 // pin a specific Obsidian version).
 test("task #45 — explicit OBSIDIAN_VERSIONS env overrides everything", async () => {
   const { pickWdioVersions } = await import(
-    `../test/.compiled/wdio-versions.js?cachebust=${Date.now()}_override`
+    `../test/.compiled/versions.js?cachebust=${Date.now()}_override`
   );
   const v = pickWdioVersions(
     { OBSIDIAN_VERSIONS: "1.5.0/1.5.0", OBSIDIAN_USE_BETA: "1" },

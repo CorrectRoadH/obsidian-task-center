@@ -2,9 +2,9 @@
 
 [简体中文](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.zh-CN.md) / [English](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.md)
 
-Task Center 把你写在 Obsidian 各处的 `- [ ]` 任务收拢到一个看板里，按天、周、月排期和复盘。
+在 Obsidian 里随手写 `- [ ]` 任务很简单；真正难的是，怎么把散落在日记、会议纪要和项目笔记里的待办收拢起来，按天/周/月排期、拆解子任务、复盘耗时，同时不用搬家到另一个待办 App。
 
-任务还是普通 Markdown，存在你原来的笔记里。插件不建数据库，也不发明新格式；卸载后笔记一字不变。
+**Task Center 把你仓库里的纯 Markdown 任务变成一个可规划的看板、顺手的移动端工作台和给 AI Agent 用的命令行——而每一条任务依然留在你写下它的那篇笔记里。**
 
 ```markdown
 - [ ] 准备发布 #work ⏳ 2026-05-15 📅 2026-05-20 [estimate:: 90m]
@@ -16,29 +16,37 @@ Task Center 把你写在 Obsidian 各处的 `- [ ]` 任务收拢到一个看板�
 
 ![月视图拖拽演示](screenshots/month-drag.gif)
 
+## 为什么选 Task Center
+
+### 1. 纯 Markdown，零锁定
+任务不迁进私有数据库，也不发明新格式。Task Center 同时读取 [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) 的 emoji 写法和 [Dataview](https://github.com/blacksmithgu/obsidian-dataview) 的行内字段，按你偏好的风味写回，并字节级保留你不属于本插件管理的标签、行内字段、双链和块引用。卸载插件后，你的笔记一字不变。
+
+### 2. 不只是查出来看看，而是直接排期、拆解和复盘
+查询代码块只能“列出任务”，Task Center 让你在看板上直接行动：
+- **可视化排期**：把未排期任务直接拖进周历或月历的某一天；拖进放弃区标记放弃（保留记录，不删原文）。
+- **父子任务树**：父任务和子任务聚在同一张卡上。子任务没写排期时自动继承父任务排期；写了不同日期时自动在对应日期单独成卡。桌面端把一张卡拖到另一张卡上即可嵌套，跨文件同样支持。
+- **校准估时**：用 `[estimate:: 90m]` 和 `[actual:: 75m]` 记录计划与实际耗时，直接在区域头或复盘命令里看到实际/估时比例。
+
+### 3. 不强加方法论，视图按你的习惯组合
+插件不硬塞 GTD、固定看板列或特定四象限。每个 Tab 都是一份可自由组合的“布局 + 区域过滤”配置（支持列表 `list`、网格 `grid`、周历 `week`、月历 `month` 和放弃区 `drop`）：
+- 开箱自带**今日、本周、本月、TODO、未排期、已完成、已放弃**等视图，并提供**收件箱、今天、计划、随时、未来、已完成**工作流入口。
+- 无论是 2×2 四象限、工作/个人双栏，还是个人周复盘面板，都可以用图形界面直接搭出来，也对应同一份可校验、可复用的 Query DSL。
+
+### 4. 桌面分栏、手机触屏与 AI Agent 一套数据打通
+- **桌面分栏自适应**：宽屏铺开完整看板，并可把任务详情固定在右侧连续查看；拉窄到侧边分栏时自动切换紧凑排版，同时保留鼠标、拖拽和快捷键。
+- **手机端原生触屏体验**：单击打开任务详情面板、左滑完成、右滑放弃、长按弹操作菜单，改期与设父任务全部用点选面板完成，不拿桌面小按钮硬凑。
+- **AI Agent 原生就绪**：不让 AI 直接盲改你的 Markdown 文件，而是把完整的查询、排期、完成、复盘和视图管理注册到 Obsidian 自带命令行，让 Claude Code 等 Agent 和你操作同一份任务数据。
+
 ## 安装
 
 <a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="在 Obsidian 中安装" height="52"></a>
 
-或在 **设置 → 第三方插件 → 浏览** 里搜索 “Task Center”。
+或在 **设置 → 第三方插件 → 浏览** 中搜索 **Task Center**。
 
 还需要两步准备：
 
-1. 安装并启用 [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) 或 [Dataview](https://github.com/blacksmithgu/obsidian-dataview) 其中一个。Task Center 用的是它们的任务写法。
-2. 打开 Obsidian 自带的 **日记（Daily Notes）** 核心插件，并设置“新文件的存放位置”。Quick Add 新建的任务会写进今天的日记。
-
-## 能做什么
-
-- 一个整页看板，自带今日、本周、本月、TODO、未排期、已完成、已放弃这几个 Tab。
-- 拖拽改排期、拖到另一张卡上变成子任务、拖进放弃区标记放弃。
-- 父任务和子任务显示在同一张卡上，子任务没写排期就跟着父任务。
-- 自己搭视图：每个 Tab 可以分成几块，每块有自己的筛选条件。比如四象限，或者工作 / 个人并排。
-- 在快速新建中输入关键词，点匹配项打开任务，按回车新建。宽栏可把详情固定到右侧。
-- 工作流可切换收件箱、今天、计划、随时、未来和已完成。窄栏从标签栏的更多菜单进入。
-- Quick Add 一行输入新建任务，听得懂“明天”“周六”这类中英文日期。
-- 记录估时和实际耗时，复盘自己估得准不准。
-- 手机上长按出菜单，左滑完成、右滑放弃。
-- 一套 Obsidian 命令行（CLI）命令，让 Claude Code 等 AI agent 读写同一批任务。
+1. 安装并启用 [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) 或 [Dataview](https://github.com/blacksmithgu/obsidian-dataview) 其中之一。Task Center 使用它们的任务语法。
+2. 启用 Obsidian 内置的 **日记（Daily Notes）** 核心插件，并设置**新文件存放位置**。Quick Add 新建的任务会写入今天的日记。
 
 ## 快速开始
 
@@ -49,21 +57,24 @@ Task Center 把你写在 Obsidian 各处的 `- [ ]` 任务收拢到一个看板�
    - [ ] 续签护照 📅 2026-05-30
    ```
 
-2. 点左侧边栏的看板图标，或在命令面板运行 “Task Center: 打开任务看板”。
-3. 在看板里点 `+`，或在命令面板运行 “Task Center: 快速新建任务”：
+2. 点击左侧边栏的看板图标，或在命令面板运行 **Task Center: 打开任务看板**。
+3. 在看板点 `+`，或运行 **Task Center: 快速新建任务**：
 
    ```text
    处理发布清单 #work 周六 [estimate:: 45m]
    Review beta feedback #work tomorrow
    ```
 
-   “今天”“明天”“周六”“tomorrow” 这类词会在写入前换成具体日期（`2026-05-16`）。
+   Quick Add 支持中英文自然语言日期（`今天`、`明天`、`周六`、`下周`、`today`、`tomorrow`、`Saturday`、`next week`），会在写入前转成标准日期（`2026-05-16`）。输入关键词可直接点选打开已有任务，按回车新建任务。
 
-想用快捷键打开，在 **设置 → 快捷键** 里搜索 “Task Center” 自己绑定。
+**日常操作：**
+- **桌面端**：拖拽改期、嵌套或放弃；单击卡片打开详情（宽屏可固定在右侧）并进入源 Markdown 编辑层；`Ctrl+1~9` 切换 Tab，`/` 搜索，`Ctrl/Cmd+Z` 撤销最近的看板写入。
+- **移动端**：单击打开详情，长按弹出操作菜单，左滑完成，右滑放弃。
+- **快捷键**：在 **设置 → 快捷键** 中搜索 “Task Center” 自行绑定。
 
 ## 任务写法
 
-两种常见写法都能读：
+两种常见写法都能直接读取：
 
 ```markdown
 - [ ] Tasks 的 emoji 写法 ⏳ 2026-05-15 📅 2026-05-20 ➕ 2026-05-01
@@ -73,63 +84,86 @@ Task Center 把你写在 Obsidian 各处的 `- [ ]` 任务收拢到一个看板�
 | 含义 | Tasks emoji | Dataview |
 | --- | --- | --- |
 | 排期（打算哪天做） | `⏳` | `[scheduled::]` |
-| 截止 | `📅` | `[due::]` |
+| 截止（最晚完成日期） | `📅` | `[due::]` |
 | 创建于 | `➕` | `[created::]` |
 | 完成于 | `✅` | `[completion::]` |
 | 放弃于 | `❌` | `[cancelled::]` |
 
-插件写入时用哪一种，在 **设置 → Task Center → 任务格式风味** 里选。拖拽改期、选日期、Quick Add、CLI 都按这个设置写。同一行同一字段两种都有时，以 emoji 为准。
+写入时使用哪一种，在 **设置 → Task Center → 任务格式风味** 中选择。拖拽改期、日期选择、Quick Add 和 CLI 写入都会遵循该设置。同一行同一字段两种写法并存时，以 emoji 为准。
 
-估时和实际耗时用普通的行内字段：
+估时和实际耗时使用标准行内字段：
 
 ```markdown
 [estimate:: 90m] [estimate:: 1h30m] [actual:: 75m]
 ```
 
-插件不认识的字段和标签会原样保留。
+插件不管理的标签、行内字段、双链和块引用都会原样保留。
 
-## 给 AI agent 用的命令行
+## 给 AI Agent 用的命令行
 
-Task Center 把命令注册到 Obsidian 自带的命令行（需要 Obsidian 桌面版开启 CLI）：
-
-**2.0 迁移**  所有格式默认只列前 20 条可执行任务。全量导出请显式加 `all`。用 `status=open` 包含进行中任务，`status=todo` 仅匹配未开始。逾期含已错过的排期，仅查截止日请用 `past-deadline`。放弃任务使用 `abandon`。
+Task Center 将命令注册到 Obsidian 内置命令行（仅桌面端，需要 Obsidian 1.12.2+ 并开启 CLI）。默认输出适合人类阅读和 `grep` 的纯文本，加 `format=json` 输出结构化数据。
 
 ```bash
-obsidian task-center                                   # 查看全部命令
-obsidian task-center:today format=compact
-obsidian task-center:next limit=3
-obsidian task-center:list all format=json
-obsidian task-center:list scheduled=today
-obsidian task-center:show ref=Tasks/Inbox.md:L42
-obsidian task-center:add text="检查发布清单" tag='#work' scheduled=2026-05-15
-obsidian task-center:schedule ref=Tasks/Inbox.md:L42 date=2026-05-16
-obsidian task-center:done ref=Tasks/Inbox.md:L42 at=2026-04-28
-obsidian task-center:review days=7 format=json
+obsidian task-center                                   # 查看全部命令与参数
+obsidian task-center:today format=compact              # 今日安排
+obsidian task-center:next limit=3                      # 推荐下一步任务
+obsidian task-center:brief                             # 每日简报与可执行后续命令
+obsidian task-center:review days=7                     # 当日 / 每周复盘
+obsidian task-center:stats days=7                      # 估时与实际耗时准确度
 ```
 
-为了让 agent 用得放心：
+### 常见 Agent 用法
 
-- `Tasks/Inbox.md:L42` 指向当前行。需要长期引用时，在详情的“更多”中固定编号，或执行 `obsidian task-center:identify ref=Tasks/Inbox.md:L42`，保存返回的 `uid:…`。复制产生重复编号后，按编号写入会报错。
-- 对已完成任务重复执行 `done` 会返回 `unchanged`。新建时加 `key=review-01` 可在同一插件实例内重试同一请求。移除编号或删除任务后，键可再次使用。
-- 在 `show format=json` 中读取 `version`，累加时传入 `if-version=…`。版本冲突时先回读。无保护参数时，新建和累加每次都会执行。
-- 跨文件移动中断后运行“恢复中断的移动”。两端内容符合记录时可以撤回副本，发生冲突时先检查两份笔记。
+**快速记下一件事：**
+```bash
+obsidian task-center:add text="检查发布清单" tag='#work' scheduled=明天 estimate=30m
+```
 
-安装配套的 AI skill，让 agent 知道怎么用这些命令：
+**一天收尾（记耗时、标完成、顺延未完成项并复盘）：**
+```bash
+obsidian task-center:actual ref=Tasks/Inbox.md:L42 minutes=45m
+obsidian task-center:done ref=Tasks/Inbox.md:L42
+obsidian task-center:schedule ref=Tasks/Inbox.md:L48 date=明天
+obsidian task-center:review days=1
+```
+
+**事后补记已完成：**
+```bash
+obsidian task-center:add text="修复预发环境部署脚本" tag='#ops'
+obsidian task-center:actual ref=Daily/2026-05-15.md:L12 minutes=40m
+obsidian task-center:done ref=Daily/2026-05-15.md:L12 at=2026-05-15
+```
+
+### 为可靠自动化设计
+
+- **稳定引用**：`Tasks/Inbox.md:L42` 指向当前行。执行 `obsidian task-center:identify ref=Tasks/Inbox.md:L42`（或在任务详情的“更多”里固定编号）可获得跨编辑、跨移动依然有效的 `uid:…` 引用；遇到重复编号会拒绝写入而不猜测。
+- **幂等与重试键**：对已完成任务重复执行 `done` 返回 `unchanged`；新建时传入 `key=review-01` 可在同一插件实例内安全重试。
+- **乐观并发保护**：从 `show format=json` 读取 `version`，在累加耗时（`actual minutes=+15m`）时传入 `if-version=…`，防止重复或错位写入。
+- **跨文件移动恢复**：跨文件移动意外中断后，可运行**恢复中断的移动**核对两端笔记，状态一致时安全撤回副本，冲突时给出明确提示。
+
+安装配套的 AI Skill，让 Claude Code 等 Agent 直接掌握完整命令约定：
 
 ```bash
 npx skills add CorrectRoadH/obsidian-task-center
 ```
 
+<details>
+<summary>CLI 2.0 迁移说明</summary>
+
+所有列表格式默认仅返回前 20 条可执行任务；全量导出请显式加 `all`。`status=open` 包含进行中任务，`status=todo` 仅匹配未勾选的 `[ ]` 任务。`overdue` 包含已错过的排期，仅查截止日期请用 `past-deadline`，放弃任务请用 `abandon`。
+
+</details>
+
 ## 设置
 
 | 设置 | 默认值 | 作用 |
 | --- | --- | --- |
-| 默认 Query Tab | 跟随第一个可见 Tab | 打开看板时先显示哪个 Tab |
-| 一周从哪天开始 | 周一 | 周视图的列顺序和“本周”范围 |
+| 默认 Query Tab | 跟随第一个可见 Tab | 打开看板时优先显示的视图 |
+| 一周从哪天开始 | 周一 | 周历列顺序以及“本周”的计算范围 |
 | 启动时打开看板 | 关闭 | Obsidian 启动时是否自动打开看板 |
-| 自动打创建日期 | 开启 | 新任务是否写上创建日期 |
-| 任务格式风味 | Tasks emoji | 写入用 emoji 还是 Dataview 写法 |
-| 使用触屏操作 | 关闭 | 使用触屏操作与底部面板，看板仍按分栏宽度排版 |
+| 自动打创建日期 | 开启 | 新建任务时是否写入创建日期 |
+| 任务格式风味 | Tasks emoji | 写入时使用 Tasks emoji 还是 Dataview 行内字段 |
+| 使用触屏操作 | 关闭 | 启用触屏操作与底部面板（看板排版仍随分栏宽度自适应） |
 
 ## 许可证
 

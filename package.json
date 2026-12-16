@@ -5,16 +5,16 @@
   "main": "main.js",
   "packageManager": "pnpm@10.32.1",
   "scripts": {
-    "dev": "node esbuild.config.mjs",
-    "build": "node esbuild.config.mjs production",
+    "dev": "vite build --watch --mode development",
+    "build": "vite build",
     "typecheck": "tsc -noEmit",
     "test": "pnpm run test:unit",
     "test:unit": "node --test test/parser.test.mjs test/writer.test.mjs test/cli.test.mjs test/quickadd.test.mjs test/cache.test.mjs test/task-tree.test.mjs test/i18n.test.mjs test/dep-health.test.mjs test/wdio-versions.test.mjs test/wdio-local-guard.test.mjs test/release-metadata.test.mjs test/task32-daily-folder.test.mjs test/source-dialog-api.test.mjs test/source-open-state.test.mjs test/tags.test.mjs test/saved-views.test.mjs test/date-filter.test.mjs test/time-filter.test.mjs test/layout.test.mjs test/layout-ops.test.mjs test/filter-popover.test.mjs test/main-lifecycle.test.mjs test/github-workflows.test.mjs test/source-health.test.mjs test/query-filter.test.mjs test/query-projection.test.mjs test/query-dsl.test.mjs test/taskcenterview-delete-undo.test.mjs test/calendar-grid.test.mjs test/presentation.test.mjs test/tag-expr.test.mjs test/undo-ops.test.mjs",
     "test:e2e": "pnpm run build && wdio run ./wdio.conf.mts",
-    "e2e:prefetch": "tsx wdio-prefetch.mts",
+    "e2e:prefetch": "tsx scripts/wdio/prefetch.mts",
     "test:e2e:ci": "pnpm run build && (pnpm run e2e:prefetch || pnpm run e2e:prefetch || pnpm run e2e:prefetch) && wdio run ./wdio.conf.mts",
     "e2e": "pnpm run test:e2e",
-    "lint": "eslint src",
+    "lint": "oxlint src",
     "preversion": "echo 'Push a semver tag on main instead. Release publishes versions after download verification.' >&2 && exit 1"
   },
   "keywords": [
@@ -27,7 +27,6 @@
   "author": "CorrectRoadH",
   "license": "MIT",
   "devDependencies": {
-    "@eslint-community/eslint-plugin-eslint-comments": "^4.7.2",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
     "@types/node": "^20.11.0",
@@ -38,17 +37,15 @@
     "@wdio/spec-reporter": "^9.27.0",
     "chai": "^6.2.2",
     "esbuild": "^0.28.0",
-    "eslint": "^10.2.1",
-    "eslint-plugin-obsidianmd": "^0.3.0",
-    "globals": "^17.5.0",
     "marked": "^18.4.2",
     "mocha": "^11.7.5",
     "obsidian": "^1.5.7",
     "obsidian-launcher": "^3.0.2",
+    "oxlint": "^1.98.0",
     "tslib": "^2.6.2",
     "tsx": "^4.21.0",
     "typescript": "^5.3.3",
-    "typescript-eslint": "^8.59.0",
+    "vite": "^8.4.4",
     "wdio-obsidian-reporter": "^3.0.2",
     "wdio-obsidian-service": "^3.0.2"
   }

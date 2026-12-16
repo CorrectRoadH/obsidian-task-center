@@ -2,9 +2,9 @@
 
 [简体中文](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.zh-CN.md) / [English](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.md)
 
-Task Center collects the `- [ ]` tasks scattered across your Obsidian vault into one board, so you can plan them by day, week, and month and look back on what got done.
+Writing `- [ ]` tasks inside Obsidian notes is effortless. Turning scattered checkboxes across daily notes, meeting notes, and project pages into a place where you can actually plan your week, break down work, and review what happened—without moving to a separate app—is the hard part.
 
-Your tasks stay as plain markdown in the notes where you wrote them. There is no database and no new task format. Uninstall the plugin and your notes are unchanged.
+**Task Center turns your vault's plain Markdown tasks into a planning board, a mobile-ready workspace, and an AI-agent CLI—while every task stays in the note where you wrote it.**
 
 ```markdown
 - [ ] Plan the launch #work ⏳ 2026-05-15 📅 2026-05-20 [estimate:: 90m]
@@ -16,29 +16,37 @@ Your tasks stay as plain markdown in the notes where you wrote them. There is no
 
 ![Month drag demo](screenshots/month-drag.gif)
 
+## Why Task Center
+
+### 1. Plain Markdown, zero lock-in
+Your tasks never move into a private database or a proprietary format. Task Center reads both [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) emoji fields and [Dataview](https://github.com/blacksmithgu/obsidian-dataview) inline fields, writes back in the flavor you choose, and preserves unknown tags, inline fields, wikilinks, and block IDs byte-for-byte. Uninstall the plugin and your notes are untouched.
+
+### 2. Built for planning and review, not just listing queries
+Query blocks show what exists; Task Center lets you act on it:
+- **Schedule visually**: drag unscheduled tasks onto days in Week or Month views, or drag cards into the drop zone to abandon them without deleting history.
+- **Work in task trees**: parent and child tasks stay on one card. Subtasks inherit their parent's scheduled date automatically, and split into their own card when given a different date. Drag a card onto another to nest it—even across files.
+- **Calibrate your time**: track `[estimate:: 90m]` against `[actual:: 75m]` and see actual-vs-estimate totals per area or over rolling windows.
+
+### 3. No forced methodology—compose your own views
+Task Center does not lock you into GTD, Kanban columns, or a fixed quadrant system. Every tab is a saved layout of independent areas (`list`, `grid`, `week`, `month`, `drop`), each with its own filters (`when`), grouping, and sorting:
+- Start with built-in tabs (**Today**, **Week**, **Month**, **TODO**, **Unscheduled**, **Completed**, **Dropped**) and workflow views (**Inbox**, **Today**, **Scheduled**, **Anytime**, **Future**, **Completed**).
+- Build custom tabs—an Eisenhower 2×2 matrix, Work vs. Personal side by side, or a weekly review dashboard—using the visual editor or the equivalent Query DSL.
+
+### 4. First-class on split panes, mobile, and AI agents
+- **Desktop split panes**: wide panes show the full board and let you dock task details on the right; narrow panes switch to a compact layout while keeping mouse actions, drag-and-drop, and shortcuts intact.
+- **Native mobile ergonomics**: tap for a task detail sheet, swipe left to complete, swipe right to drop, long-press for actions, and schedule or nest with touch pickers instead of tiny drag targets.
+- **AI-agent ready via Obsidian CLI**: instead of letting agents edit raw Markdown files blindly, Task Center exposes safe, structured commands to Obsidian's built-in CLI so humans and agents (like Claude Code) operate on the exact same tasks.
+
 ## Install
 
 <a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="Install in Obsidian" height="52"></a>
 
-Or search for "Task Center" in **Settings → Community plugins → Browse**.
+Or search for **Task Center** in **Settings → Community plugins → Browse**.
 
-Two more things to set up:
+Two prerequisites:
 
 1. Install and enable either [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) or [Dataview](https://github.com/blacksmithgu/obsidian-dataview). Task Center uses their task syntax.
-2. Turn on Obsidian's built-in **Daily notes** core plugin and set its "New file location". Quick Add writes new tasks into today's daily note.
-
-## What you get
-
-- A full-page board with Today, Week, Month, TODO, Unscheduled, Completed, and Dropped tabs.
-- Drag a card to a day to schedule it, onto another card to make it a subtask, or into the drop zone to abandon it.
-- Parent and child tasks share one card. A child without its own date follows its parent.
-- Build your own tabs: split a tab into areas, each with its own filters. An Eisenhower matrix, or work and personal side by side.
-- Open a search result in Quick Add or press Enter to create a task. Dock details on the right in wide panes.
-- Switch between Inbox, Today, Scheduled, Anytime, Future and Completed. In narrow panes, use the tab bar’s More menu.
-- Quick Add: type one line, with dates like "tomorrow" or "周六" understood in English and Chinese.
-- Track estimated vs. actual time and see how accurate your estimates are.
-- On mobile: long-press for a menu, swipe left to complete, swipe right to drop.
-- Obsidian CLI commands so AI agents like Claude Code can read and update the same tasks.
+2. Enable Obsidian's built-in **Daily notes** core plugin and configure its **New file location**. Quick Add writes new tasks into today's daily note.
 
 ## Quick start
 
@@ -49,21 +57,24 @@ Two more things to set up:
    - [ ] Renew passport 📅 2026-05-30
    ```
 
-2. Open the board from the ribbon icon, or run "Task Center: Open Task Center" from the command palette.
-3. Click `+` on the board, or run "Task Center: Quick add task":
+2. Open the board from the ribbon icon, or run **Task Center: Open Task Center** from the command palette.
+3. Click `+` on the board, or run **Task Center: Quick add task**:
 
    ```text
    Review beta feedback #work tomorrow [estimate:: 25m]
    处理发布清单 #work 周六
    ```
 
-   Words like "today", "tomorrow", "Saturday", and "周六" become real dates (`2026-05-16`) before anything is written.
+   Quick Add understands natural-language dates in English and Chinese (`today`, `tomorrow`, `Saturday`, `next week`, `今天`, `明天`, `周六`, `下周`) and resolves them to ISO dates (`2026-05-16`) before writing. Type keywords to jump to an existing task, or press Enter to create a new one.
 
-To open the board with a shortcut, search for "Task Center" in **Settings → Hotkeys** and bind your own.
+**Everyday interactions:**
+- **Desktop**: drag to schedule, nest, or drop; click a card to open details (or dock it on the right in wide panes) and jump to the source Markdown editor; `Ctrl+1~9` switches tabs, `/` searches, `Ctrl/Cmd+Z` undoes recent board writes.
+- **Mobile**: tap a card for details, long-press for the action menu, swipe left to complete, swipe right to drop.
+- **Hotkeys**: bind your own shortcuts in **Settings → Hotkeys** by searching for "Task Center".
 
 ## Task syntax
 
-Both common syntaxes are read:
+Task Center reads both common Obsidian task syntaxes:
 
 ```markdown
 - [ ] Tasks emoji style ⏳ 2026-05-15 📅 2026-05-20 ➕ 2026-05-01
@@ -72,64 +83,87 @@ Both common syntaxes are read:
 
 | Meaning | Tasks emoji | Dataview |
 | --- | --- | --- |
-| Scheduled (the day you plan to do it) | `⏳` | `[scheduled::]` |
-| Due | `📅` | `[due::]` |
+| Scheduled (when you plan to do it) | `⏳` | `[scheduled::]` |
+| Due (hard deadline) | `📅` | `[due::]` |
 | Created | `➕` | `[created::]` |
 | Completed | `✅` | `[completion::]` |
 | Dropped | `❌` | `[cancelled::]` |
 
-Pick which syntax the plugin writes in **Settings → Task Center → Task format flavor**. Dragging, date pickers, Quick Add, and the CLI all follow it. If a line has the same field in both syntaxes, the emoji one wins.
+Choose which syntax the plugin writes in **Settings → Task Center → Task format flavor**. Dragging, date pickers, Quick Add, and CLI writes all follow this setting. If a line contains the same field in both syntaxes, the emoji field takes precedence.
 
-Estimates and actual time are regular inline fields:
+Estimates and actual time use standard inline fields:
 
 ```markdown
 [estimate:: 90m] [estimate:: 1h30m] [actual:: 75m]
 ```
 
-Fields and tags the plugin doesn't know are left exactly as they are.
+Any tags, inline fields, wikilinks, or block IDs the plugin does not manage are left untouched.
 
 ## CLI for AI agents
 
-Task Center registers commands with Obsidian's built-in CLI (desktop only, CLI must be enabled in Obsidian):
-
-**Migrating to 2.0**  All formats default to 20 open tasks. Add `all` for a full export. Use `status=open` to include in-progress work. `status=todo` now matches only unchecked tasks. Overdue includes missed schedules. Use `past-deadline` for deadlines alone and `abandon` to drop a task.
+Task Center registers commands under Obsidian's built-in CLI (desktop only, requires Obsidian 1.12.2+ with CLI enabled). Both text (default, grep-friendly) and `format=json` outputs are supported.
 
 ```bash
-obsidian task-center                                   # list all commands
-obsidian task-center:today format=compact
-obsidian task-center:next limit=3
-obsidian task-center:list all format=json
-obsidian task-center:list scheduled=today
-obsidian task-center:show ref=Tasks/Inbox.md:L42
-obsidian task-center:add text="Review launch checklist" tag='#work' scheduled=2026-05-15
-obsidian task-center:schedule ref=Tasks/Inbox.md:L42 date=2026-05-16
-obsidian task-center:done ref=Tasks/Inbox.md:L42 at=2026-04-28
-obsidian task-center:review days=7 format=json
+obsidian task-center                                   # list all commands & flags
+obsidian task-center:today format=compact              # today's agenda
+obsidian task-center:next limit=3                      # suggested next tasks
+obsidian task-center:brief                             # morning brief with next actions
+obsidian task-center:review days=7                     # end-of-day / weekly review
+obsidian task-center:stats days=7                      # estimate vs. actual accuracy
 ```
 
-Built so agents can rely on it:
+### Common agent workflows
 
-- `Tasks/Inbox.md:L42` addresses the current line. Run `obsidian task-center:identify ref=Tasks/Inbox.md:L42` or assign an ID in task details to get a lasting `uid:…` reference. Duplicate IDs block writes by ID.
-- Repeating `done` on a completed task returns `unchanged`. Supply `key=review-01` on creation to retry the same request within one plugin instance. Deleting the task or removing its ID releases the key.
-- Read `version` from `show format=json` and pass `if-version=…` when adding time. Read again on conflict. Unguarded creation and time deltas apply on each run.
-- After an interrupted cross-file move, run **Recover pending move**. You can remove the inserted copy when both files match the recorded state. Inspect both notes on conflict.
+**Quickly capture a task:**
+```bash
+obsidian task-center:add text="Review launch checklist" tag='#work' scheduled=tomorrow estimate=30m
+```
 
-Install the companion AI skill so your agent knows how to use these commands:
+**Wrap up the day (log time, complete, reschedule leftovers, review):**
+```bash
+obsidian task-center:actual ref=Tasks/Inbox.md:L42 minutes=45m
+obsidian task-center:done ref=Tasks/Inbox.md:L42
+obsidian task-center:schedule ref=Tasks/Inbox.md:L48 date=tomorrow
+obsidian task-center:review days=1
+```
+
+**Backfill a task you already finished:**
+```bash
+obsidian task-center:add text="Fix staging deploy script" tag='#ops'
+obsidian task-center:actual ref=Daily/2026-05-15.md:L12 minutes=40m
+obsidian task-center:done ref=Daily/2026-05-15.md:L12 at=2026-05-15
+```
+
+### Built for reliable automation
+
+- **Stable references**: `Tasks/Inbox.md:L42` addresses the current line. Run `obsidian task-center:identify ref=Tasks/Inbox.md:L42` (or assign an ID in task details) to get a lasting `uid:…` reference that survives edits and moves. Duplicate IDs block writes by ID instead of guessing.
+- **Idempotency & retry keys**: repeating `done` on an already completed task returns `unchanged`. Pass `key=review-01` to `add` to safely retry within the same plugin session.
+- **Optimistic concurrency**: read `version` from `show format=json` and pass `if-version=…` when accumulating time deltas (`actual minutes=+15m`).
+- **Safe cross-file recovery**: if a cross-file move is interrupted, run **Recover pending move** to inspect both notes and safely roll back the duplicate when both sides match.
+
+Install the companion AI skill so your agent (e.g. Claude Code) knows the full command contract:
 
 ```bash
 npx skills add CorrectRoadH/obsidian-task-center
 ```
 
+<details>
+<summary>Migrating CLI usage to 2.0</summary>
+
+All list formats now default to 20 open tasks; pass `all` for a full export. Use `status=open` to include in-progress tasks (`status=todo` matches only unchecked `[ ]` tasks). `overdue` includes missed scheduled dates; use `past-deadline` for deadlines alone, and `abandon` to drop a task.
+
+</details>
+
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Default query tab | First visible tab | Which tab shows when the board opens |
+| Default query tab | First visible tab | Which tab opens when the board launches |
 | Week starts on | Monday | Column order and what counts as "this week" |
-| Open Task Center on startup | Off | Open the board when Obsidian starts |
+| Open Task Center on startup | Off | Open the board automatically when Obsidian starts |
 | Stamp created date | On | Add a created date to new tasks |
-| Task format flavor | Tasks emoji | Write emoji fields or Dataview fields |
-| Use touch controls | Off | Enable touch actions and sheets. Board layout follows the pane width. |
+| Task format flavor | Tasks emoji | Write Tasks emoji fields or Dataview inline fields |
+| Use touch controls | Off | Force touch actions and bottom sheets (layout still follows pane width) |
 
 ## License
 

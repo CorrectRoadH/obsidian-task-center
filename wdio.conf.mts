@@ -1,10 +1,10 @@
-import { selectSpecs } from "./wdio-shards.mjs";
+import { selectSpecs } from "./scripts/wdio/shards.mjs";
 import * as path from "path";
 import dns from "node:dns";
 import { parseObsidianVersions, obsidianBetaAvailable } from "wdio-obsidian-service";
 import { env, platform } from "process";
-import { assertE2eRunsOnlyInCi } from "./wdio-local-guard.mts";
-import { pickWdioVersions } from "./wdio-versions.mts";
+import { assertE2eRunsOnlyInCi } from "./scripts/wdio/local-guard.mts";
+import { pickWdioVersions } from "./scripts/wdio/versions.mts";
 
 assertE2eRunsOnlyInCi(env, platform);
 const specs = selectSpecs(env.WDIO_SHARD);

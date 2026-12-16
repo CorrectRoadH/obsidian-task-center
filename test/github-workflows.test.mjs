@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { selectSpecs } from "../wdio-shards.mjs";
+import { selectSpecs } from "../scripts/wdio/shards.mjs";
 import { readdir, readFile, access, mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -154,7 +154,7 @@ test("release notes diff from the previous strict semver tag only", async () => 
 
 test("US-605a: the store sees a version only after all public assets match", async () => {
   const workflow = await readWorkflow("release.yml");
-  const prepare = workflow.indexOf('node version-bump.mjs "$GITHUB_REF_NAME"');
+  const prepare = workflow.indexOf('node scripts/version-bump.mjs "$GITHUB_REF_NAME"');
   const publish = workflow.indexOf("gh release create");
   const verify = workflow.indexOf("for asset in manifest.json main.js styles.css");
   const compare = workflow.indexOf('cmp "$asset" "$RUNNER_TEMP/$asset"');

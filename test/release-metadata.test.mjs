@@ -48,14 +48,11 @@ test("local plugin settings are not published as release defaults", async () => 
   );
 });
 
-test("local lint gate mirrors Obsidian review bot required rules", async () => {
-  const { default: eslintConfig } = await import("../eslint.config.mjs");
-  const srcOverride = eslintConfig.find((entry) =>
-    Array.isArray(entry.files) && entry.files.includes("src/**/*.ts")
-  );
+test("local lint gate enforces required Oxlint rules", async () => {
+  const oxlintConfig = await readJson(".oxlintrc.json");
 
-  assert.equal(srcOverride?.rules?.["@typescript-eslint/require-await"], "error");
-  assert.equal(srcOverride?.rules?.["obsidianmd/ui/sentence-case"], undefined);
+  assert.equal(oxlintConfig?.rules?.["require-await"], "error");
+  assert.ok(Array.isArray(oxlintConfig?.plugins) && oxlintConfig.plugins.includes("typescript"));
 });
 
 test("US-605a: prepare only a newer tag and keep the version map in sync", async (t) => {
@@ -64,7 +61,7 @@ test("US-605a: prepare only a newer tag and keep the version map in sync", async
   for (const file of ["package.json", "manifest.json", "versions.json"]) {
     await copyFile(file, join(dir, file));
   }
-  const prepare = version => execFileSync(process.execPath, [resolve("version-bump.mjs"), version], {
+  const prepare = version => execFileSync(process.execPath, [resolve("scripts/version-bump.mjs"), version], {
     cwd: dir, stdio: "pipe",
   });
   const pkg = await readJson("package.json");

@@ -5,12 +5,7 @@ data.json
 .DS_Store
 ._*
 *.log
-.claude/ralph-loop.local.md
 test/.compiled/
 .obsidian-cache/
 test/e2e/vaults/*/.obsidian/workspace*
 test/e2e/vaults/*/.obsidian/cache
-.harness/
-/provider/
-.crabbox/
-.agents/skills/crabbox

@@ -268,7 +268,7 @@ export class TaskCache {
         return cached;
       }
     }
-    return this.invalidateFile(path);
+    return await this.invalidateFile(path);
   }
 
   /**

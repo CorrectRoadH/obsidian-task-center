@@ -1,6 +1,3 @@
-# Engineering
+# 工程能力
 
-Repository testing and maintenance mechanisms, their usage and acceptance requirements.
-
-Start with `concord new engineering --help`.
-Use `concord list` to discover documents.
+- [发版与门禁](release/README.md)：版本号规范、CI 预检矩阵、发布资产与来源证明。

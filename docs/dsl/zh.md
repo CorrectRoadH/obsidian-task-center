@@ -8,7 +8,7 @@ Task Center 里每一个 Tab 都是一份 **Query DSL**（一个 `QueryPreset` �
 >
 > Markdown 是唯一事实源。DSL 只决定「怎么筛、怎么排、怎么摆」，任务数据本身永远在 vault 的 Markdown 行里。视图、过滤都是从 Markdown 派生出来的结果。
 >
-> 需要逐字段的 TypeScript 类型定义，见 [`ARCHITECTURE.md` §1.3](../../ARCHITECTURE.md#13-querypreset)；运行时形状以 `src/types.ts` 的 `QueryPreset` 为准。
+> 逐字段的 TypeScript 类型定义与运行时形状以 `src/types.ts` 中的 `QueryPreset` 为准。
 
 ---
 

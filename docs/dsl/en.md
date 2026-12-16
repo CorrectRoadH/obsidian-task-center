@@ -8,7 +8,7 @@ Every Tab in Task Center is a **Query DSL** (a single `QueryPreset` object). The
 >
 > Markdown is the single source of truth for data. The DSL only decides *how to filter, sort, and arrange*; the task data itself always lives in the Markdown lines of your vault. Views and filters are all derived from Markdown.
 >
-> For the field-by-field TypeScript types, see [`ARCHITECTURE.md` §1.3](../../ARCHITECTURE.md#13-querypreset); the runtime shape is whatever `QueryPreset` in `src/types.ts` says.
+> Field-by-field TypeScript types and runtime shape are defined by `QueryPreset` in `src/types.ts`.
 
 ---
 

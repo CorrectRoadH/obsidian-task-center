@@ -32,7 +32,7 @@ import * as path from "node:path";
 import { env } from "node:process";
 import ObsidianLauncher from "obsidian-launcher";
 import { parseObsidianVersions } from "wdio-obsidian-service";
-import { pickWdioVersions } from "./wdio-versions.mts";
+import { pickWdioVersions } from "./versions.mts";
 
 const cacheDir = path.resolve(".obsidian-cache");
 const launcher = new ObsidianLauncher({ cacheDir });

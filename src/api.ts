@@ -112,7 +112,7 @@ export class TaskCenterApi {
    * Write verbs MUST NOT call this — they go through `cache.resolveRef`.
    */
   async allTasks(): Promise<ParsedTask[]> {
-    return this.cache.ensureAll();
+    return await this.cache.ensureAll();
   }
 
   async list(filters: ListFilters): Promise<EffectiveTask[]> {
@@ -227,7 +227,7 @@ export class TaskCenterApi {
     if (at && !isValidISO(at)) {
       throw new TaskWriterError("invalid_date", `--at requires YYYY-MM-DD: ${at}`);
     }
-    return this.terminal(id, "done", at, cascade);
+    return await this.terminal(id, "done", at, cascade);
   }
 
   private async terminal(id: string, status: "done" | "dropped", at: string | null, cascade: boolean) {
@@ -248,7 +248,7 @@ export class TaskCenterApi {
   }
 
   async drop(id: string, cascade = true) {
-    return this.terminal(id, "dropped", null, cascade);
+    return await this.terminal(id, "dropped", null, cascade);
   }
 
   async add(opts: {
@@ -262,7 +262,7 @@ export class TaskCenterApi {
     parent?: string;
     stampCreated?: boolean;
   }) {
-    if (opts.key === undefined) return this.createTask(opts);
+    if (opts.key === undefined) return await this.createTask(opts);
     const key = opts.key;
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key) || [opts.text, ...opts.tag ?? []].some(value => /[\r\n]|\[\s*tc-(id|request)\s*::/i.test(value))) {
       throw new TaskWriterError("invalid_arg", "invalid request key or reserved field");
@@ -310,7 +310,7 @@ export class TaskCenterApi {
   }
 
   async tag(id: string, tag: string, remove = false) {
-    return this.editTags(id, remove ? { add: [], remove: [tag] } : { add: [tag], remove: [] });
+    return await this.editTags(id, remove ? { add: [], remove: [tag] } : { add: [tag], remove: [] });
   }
 
   async editTags(id: string, edit: TagChanges) {

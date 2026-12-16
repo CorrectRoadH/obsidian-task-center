@@ -7,7 +7,7 @@ function compilePure() {
     "npx",
     [
       "esbuild",
-      "wdio-local-guard.mts",
+      "scripts/wdio/local-guard.mts",
       "--bundle=false",
       "--format=esm",
       "--platform=node",
@@ -22,7 +22,7 @@ function compilePure() {
 }
 
 compilePure();
-const { assertE2eRunsOnlyInCi } = await import("../test/.compiled/wdio-local-guard.js");
+const { assertE2eRunsOnlyInCi } = await import("../test/.compiled/local-guard.js");
 
 test("local macOS e2e is blocked before WebDriverIO starts", () => {
   assert.throws(
