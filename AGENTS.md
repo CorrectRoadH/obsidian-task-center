@@ -46,9 +46,7 @@
 
 GitHub Actions 是正式检查入口。推送到 main 或提交 PR 后，核对对应提交的 CI 结果。发布标签会独立调用同一份 `.github/workflows/preflight.yml`，所有检查通过后才构建发布资产。
 
-类型检查、Lint、单测和全部 E2E 分片并行运行。每个 E2E 分片构建插件并在隔离的 Ubuntu runner 上使用一个 WDIO worker。覆盖范围见 `docs/ci-test-matrix.md`。
-
-本地不运行全量构建、测试或 Obsidian E2E，不伪造 GitHub Actions 环境变量绕过保护。安装依赖不接管开发者的 Git hooks。
+类型检查、Lint、单测与生产构建并行运行。安装依赖不接管开发者的 Git hooks。
 
 ## 工作流
 

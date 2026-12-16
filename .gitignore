@@ -6,6 +6,3 @@ data.json
 ._*
 *.log
 test/.compiled/
-.obsidian-cache/
-test/e2e/vaults/*/.obsidian/workspace*
-test/e2e/vaults/*/.obsidian/cache

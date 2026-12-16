@@ -10,12 +10,10 @@
 
 ## 预检门禁
 
-GitHub Actions 是正式检查入口。PR、推送到 `main` 与发版标签均调用同一份预检工作流，全部通过后才允许发布：
+GitHub Actions 是正式检查入口。PR、推送到 `main` 与发版标签均调用同一份预检工作流（`.github/workflows/preflight.yml`），全部通过后才允许发布：
 
-- 类型检查、Lint、单元测试与全部端到端测试分片并行运行。
-- 每个端到端测试文件在隔离的 Ubuntu runner 上恰好运行一次，新增测试文件自动纳入矩阵，任一分片失败均阻止发布。
+- 类型检查（`pnpm typecheck`）、静态检查（`pnpm lint`，Oxlint）、单元测试（`pnpm test:unit`）与生产构建（`pnpm build`，Vite）并行运行。
 - 升级兼容性门禁使用固定历史配置样本验证旧视图迁移、保存、重载与 CLI 读写。
-- 完整覆盖矩阵见[CI 测试矩阵](../../ci-test-matrix.md)。
 
 ## 发布资产与来源证明
 

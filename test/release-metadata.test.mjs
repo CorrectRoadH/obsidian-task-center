@@ -61,7 +61,7 @@ test("US-605a: prepare only a newer tag and keep the version map in sync", async
   for (const file of ["package.json", "manifest.json", "versions.json"]) {
     await copyFile(file, join(dir, file));
   }
-  const prepare = version => execFileSync(process.execPath, [resolve("scripts/version-bump.mjs"), version], {
+  const prepare = version => execFileSync(process.execPath, [resolve(".github/scripts/version-bump.mjs"), version], {
     cwd: dir, stdio: "pipe",
   });
   const pkg = await readJson("package.json");
