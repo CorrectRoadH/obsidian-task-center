@@ -68,9 +68,12 @@ If `obsidian task-center` works but a specific verb is missing, the vault is run
 
 ### `task-center:list [filters]`
 
-Read-only. Returns tasks matching all filters. Every row starts with `<path>:L<line>` as the id — safe to pipe.
+Read-only. Plain text defaults to the first 20 pending tasks including in-progress items. Use `list all` for history or `list done` for completed tasks. Explicit filters and JSON keep their original scope. Use `today`, `tomorrow`, `week`, `inbox` and `overdue` as list flags or standalone Task Center verbs for pending tasks. Overdue checks deadlines. `task-center:next` returns the first five brief recommendations by default. Check for an `error` line even on exit code zero. Every row starts with `<path>:L<line>` as the id — safe to pipe.
 
 ```
+obsidian task-center:today format=compact
+obsidian task-center:next limit=3
+obsidian task-center:list all
 obsidian task-center:list scheduled=today
 obsidian task-center:list scheduled=unscheduled tag='#2象限'
 obsidian task-center:list done=2026-04-01..2026-04-30
@@ -86,7 +89,7 @@ obsidian task-center:list status=todo search=示例
 - ISO `YYYY-MM-DD`
 - range `YYYY-MM-DD..YYYY-MM-DD`
 
-Other flags: `overdue`, `has-deadline`, `status=todo|done|dropped`, `tag=<comma-sep>` (supports `#*象限`), `parent=<id>`, `search=<text>`, `limit=N`, `format=text|json` (JSON gives a structured array with every field — prefer it when you plan to parse).
+Other flags: `overdue`, `has-deadline`, `status=todo|done|dropped|in_progress`, `tag=<comma-sep>` (supports `#*象限`), `parent=<id>`, `search=<text>`, `limit=N`, `format=text|compact|json` (JSON gives a structured array with every field — prefer it when you plan to parse).
 
 Scheduling filters use effective scheduled dates (inherit from parents when absent); `week` follows the configured first day of week. `list parent=<id>` includes all descendants (US-207 / US-212 / US-144).
 

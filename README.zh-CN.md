@@ -92,6 +92,9 @@ Task Center 把命令注册到 Obsidian 自带的命令行（需要 Obsidian 桌
 
 ```bash
 obsidian task-center                                   # 查看全部命令
+obsidian task-center:today format=compact
+obsidian task-center:next limit=3
+obsidian task-center:list all
 obsidian task-center:list scheduled=today
 obsidian task-center:show ref=Tasks/Inbox.md:L42
 obsidian task-center:add text="检查发布清单" tag='#work' scheduled=2026-05-15

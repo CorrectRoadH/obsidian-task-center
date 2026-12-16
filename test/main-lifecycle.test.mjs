@@ -1201,6 +1201,12 @@ test("query-create rejects invalid QueryPreset DSL (non-object root) with invali
 const EXPECTED_CLI_HANDLERS = [
   "task-center",
   "task-center:list",
+  "task-center:today",
+  "task-center:tomorrow",
+  "task-center:week",
+  "task-center:inbox",
+  "task-center:overdue",
+  "task-center:next",
   "task-center:show",
   "task-center:stats",
   "task-center:brief",

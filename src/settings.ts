@@ -190,7 +190,9 @@ export class TaskCenterSettingTab extends PluginSettingTab {
     const pre = cliHelp.createEl("pre");
     pre.setText(
       [
-        "obsidian task-center:list scheduled=today",
+        "obsidian task-center:today format=compact",
+        "obsidian task-center:next limit=3",
+        "obsidian task-center:list all",
         "obsidian task-center:list scheduled=unscheduled tag='#tag'",
         "obsidian task-center:query-list format=json",
         "obsidian task-center:query-show id=preset-week",

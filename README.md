@@ -92,6 +92,9 @@ Task Center registers commands with Obsidian's built-in CLI (desktop only, CLI m
 
 ```bash
 obsidian task-center                                   # list all commands
+obsidian task-center:today format=compact
+obsidian task-center:next limit=3
+obsidian task-center:list all
 obsidian task-center:list scheduled=today
 obsidian task-center:show ref=Tasks/Inbox.md:L42
 obsidian task-center:add text="Review launch checklist" tag='#work' scheduled=2026-05-15

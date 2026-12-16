@@ -1,3 +1,4 @@
+import { listOptions, outputFlags, shortcuts, validateOptions } from "./cli-options";
 import type TaskCenterPlugin from "./main";
 import { Plugin, CliData } from "obsidian";
 import { QueryPreset } from "./types";
@@ -34,6 +35,13 @@ import {
 // CliData has an index signature of `string | 'true'` — boolean flags arrive
 // as the literal string "true".
 type CliArgs = CliData;
+const shortcutsHelp = {
+  today: "Pending tasks scheduled today",
+  tomorrow: "Pending tasks scheduled tomorrow",
+  week: "Pending tasks scheduled this week",
+  overdue: "Pending tasks past their deadline",
+  inbox: "Unscheduled pending tasks",
+};
 
 export class TaskCli {
   constructor(private readonly host: TaskCenterPlugin) {}
@@ -47,7 +55,10 @@ export class TaskCli {
   registerAllCliHandlers() {
     const register: Plugin["registerCliHandler"] = (command, description, flags, handler) =>
       this.host.registerCliHandler(command, description, flags, async (args) => {
-        try { return await handler(args); }
+        try {
+          validateOptions(command, flags ?? {}, args);
+          return await handler(args);
+        }
         catch (error) {
           const e = error as { code?: string; hint?: string; message?: string };
           const aliases: Record<string, string> = { query_not_found: "not_found", invalid_nest: "invalid_arg", undo_diverged: "write_conflict" };
@@ -63,30 +74,50 @@ export class TaskCli {
       () => this.cliHelp(),
     );
 
+    const filters = {
+      scheduled: {
+        value: "<when>",
+        description:
+          "today | tomorrow | yesterday | unscheduled | week | next-week | month | next-month | YYYY-MM-DD | FROM..TO",
+      },
+      done: { value: "<when>", description: "Completed tasks, optionally in this range" },
+      overdue: { description: "Only todo tasks past their 📅" },
+      "has-deadline": { description: "Only tasks with a deadline" },
+      status: { value: "todo|done|dropped|in_progress", description: "Filter by status" },
+      tag: {
+        value: "<tag,tag>",
+        description: "Tag filter (comma-separated; supports '#*象限')",
+      },
+      parent: { value: "<id>", description: "Children of parent id" },
+      search: { value: "<text>", description: "Title substring match" },
+      ...outputFlags,
+    };
     register(
       "task-center:list",
-      "List tasks with filters",
+      "First 20 pending by default. Use all for history. JSON preserves the full query.",
       {
-        scheduled: {
-          value: "<when>",
-          description:
-            "today | tomorrow | yesterday | unscheduled | week | next-week | month | next-month | YYYY-MM-DD | FROM..TO",
-        },
-        done: { value: "<when>", description: "Completed in this range" },
-        overdue: { description: "Only todo tasks past their 📅" },
-        "has-deadline": { description: "Only tasks with a deadline" },
-        status: { value: "todo|done|dropped|in_progress", description: "Filter by status" },
-        tag: {
-          value: "<tag,tag>",
-          description: "Tag filter (comma-separated; supports '#*象限')",
-        },
-        parent: { value: "<id>", description: "Children of parent id" },
-        search: { value: "<text>", description: "Title substring match" },
-        limit: { value: "<n>", description: "Truncate results" },
-        format: { value: "text|json", description: "Output format (default: text)" },
+        ...filters,
+        today: { description: "Pending today" },
+        tomorrow: { description: "Pending tomorrow" },
+        week: { description: "Pending this week" },
+        inbox: { description: "Unscheduled pending tasks" },
+        all: { description: "Include historical statuses" },
       },
       (args) => this.cliList(args),
     );
+    for (const mode of shortcuts) {
+      register(`task-center:${mode}`, shortcutsHelp[mode], filters, (args) => {
+        if (args[mode] !== undefined && args[mode] !== "true") throw new TaskWriterError("invalid_arg", mode);
+        return this.cliList({ ...args, [mode]: "true" });
+      });
+    }
+    register("task-center:next", "Next actions from brief (default 5)", outputFlags, async (args) => {
+      const limit = args.limit === undefined ? 5 : positiveInteger(args.limit);
+      const { nextActions } = await this.host.api.agentBrief({ limit });
+      if (args.format === "json") return JSON.stringify(nextActions, null, 2);
+      const rows = nextActions.map(t => `${t.id}  ${t.title}  ${t.reason}`);
+      return args.format === "compact" ? rows.join("\n") : [`${rows.length} next actions`, ...rows].join("\n");
+    });
 
     register(
       "task-center:show",
@@ -384,7 +415,10 @@ export class TaskCli {
       "",
       "Task verbs:",
       "  add creates a new task on each run; actual +/- applies the delta on each run. Check show/list before retrying.",
-      "  task-center:list [scheduled=today|tomorrow|yesterday|unscheduled|week|next-week|month|next-month|YYYY-MM-DD|FROM..TO] [done=<date|range>] [overdue=true|false] [has-deadline=true|false] [parent=<task-id>] [search=<text>] [limit=<positive integer>] [status=todo|done|dropped|in_progress] [tag=#work] [format=json]",
+      "  list defaults to 20 pending tasks. Use list all for history. JSON keeps the full query.",
+      ...shortcuts.map(mode => `  task-center:${mode} [list filters] — ${shortcutsHelp[mode]}`),
+      "  task-center:next [limit=<positive integer>] [format=text|compact|json]",
+      "  task-center:list [today|tomorrow|week|inbox|all|done] [scheduled=today|tomorrow|yesterday|unscheduled|week|next-week|month|next-month|YYYY-MM-DD|FROM..TO] [done=<date|range>] [overdue=true|false] [has-deadline=true|false] [parent=<task-id>] [search=<text>] [limit=<positive integer>] [status=todo|done|dropped|in_progress] [tag=#work] [format=text|compact|json]",
       "  task-center:show ref=<task-id> [format=json]",
       "  task-center:add text=<text> [to=<path>] [tag=#work,#home] [scheduled=YYYY-MM-DD] [deadline=YYYY-MM-DD] [estimate=30m] [parent=<task-id>] [stamp-created=true|false]",
       "  task-center:schedule ref=<task-id> date=<YYYY-MM-DD|null>",
@@ -430,19 +464,24 @@ export class TaskCli {
   // US-212: `parent=<id>` filter surfaces the children of one parent
   //          (filterTasks branch in cli.ts handles the actual narrowing).
   // see USER_STORIES.md
-  private async cliList(args: CliArgs): Promise<string> {
+  private async cliList(input: CliArgs): Promise<string> {
+    const args = listOptions(input);
     const filters: Parameters<TaskCenterApi["list"]>[0] = {};
     if (args.scheduled) filters.scheduled = args.scheduled;
     if (args.done) filters.done = args.done;
     filters.overdue = booleanArg(args.overdue);
     filters.hasDeadline = booleanArg(args["has-deadline"]);
     if (args.status && !["todo", "done", "dropped", "in_progress"].includes(args.status)) throw new TaskWriterError("invalid_arg", "status=todo|done|dropped|in_progress");
-    if (args.status) filters.status = args.status as "todo" | "done" | "dropped";
+    if (args.status) filters.status = args.status as "todo" | "done" | "dropped" | "in_progress";
     if (args.tag) filters.tag = splitList(args.tag);
     if (args.parent) filters.parent = args.parent;
     if (args.search) filters.search = args.search;
-    if (args.limit !== undefined) filters.limit = positiveInteger(args.limit);
-    const all = await this.host.api.list(filters);
+    const limit = args.limit === undefined ? undefined : positiveInteger(args.limit);
+    const matches = await this.host.api.list(filters);
+    const all = limit === undefined ? matches : matches.slice(0, limit);
+    if (args.format === "compact") {
+      return all.map(t => [t.id, t.status, t.title, t.estimate ? `${t.estimate}m` : "", ...t.tags].filter(Boolean).join("  ")).join("\n");
+    }
     if (args.format === "json") {
       return JSON.stringify(
         all.map((t) => ({
@@ -468,7 +507,10 @@ export class TaskCli {
       );
     }
     const desc = describeFilters(filters);
-    const header = `${all.length} tasks · ${desc} · ${todayISO()}`;
+    const count = all.length < matches.length
+      ? `showing ${all.length} of ${matches.length} tasks · use limit=${matches.length}`
+      : `${all.length} ${all.length === 1 ? "task" : "tasks"}`;
+    const header = `${count} · ${desc} · ${todayISO()}`;
     return formatList(all, header, { groupingTags: this.host.settings.groupingTags });
   }
 
@@ -945,7 +987,8 @@ function describeFilters(f: Parameters<TaskCenterApi["list"]>[0]): string {
   if (f.status) parts.push(`status ${f.status}`);
   if (f.tag) parts.push(`tag ${f.tag.join(",")}`);
   if (f.search) parts.push(`search "${f.search}"`);
-  if (f.limit) parts.push(`limit ${f.limit}`);
+  if (f.hasDeadline) parts.push("has-deadline");
+  if (f.parent) parts.push(`parent ${f.parent}`);
   return parts.length > 0 ? parts.join(" · ") : "all";
 }
 

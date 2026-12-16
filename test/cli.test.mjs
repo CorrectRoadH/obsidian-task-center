@@ -599,8 +599,8 @@ test("formatList — renders parent/child tree", () => {
   // Parent at top level — path:Lnnn [ ] [grouping] title
   assert.match(out, /Notes\/Todo\.md:L3\s+\[ \]\s+.*Parent task/);
   // Children indented
-  assert.match(out, /├ L6\s+\[ \]\s+Child 1/);
-  assert.match(out, /├ L8\s+\[ \]\s+Child 2/);
+  assert.match(out, /Notes\/Todo\.md:L6\s+├\s+\[ \]\s+Child 1/);
+  assert.match(out, /Notes\/Todo\.md:L8\s+├\s+\[ \]\s+Child 2/);
 });
 
 // VAL-CLI-004: line drift recovery via hash (filterTasks still works after line shift)
@@ -1023,4 +1023,50 @@ test('US-208/214/403 handler rename does not redirect a different same-title tas
  assert.match(await f.run('rename',{ref:'tasks.md:L1',title:'Renamed'}),/^ok/);
  assert.match(await f.run('done',{ref:'tasks.md:L2'}),/^ok/);
  assert.match(f.content.get('tasks.md'),/^- \[ \] Renamed #first\n- \[x\] Duplicate #second/);
+});
+
+// @use-case docs/feature/task-cli/use-case/daily.md
+test("US-205a default text is bounded, full history and explicit filters stay accessible", async () => {
+  const f = cliFixture(["- [x] History", ...Array.from({length: 22}, (_, i) => `- [ ] Item ${i}`)].join("\n"));
+  const text = await f.run("list");
+  assert.match(text, /showing 20 of 22 tasks · use limit=22/);
+  assert.doesNotMatch(text, /History|Item 20/);
+  assert.match(await f.run("list", {all:"true"}), /^23 tasks.*\n\n.*History/);
+  assert.match(await f.run("list", {done:"true"}), /^1 task .*\n\n.*History/);
+  assert.equal(JSON.parse(await f.run("list", {format:"json"})).length, 23);
+  assert.equal(JSON.parse(await f.run("list", {format:"json",limit:"1"}))[0].title, "History");
+  assert.match(await f.run("list", {status:"todo"}), /^22 tasks/);
+  assert.equal((await f.run("list", {format:"compact"})).split("\n").length, 20);
+});
+
+// @use-case docs/feature/task-cli/use-case/daily.md
+test("US-205a native shortcuts share filters, references and brief ordering", async () => {
+  const today = todayLocal();
+  const f = cliFixture(`- [ ] Parent ⏳ ${today}\n    - [/] Child\n- [x] History ⏳ ${today}\n- [ ] Inbox\n- [ ] Late 📅 2020-01-01`);
+  for (const mode of ["today","tomorrow","week","inbox","overdue"]) {
+    const expected = mode === "overdue" ? {overdue:"true"} : {scheduled:mode === "inbox" ? "unscheduled" : mode};
+    const result = await f.run(mode, {format:"json"});
+    assert.deepEqual(JSON.parse(result), JSON.parse(await f.run("list", {...expected,status:"todo",format:"json"})));
+    assert.equal(result, await f.run("list", {[mode]:"true",format:"json"}));
+  }
+  assert.deepEqual(JSON.parse(await f.run("today", {format:"json"})).map(t => t.title), ["Parent","Child"]);
+  assert.match(await f.run("today"), /^tasks.md:L2  ├/m);
+  assert.match(await f.run("today", {format:"compact",search:"Child"}), /^tasks.md:L2  in_progress  Child$/);
+  const opts = {format:"json",limit:"2"};
+  assert.deepEqual(JSON.parse(await f.run("next", opts)), JSON.parse(await f.run("brief", opts)).nextActions);
+});
+
+// @use-case docs/feature/task-cli/use-case/daily.md
+test("US-205a malformed options fail before reading broadly or writing", async () => {
+  const f = cliFixture();
+  assert.match(await f.run("list", {schedueld:"today"}), /^error invalid_arg\n.*scheduled/);
+  for (const [verb,args] of [
+    ["list",{today:"true",week:"true"}], ["today",{scheduled:"week"}],
+    ["list",{scheduled:""}], ["list",{tag:", "}], ["list",{format:"jsno"}], ["brief",{format:"compact"}], ["next",{limit:"0"}],
+    ["list",{done:"true",overdue:"true"}], ["inbox",{status:"done"}],
+    ["done",{ref:"tasks.md:L1",att:"yesterday"}],
+  ]) assert.match(await f.run(verb,args), /^error invalid_arg\n[^\n]+$/);
+  assert.equal(f.content.get("tasks.md"), "- [ ] Task");
+  const help = await f.run("");
+  for (const name of ["today","tomorrow","week","inbox","overdue","next"]) assert.ok(help.includes("task-center:" + name));
 });

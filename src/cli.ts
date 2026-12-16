@@ -76,7 +76,15 @@ export function formatList(tasks: ParsedTask[], header: string, opts: CliFormatO
   out.push("");
   // Build parent/children tree (per file)
   const byId = new Map<string, ParsedTask>();
-  for (const t of tasks) byId.set(t.id, t);
+  const children = new Map<string, ParsedTask[]>();
+  for (const t of tasks) {
+    byId.set(t.id, t);
+    if (t.parentLine === null) continue;
+    const parent = `${t.path}:L${t.parentLine + 1}`;
+    const siblings = children.get(parent) ?? [];
+    siblings.push(t);
+    children.set(parent, siblings);
+  }
   const rendered = new Set<string>();
 
   for (const t of tasks) {
@@ -86,7 +94,7 @@ export function formatList(tasks: ParsedTask[], header: string, opts: CliFormatO
       const parentId = `${t.path}:L${t.parentLine + 1}`;
       if (byId.has(parentId)) continue;
     }
-    renderTree(t, tasks, out, rendered, 0, opts);
+    renderTree(t, children, out, rendered, 0, opts);
   }
   return out.join("\n");
 }
@@ -179,7 +187,7 @@ function inlineEffectiveMeta(task: EffectiveTask): string {
 
 function renderTree(
   t: ParsedTask,
-  all: ParsedTask[],
+  children: Map<string, ParsedTask[]>,
   out: string[],
   rendered: Set<string>,
   depth: number,
@@ -191,13 +199,10 @@ function renderTree(
     if (hasMeta(t)) out.push(formatTaskMeta(t));
   } else {
     const prefix = "    ".repeat(depth - 1);
-    out.push(`${prefix}├ L${t.line + 1}  ${statusCheckbox(t.status)}  ${t.title}   ${inlineMeta(t)}`);
+    out.push(`${t.id}  ${prefix}├  ${statusCheckbox(t.status)}  ${t.title}   ${inlineMeta(t)}`);
   }
-  const children = all.filter(
-    (c) => c.path === t.path && c.parentLine === t.line,
-  );
-  for (const c of children) {
-    renderTree(c, all, out, rendered, depth + 1, opts);
+  for (const c of children.get(t.id) ?? []) {
+    renderTree(c, children, out, rendered, depth + 1, opts);
   }
 }
 
