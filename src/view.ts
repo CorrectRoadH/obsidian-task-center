@@ -14,10 +14,10 @@ import { TabDwellTracker } from "./view/dnd";
 import { UndoStack, UndoEntry, UndoOp, buildLineUndoOps } from "./view/undo";
 import { shouldCloseFilterPopoverOnPointerDown, isClickInsideFilterControls } from "./view/filter-popover";
 import { isMobileMode } from "./platform";
-import { classifyPaneLayout, countGroupTasks, summarizeAreaTasks } from "./view/presentation";
+import { classifyPaneLayout, countGroupTasks, groupPeriodRoots, summarizeAreaTasks } from "./view/presentation";
 
 import { mapAreaAt } from "./layout-ops";
-import { TitleOverflow } from "./view/render/title";
+import { renderTitle, TitleOverflow } from "./view/render/title";
 import { Masonry, configureGrid } from "./view/masonry";
 import { decorateLayout, attachScheduleStrip } from "./view/direct-layout";
 import { QueryEditorView, type QueryEditorScope, type QueryEditorAreaTab } from "./view/query-editor";
@@ -1457,7 +1457,26 @@ export class TaskCenterView extends ItemView {
           else this.collapsedGroups.add(groupKey);
           show(rows.hidden);
         };
-        for (const id of ids) renderCard(this, rows, roots.get(id)!, null, false, { key, children });
+        const parentOf = group.period
+          ? (id: string) => this.tree.ancestors(roots.get(id)!).at(-1)
+          : undefined;
+        for (const block of groupPeriodRoots(ids, parentOf)) {
+          let container = rows;
+          if (block.parent) {
+            const contextKey = JSON.stringify([groupKey, block.parent.id]);
+            const context = rows.createEl("details", { cls: "tc-period-context" });
+            context.dataset.contextId = block.parent.id;
+            context.open = !this.collapsedGroups.has(contextKey);
+            context.ontoggle = () => {
+              if (!context.isConnected) return;
+              if (context.open) this.collapsedGroups.delete(contextKey);
+              else this.collapsedGroups.add(contextKey);
+            };
+            renderTitle(context.createEl("summary"), block.parent, this.app);
+            container = context.createDiv({ cls: "tc-period-children" });
+          }
+          for (const id of block.ids) renderCard(this, container, roots.get(id)!, null, false, { key, children });
+        }
       }
     } else {
       for (const task of list) renderCard(this, wrap, task);

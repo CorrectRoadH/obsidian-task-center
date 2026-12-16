@@ -92,3 +92,19 @@ test("US-819: grouped counts include descendants without counting another root's
   assert.equal(countGroupTasks(["a"], children), 3);
   assert.equal(countGroupTasks(["a", "d"], children), 5);
 });
+
+// @concord-test
+// @concord-verifies docs/feature/task-board/use-case/customize.md#periods
+test("period headings keep independently scheduled siblings together without counting their parent", async () => {
+  const { groupPeriodRoots } = await mod();
+  const parent = { id: "subscriptions" };
+  const other = { id: "other" };
+  const roots = ["a", "single", "b", "root", "c", "d"];
+  const lookup = id => id === "root" ? undefined : id === "single" ? other : parent;
+  assert.deepEqual(groupPeriodRoots(roots, lookup), [
+    { parent, ids: ["a", "b", "c", "d"] },
+    { ids: ["single"] }, { ids: ["root"] },
+  ]);
+  assert.deepEqual(groupPeriodRoots(["b"], lookup), [{ ids: ["b"] }]);
+  assert.deepEqual(groupPeriodRoots(roots), roots.map(id => ({ ids: [id] })));
+});

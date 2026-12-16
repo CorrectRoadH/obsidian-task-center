@@ -259,7 +259,7 @@
 .task-center-view .tc-group-rows.tc-packed {
   position: relative;
 }
-.task-center-view .tc-group-rows.tc-packed > .bt-card {
+.task-center-view .tc-group-rows.tc-packed > :is(.bt-card, .tc-period-context) {
   position: absolute;
   width: var(--tc-card-width);
   box-sizing: border-box;
@@ -316,4 +316,15 @@
   margin-inline-start: 0;
   padding-inline-start: 24px;
   border-inline-start: 0;
+}
+
+.task-center-view .tc-period-context > summary {
+  padding: 6px 8px;
+  cursor: pointer;
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+.task-center-view .tc-period-children {
+  margin-inline-start: 14px;
+  border-inline-start: 1px solid var(--tc-hairline);
 }

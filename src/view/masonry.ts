@@ -75,7 +75,7 @@ export class Masonry {
         const col = heights.indexOf(Math.min(...heights));
         const x = col * (size + gap), y = heights[col];
         heights[col] += measured[i] + rowGap;
-        const id = card.dataset.taskId!;
+        const id = card.dataset.taskId ?? "context:" + card.dataset.contextId;
         next.set(id, { x, y });
         card.style.left = x + "px";
         card.style.top = y + "px";

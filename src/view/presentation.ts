@@ -54,3 +54,27 @@ export function countGroupTasks(roots: readonly string[], children: ReadonlyMap<
   }
   return seen.size;
 }
+
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/customize.md#periods
+export function groupPeriodRoots<T extends { id: string }>(
+  ids: readonly string[],
+  parentOf?: (id: string) => T | undefined,
+) {
+  type Block = { parent?: T; ids: string[] };
+  const blocks: Block[] = [];
+  const siblings = new Map<string, Block>();
+  for (const id of ids) {
+    const parent = parentOf?.(id);
+    const first = parent && siblings.get(parent.id);
+    if (first) {
+      first.parent = parent;
+      first.ids.push(id);
+    } else {
+      const block = { ids: [id] };
+      blocks.push(block);
+      if (parent) siblings.set(parent.id, block);
+    }
+  }
+  return blocks;
+}
