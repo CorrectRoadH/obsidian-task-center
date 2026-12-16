@@ -418,22 +418,23 @@ Same as Week, with `month` on top instead:
 
 ### Completed
 
-A `list`, newest-completed first:
+Group the list by completion date, newest first.
 
 ```jsonc
 { "view": { "layout": {
   "type": "list",
   "when": { "status": ["done"] },
+  "groupBy": "completed",
   "orderBy": ["completed_desc"]
 } } }
 ```
 
 ### Dropped
 
-A `list`, filtered on `dropped`:
+Filter dropped tasks and group them by the date they were dropped.
 
 ```jsonc
-{ "view": { "layout": { "type": "list", "when": { "status": ["dropped"] } } } }
+{ "view": { "layout": { "type": "list", "groupBy": "dropped", "when": { "status": ["dropped"] } } } }
 ```
 
 ---

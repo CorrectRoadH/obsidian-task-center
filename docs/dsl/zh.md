@@ -419,22 +419,23 @@ CLI 修改前先用 `query-show` 读取完整视图。只改目标 grid 的字�
 
 ### 已完成
 
-`list`，按完成时间倒序：
+`list` 按完成日分组，最近的日期在前。
 
 ```jsonc
 { "view": { "layout": {
   "type": "list",
   "when": { "status": ["done"] },
+  "groupBy": "completed",
   "orderBy": ["completed_desc"]
 } } }
 ```
 
 ### 已放弃
 
-`list`，过滤 `dropped`：
+`list` 筛选已放弃任务，按放弃日分组。
 
 ```jsonc
-{ "view": { "layout": { "type": "list", "when": { "status": ["dropped"] } } } }
+{ "view": { "layout": { "type": "list", "groupBy": "dropped", "when": { "status": ["dropped"] } } } }
 ```
 
 ---

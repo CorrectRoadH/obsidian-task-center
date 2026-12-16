@@ -204,13 +204,15 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
       `- [ ] Today task ⏳ ${today}\n- [ ] Neighbor task ⏳ ${neighbor}\n- [ ] Unscheduled task\n`);
     await openMobileBoardWeek();
     const resize = async (width: number) => {
-      await browser.execute((px: number) => {
-        const view = document.querySelector<HTMLElement>(".task-center-view")!;
-        view.style.width = px + "px";
-        view.style.flex = "none";
+      const measured = await browser.executeObsidian(({ app }, px: number) => {
+        const board = app.workspace.getLeavesOfType("task-center-board")[0].view as any;
+        board.contentEl.style.width = px + "px";
+        board.contentEl.style.flex = "none";
+        board.render();
+        return board.contentEl.getBoundingClientRect().width;
       }, width);
-      await browser.waitUntil(async () =>
-        (await $(".task-center-view").getAttribute("data-pane-layout")) === (width < 600 ? "narrow" : "compact"));
+      expect(measured).toBe(width);
+      await expect($(".task-center-view")).toHaveAttribute("data-pane-layout", width < 600 ? "narrow" : "compact");
     };
     try {
       for (const width of [390, 320, 599, 760]) {
@@ -341,6 +343,8 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await $(promote).click();
     const expected = [root, "    - [ ] Sibling", "- [ ] Branch", "    - [ ] Leaf", ""].join("\n");
     await browser.waitUntil(async () => (await readFile(path)) === expected, { timeout: 5000 });
+    await $(".bt-detail-sheet").waitForExist({ reverse: true });
+    await $(".bt-notice-undo").waitForClickable();
     await $(".bt-notice-undo").click();
     await browser.waitUntil(async () => (await readFile(path)) === initial, { timeout: 5000 });
   });
