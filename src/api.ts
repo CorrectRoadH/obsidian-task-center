@@ -256,7 +256,7 @@ export class TaskCenterApi {
   }) {
     if (opts.key === undefined) return this.createTask(opts);
     const key = opts.key;
-    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key) || /\[tc-(id|request)::/i.test(opts.text)) {
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key) || [opts.text, ...opts.tag ?? []].some(value => /[\r\n]|\[\s*tc-(id|request)\s*::/i.test(value))) {
       throw new TaskWriterError("invalid_arg", "invalid request key or reserved field");
     }
     return serializedCreate(this.cache, async () => {

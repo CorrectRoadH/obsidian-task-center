@@ -48,7 +48,19 @@
   padding: 5px;
   align-self: flex-start;
 }
-.bt-detail-sheet .tc-dock-action { position: absolute; inset: 6px 34px auto auto; }
+/* Reserve separate hit targets for the host close button and the dock. */
+.bt-detail-sheet.tc-dockable .modal-title { padding-inline-end: calc(2 * var(--tc-control-height) + 8px); }
+.bt-detail-sheet .tc-dock-action {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: calc(18px + var(--tc-control-height));
+  width: var(--tc-control-height);
+  height: var(--tc-control-height);
+}
+.bt-detail-sheet :is(.tc-dock-action, .tc-dock-close):hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
 .bt-detail-sheet.tc-inspector {
   --tc-detail-hit: 34px;
   --tc-title-line: 1.4em;

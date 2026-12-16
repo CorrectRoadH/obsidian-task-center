@@ -22,6 +22,15 @@ export class TaskDetail {
   private sheet?: Surface;
   private session?: DetailSession;
   private docked = false;
+
+  alignDock() {
+    if (!this.docked || !this.sheet) return;
+    const body = this.view.contentEl.querySelector(".bt-body");
+    if (!body) return;
+    const top = body.getBoundingClientRect().top - this.view.containerEl.getBoundingClientRect().top;
+    this.sheet.modalEl.style.top = Math.max(0, top) + "px";
+  }
+
   afterUndo(entry: UndoEntry) { this.session?.afterUndo(entry); }
   constructor(private readonly view: TaskCenterView) {}
   close() { this.sheet?.close(); }
@@ -47,6 +56,7 @@ export class TaskDetail {
       populate: () => {
         session.render(sheet, focusChild);
         if (!this.canDock()) return;
+        sheet.modalEl.addClass("tc-dockable");
         const pin = sheet.modalEl.createEl("button", { cls: "tc-dock-action" });
         pin.setAttr("aria-label", tr("detail.dock"));
         setIcon(pin, "panel-right");
@@ -95,6 +105,7 @@ export class TaskDetail {
     };
     this.docked = true;
     this.sheet = { modalEl, titleEl, contentEl, close };
+    this.alignDock();
     session.render(this.sheet, focusChild);
     if (!focusChild) button.focus();
   }

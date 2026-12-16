@@ -33,6 +33,8 @@ Two more things to set up:
 - Drag a card to a day to schedule it, onto another card to make it a subtask, or into the drop zone to abandon it.
 - Parent and child tasks share one card. A child without its own date follows its parent.
 - Build your own tabs: split a tab into areas, each with its own filters. An Eisenhower matrix, or work and personal side by side.
+- Open a search result in Quick Add or press Enter to create a task. Dock details on the right in wide panes.
+- Switch between Inbox, Today, Scheduled, Anytime, Future and Completed. In narrow panes, use the tab bar’s More menu.
 - Quick Add: type one line, with dates like "tomorrow" or "周六" understood in English and Chinese.
 - Track estimated vs. actual time and see how accurate your estimates are.
 - On mobile: long-press for a menu, swipe left to complete, swipe right to drop.
@@ -107,9 +109,10 @@ obsidian task-center:review days=7 format=json
 
 Built so agents can rely on it:
 
-- Every task has a fixed id, `path:L<line>`. If the line moves, the task is found again by its title.
-- Running the same command twice gives the same result. Running `done` on a completed task returns `unchanged` instead of writing again.
-- Every change prints a before line and an after line so you can check it.
+- `Tasks/Inbox.md:L42` addresses the current line. Run `obsidian task-center:identify ref=Tasks/Inbox.md:L42` or assign an ID in task details to get a lasting `uid:…` reference. Duplicate IDs block writes by ID.
+- Repeating `done` on a completed task returns `unchanged`. Supply `key=review-01` on creation to retry the same request within one plugin instance. Deleting the task or removing its ID releases the key.
+- Read `version` from `show format=json` and pass `if-version=…` when adding time. Read again on conflict. Unguarded creation and time deltas apply on each run.
+- After an interrupted cross-file move, run **Recover pending move**. You can remove the inserted copy when both files match the recorded state. Inspect both notes on conflict.
 
 Install the companion AI skill so your agent knows how to use these commands:
 

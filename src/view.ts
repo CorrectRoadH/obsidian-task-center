@@ -404,6 +404,7 @@ export class TaskCenterView extends ItemView {
   }
 
   private updateViewLayoutMetrics(): void {
+    this.detail.alignDock();
     const rectHeight = this.contentEl.getBoundingClientRect().height;
     const viewHeight = rectHeight || this.contentEl.clientHeight;
     const weekMinHeight = weekMinHeightFromViewHeightPx(viewHeight);

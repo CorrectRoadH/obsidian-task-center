@@ -85,7 +85,7 @@ export class TaskCli {
         "Task Center CLI",
         "Use task-center:today, task-center:list done or task-center:list all format=json.",
         "scheduled=today|tomorrow|yesterday|unscheduled|week|next-week|month|next-month|YYYY-MM-DD|FROM..TO",
-        "add creates a task on each run. actual +/- applies the delta each time. Check show/list before retrying.",
+        "Without key, add creates a task on each run. Without if-version, actual +/- applies the delta each time. Check show/list before retrying.",
         ...help,
         "Companion AI skill: npx skills add CorrectRoadH/obsidian-task-center",
       ].join("\n"),
@@ -547,7 +547,7 @@ export class TaskCli {
     if (minutes === null) throw new TaskWriterError("invalid_arg", `not a duration: ${spec}`);
     const r = await this.host.api.actual(ref, spec.startsWith("-") ? -minutes : minutes, add ? "add" : "set", args["if-version"]);
     const t = await this.host.api.show(ref);
-    const action = `actual ${add ? (spec.startsWith("-") ? "-=" : "+=") : "="} ${minutes}m${add ? " (each run applies the delta)" : ""}`;
+    const action = `actual ${add ? (spec.startsWith("-") ? "-=" : "+=") : "="} ${minutes}m${add && args["if-version"] === undefined ? " (each run applies the delta)" : ""}`;
     return `${formatOkWrite(t, null, null, r.before, r.after, r.unchanged, action)}\n    ${action}`;
   }
 
@@ -613,7 +613,7 @@ export class TaskCli {
       parent: args.parent,
       stampCreated,
     });
-    if (args.key) return `ok  ${r.path}:L${r.line + 1}  ${r.reused ? "unchanged" : "created"}  uid:req-${args.key}`;
+    if (args.key) return `ok  ${r.path}:L${r.line + 1}  ${r.reused ? "unchanged" : "created"}  uid:req-${args.key}\n    ${r.created.trim()}`;
     return formatAdd(r);
   }
 

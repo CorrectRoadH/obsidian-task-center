@@ -28,7 +28,7 @@
 type TaskStatus = "todo" | "done" | "dropped" | "in_progress" | "cancelled" | "custom";
 
 interface ParsedTask {
-  id: string;              // stable id: "path:L42"，展示使用 1-based line
+  id: string;              // snapshot address: "path:L42"，展示使用 1-based line
   path: string;
   line: number;            // 0-based
   hash: string;            // 标题 + 路径派生的短 hash，用于行号漂移找回
@@ -599,7 +599,7 @@ interface WriteResult {
 
 如果目标状态已满足，返回 `unchanged: true`，不写文件；CLI 格式化为 `ok … unchanged`。（US-203 / US-204）
 
-**待澄清**：US-203 的“所有写命令重复执行结果一样”与 US-209 的 `actual +Nm/-Nm` 累加、US-213 的新建任务之间缺少重试去重边界。不能把这两类操作宣称为无条件安全重试，也不能自行增加幂等键契约。
+US-809 定义可选的 key 去重和 if-version 条件写入。无保护参数的创建与累加仍然每次执行。
 
 ### 5.3 行号漂移与 ref 解析
 

@@ -95,7 +95,7 @@ Scheduling filters use effective scheduled dates (inherit from parents when abse
 
 ### `task-center:show ref=<id>`
 
-Full single-task detail — raw text, status, all dates, tags, estimate/actual, parent and child ids (US-216a). `show` and JSON also include the title hash; every `ref=` accepts either `path:Lnn` or that hash. If a line moved, resolution must verify the task identity; never write to an unrelated replacement line (US-202 / US-208).
+Full single-task detail — raw text, status, all dates, tags, estimate/actual, parent and child ids (US-216a). `show` and JSON also include the title hash; task references accept `path:Lnn`, that hash or an assigned `uid:…`. If a line moved, resolution must verify the task identity; never write to an unrelated replacement line (US-202 / US-208).
 
 ### `task-center:stats [days=N] [from=<date>] [to=<date>] [group=<text>] [format=text|json]`
 
@@ -136,7 +136,7 @@ obsidian task-center:query-run  id=preset-today [view=list|week|month] [anchor=Y
 
 - `query-run` outputs every task area in layout order, with an area title for each section; drop areas are omitted. Lists/grids output task trees, week areas group all 7 days, month areas group by date; JSON contains all area results (US-220).
 - `view=` temporarily changes each task area's display type, retaining its own `when` and area order; it never collapses the layout into one area or writes back. `anchor=` is the week/month cursor (defaults to today) and accepts natural-language dates (US-410a).
-- Rows keep stable ids (`Tasks/Inbox.md:L42`) — pipe into `show` / `schedule` / `done` / `abandon`.
+- Rows carry snapshot addresses (`Tasks/Inbox.md:L42`) — pipe into `show` / `schedule` / `done` / `abandon`.
 
 Create / edit a view (the DSL is a layout tree; **filtering lives only in each area's `when`**):
 
@@ -162,7 +162,7 @@ Rules: builtin and custom tabs can be deleted; deletion removes only the view, n
 
 ### Write verbs
 
-State-setting verbs return `ok <id>` with `before / after` for every changed line, or `unchanged` if already in the target state. Repeating `done` on a completed task preserves its original completion date, even on a later day (US-203 / US-204). `add` returns the new task id and line; `nest` returns the moved task's new id. Do not blindly retry additive time updates or task creation after an uncertain result; inspect the task first (see the unresolved retry boundary below).
+State-setting verbs return `ok <id>` with `before / after` for every changed line, or `unchanged` if already in the target state. Repeating `done` on a completed task preserves its original completion date, even on a later day (US-203 / US-204). `add` returns the new task id and line; `nest` returns the moved task's new id. Do not blindly retry additive time updates or task creation after an uncertain result; inspect the task first.
 
 ```
 obsidian task-center:schedule ref=Tasks/Inbox.md:L42 date=2026-04-25
@@ -225,7 +225,11 @@ Recover by:
 - `write_conflict` → re-read the affected tasks and reconcile before retrying; do not overwrite concurrent edits
 - `invalid_query` → the message echoes the validation failure; fix the DSL per `docs/dsl/` (filtering must be per-area `when`)
 
-Unresolved in the stories: US-203 says every write is repeatable, while US-209 explicitly makes `actual +Nm/-Nm` additive and US-213 creates a new task; retry/deduplication semantics for these commands are not specified. Unknown view-id and partial cross-file `nest` error classification also need clarification. Do not invent extra error codes or assume automatic rollback.
+- `nest_partial` → check both notes and use **Recover pending move** in the original vault on the same device. Never remove a duplicate based on its title alone.
+
+### Persistent references and retries
+
+Use `task-center:identify ref=Tasks/Inbox.md:L42` only when a persistent reference is requested. It writes a Markdown field and returns a `uid:…` reference. Use `add key=<request-key>` for repeatable creation within one plugin instance. Reuse the same parameters and key. Deleting the task or its ID releases the key. Use `show ref=… format=json` to read `version`, then supply `actual ref=… minutes=+15m if-version=<version>`. Inspect the current value on conflict. Unguarded creation and time deltas apply each time.
 
 ## Recommended workflows
 

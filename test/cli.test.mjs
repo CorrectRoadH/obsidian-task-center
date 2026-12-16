@@ -1133,6 +1133,8 @@ test('US-809 concurrent retry reuses a single creation and stale delta is reject
   const opts = {key:'test-1', to:'tasks.md', text:'Review'};
   const results = await Promise.all([f.run('add',opts), f.run('add',opts)]);
   assert.match(results.join(' '), /unchanged/);
+  assert.match(results[0], /- \[ \] Review/);
+  assert.match(await f.run('add',{...opts,key:'other',text:'One\n- [ ] Two'}), /invalid_arg/);
   assert.equal(f.content.get('tasks.md').match(/Review/g)?.length, 1);
   assert.match(await f.run('add',{...opts,text:'different'}), /write_conflict/);
   const ref = 'uid:req-test-1';

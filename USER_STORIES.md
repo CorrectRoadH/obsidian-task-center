@@ -882,7 +882,7 @@ CLI 是给 AI agent 和脚本用的主入口，和看板读写的是同一批任
 
 `US-203` “设成某个状态”的写命令，重复执行结果一样：`schedule`、`deadline`、`done`、`undone`、`abandon`、`tag`、`estimate`、`rename`、`nest`、`actual minutes=45m`（设为固定值），以及 `query-*` 管理命令。已经是目标状态时返回 `ok … unchanged`，不写文件。例如对已经完成的任务再跑 `done`（哪怕隔了几天、不带 `at=`），不改完成日期。
 
-两类命令按定义不是幂等的，文档和帮助里要写清楚：`add` 每跑一次新建一条；`actual minutes=+30m` / `-15m` 每跑一次加减一次。agent 不确定上一次是否成功时，应先 `show` / `list` 确认再决定是否重跑。
+默认情况下，未带 key 的 `add` 每跑一次新建一条，未带 if-version 的 `actual minutes=+30m` / `-15m` 每跑一次加减一次。需要保护时见 US-809。agent 不确定上一次是否成功时，应先 `show` / `list` 确认再决定是否重跑。
 
 `US-204` 每次真的改了文件，输出改前、改后两行（`before` / `after`）。一条命令改了多行时（例如完成父任务连带完成子任务、嵌套移动任务），每一行改动都要列出来；`add` 输出新任务的编号和写入的那一行；`nest` 输出被移动任务的新编号。
 
