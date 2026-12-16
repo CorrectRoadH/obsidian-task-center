@@ -15,3 +15,5 @@
 [创建自己的工作视图](use-case/customize.md)介绍布局、DSL 和行内速记。
 
 首次使用可先[试用示例任务](use-case/practice.md)，也可以直接新建。
+
+[连续处理任务](use-case/workflow.md)涵盖日期、固定编号、跨文件恢复和工作流导航。

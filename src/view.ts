@@ -1513,7 +1513,7 @@ export class TaskCenterView extends ItemView {
         if (!id) return;
         e.preventDefault();
         el.removeClass("drop-hover");
-        const resolvedDate = targetDate === null ? null : resolveScheduledDropDate(targetDate);
+        const resolvedDate = targetDate === null ? null : resolveScheduledDropDate(targetDate, todayISO(), this.plugin.settings.weekStartsOn);
         if (resolvedDate === undefined) {
           new Notice(tr("dsl.date", { path: "onDrop.setScheduled" }), 4000);
           return;

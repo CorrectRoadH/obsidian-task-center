@@ -158,7 +158,7 @@ export function createCapture(v: TaskCenterView): HTMLElement {
     if (!raw || send.disabled) return;
     send.disabled = input.readOnly = true;
     try {
-      await quickAddApi(v).add({ ...parseQuickAdd(raw), stampCreated: v.plugin.settings.stampCreated ?? true });
+      await quickAddApi(v).add({ ...parseQuickAdd(raw, todayISO(), v.plugin.settings.weekStartsOn), stampCreated: v.plugin.settings.stampCreated ?? true });
       input.value = "";
       message.setText(tr("design.saved"));
       v.scheduleRefresh();

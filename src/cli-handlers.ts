@@ -39,6 +39,12 @@ type CliArgs = CliData;
 export class TaskCli {
   constructor(private readonly host: TaskCenterPlugin) {}
 
+  private cliDate(value: string): string {
+    const date = resolveDateInput(value, todayISO(), this.host.settings.weekStartsOn);
+    if (!date) throw new TaskWriterError("invalid_date", value);
+    return date;
+  }
+
   // ---------- CLI registration ----------
 
   // US-201: register every Task Center verb to Obsidian's native CLI
@@ -476,8 +482,8 @@ export class TaskCli {
     const stats = await this.host.api.stats({
       days,
       group: args.group,
-      from: args.from === undefined ? undefined : cliDate(args.from),
-      to: args.to === undefined ? undefined : cliDate(args.to),
+      from: args.from === undefined ? undefined : this.cliDate(args.from),
+      to: args.to === undefined ? undefined : this.cliDate(args.to),
     });
     if (args.format === "json") return JSON.stringify(stats, null, 2);
     return formatStats(stats);
@@ -485,7 +491,7 @@ export class TaskCli {
 
   private async cliBrief(args: CliArgs): Promise<string> {
     const brief = await this.host.api.agentBrief({
-      today: args.today === undefined ? undefined : cliDate(args.today),
+      today: args.today === undefined ? undefined : this.cliDate(args.today),
       limit: args.limit !== undefined ? positiveInteger(args.limit) : undefined,
     });
     if (args.format === "json") return JSON.stringify(brief, null, 2);
@@ -494,7 +500,7 @@ export class TaskCli {
 
   private async cliReview(args: CliArgs): Promise<string> {
     const review = await this.host.api.review({
-      today: args.today === undefined ? undefined : cliDate(args.today),
+      today: args.today === undefined ? undefined : this.cliDate(args.today),
       days: args.days !== undefined ? positiveInteger(args.days) : undefined,
       limit: args.limit !== undefined ? positiveInteger(args.limit) : undefined,
       groupingTags: this.host.settings.groupingTags,
@@ -507,7 +513,7 @@ export class TaskCli {
     const ref = requireArg(args.ref, "ref");
     const date = requireArg(args.date, "date");
     const clear = date === "null";
-    const r = await this.host.api.schedule(ref, clear ? null : cliDate(date));
+    const r = await this.host.api.schedule(ref, clear ? null : this.cliDate(date));
     const t = await this.host.api.show(ref);
     return formatOkWrite(t, null, null, r.before, r.after, r.unchanged, clear ? "schedule cleared" : `scheduled ${date}`);
   }
@@ -516,7 +522,7 @@ export class TaskCli {
     const ref = requireArg(args.ref, "ref");
     const date = requireArg(args.date, "date");
     const clear = date === "null";
-    const r = await this.host.api.deadline(ref, clear ? null : cliDate(date));
+    const r = await this.host.api.deadline(ref, clear ? null : this.cliDate(date));
     const t = await this.host.api.show(ref);
     return formatOkWrite(t, null, null, r.before, r.after, r.unchanged, clear ? "deadline cleared" : `deadline ${date}`);
   }
@@ -556,7 +562,7 @@ export class TaskCli {
   // see USER_STORIES.md
   private async cliDone(args: CliArgs): Promise<string> {
     const ref = requireArg(args.ref, "ref");
-    const at = args.at === undefined ? null : cliDate(args.at);
+    const at = args.at === undefined ? null : this.cliDate(args.at);
     const r = await this.host.api.done(ref, at);
     return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, "done")).join("\n");
   }
@@ -594,8 +600,8 @@ export class TaskCli {
       text,
       to: args.to,
       tag: args.tag ? splitList(args.tag) : undefined,
-      scheduled: args.scheduled === undefined ? undefined : cliDate(args.scheduled),
-      deadline: args.deadline === undefined ? undefined : cliDate(args.deadline),
+      scheduled: args.scheduled === undefined ? undefined : this.cliDate(args.scheduled),
+      deadline: args.deadline === undefined ? undefined : this.cliDate(args.deadline),
       estimate,
       parent: args.parent,
       stampCreated,
@@ -684,7 +690,7 @@ export class TaskCli {
   private async cliQueryRun(args: CliArgs): Promise<string> {
     const preset = this.requireQueryPreset(requireArg(args.id, "id"));
     const view = args.view ? parseQueryViewType(args.view) : undefined;
-    const anchorISO = args.anchor === undefined ? todayISO() : cliDate(args.anchor);
+    const anchorISO = args.anchor === undefined ? todayISO() : this.cliDate(args.anchor);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(anchorISO)) {
       throw new TaskWriterError("invalid_date", `anchor requires YYYY-MM-DD: ${anchorISO}`);
     }
@@ -939,11 +945,6 @@ function booleanArg(value: string | undefined): boolean {
 function positiveInteger(value: string): number {
   if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) throw new TaskWriterError("invalid_arg", `expected positive integer: ${value}`);
   return Number(value);
-}
-function cliDate(value: string): string {
-  const date = resolveDateInput(value);
-  if (!date) throw new TaskWriterError("invalid_date", value);
-  return date;
 }
 function durationArg(value: string): number {
   value = value.trim().toLowerCase();

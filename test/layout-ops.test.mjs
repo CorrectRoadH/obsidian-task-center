@@ -157,7 +157,7 @@ test("US-100/US-109t: scheduled drop tokens resolve to one ISO day before API wr
   const { resolveScheduledDropDate } = await import("./.compiled/areas.js");
   assert.equal(resolveScheduledDropDate("today", "2026-12-31"), "2026-12-31");
   assert.equal(resolveScheduledDropDate("tomorrow", "2026-12-31"), "2027-01-01");
-  assert.equal(resolveScheduledDropDate("next-week", "2026-12-31"), "2027-01-07");
+  assert.equal(resolveScheduledDropDate("next-week", "2026-12-31"), "2027-01-04");
   assert.equal(resolveScheduledDropDate("2028-02-29"), "2028-02-29");
   assert.equal(resolveScheduledDropDate("2026-02-29"), undefined);
   assert.equal(resolveScheduledDropDate("week"), undefined);

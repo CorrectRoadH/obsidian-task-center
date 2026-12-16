@@ -106,7 +106,7 @@ export function resolveWhen(
   if (w === "unscheduled") return { unscheduled: true };
   if (w === "week") return { from: startOfWeek(today, weekStart), to: endOfWeek(today, weekStart) };
   if (w === "next-week") {
-    const s = addDays(startOfWeek(today, weekStart), 7);
+    const s = nextWeekStart(today, weekStart);
     return { from: s, to: addDays(s, 6) };
   }
   if (w === "month") return { from: startOfMonth(today), to: endOfMonth(today) };
@@ -118,11 +118,11 @@ export function resolveWhen(
   // Range: FROM..TO
   if (w.includes("..")) {
     const parts = w.split("..");
-    const from = resolveDateInput(parts[0], today);
-    const to = parts.length === 2 ? resolveDateInput(parts[1], today) : undefined;
+    const from = resolveDateInput(parts[0], today, weekStart);
+    const to = parts.length === 2 ? resolveDateInput(parts[1], today, weekStart) : undefined;
     if (from && to && from <= to) return { from, to };
   } else {
-    const exact = resolveDateInput(w, today);
+    const exact = resolveDateInput(w, today, weekStart);
     if (exact) return { exact };
   }
   throw Object.assign(new Error(`invalid when: ${when}`), { code: "invalid_date" });
@@ -134,7 +134,7 @@ const ZH_DAYS: Record<string, number> = {
 };
 
 /** Returns an ISO string, or null for blank, or undefined for invalid input. */
-export function resolveDateInput(raw: string, today: string = todayISO()): string | null | undefined {
+export function resolveDateInput(raw: string, today: string = todayISO(), weekStart: 0 | 1 = 1): string | null | undefined {
   const s = raw.trim();
   if (s === "") return null;
   const lc = s.toLowerCase();
@@ -142,7 +142,8 @@ export function resolveDateInput(raw: string, today: string = todayISO()): strin
   if (lc === "tomorrow" || s === "明天" || s === "明日") return addDays(today, 1);
   if (lc === "yesterday" || s === "昨天" || s === "昨日") return addDays(today, -1);
   if (s === "后天") return addDays(today, 2);
-  if (lc === "next-week" || s === "下周") return addDays(today, 7);
+  if (lc === "next-week" || s === "下周") return nextWeekStart(today, weekStart);
+  if (lc === "+7d" || s === "七天后") return addDays(today, 7);
   const target = ZH_DAYS[s];
   if (typeof target === "number") {
     const d = fromISO(today);
@@ -152,4 +153,10 @@ export function resolveDateInput(raw: string, today: string = todayISO()): strin
   }
   if (isValidISO(s)) return s;
   return undefined;
+}
+
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/workflow.md#dates
+export function nextWeekStart(today: string, weekStart: 0 | 1): string {
+  return addDays(startOfWeek(today, weekStart), 7);
 }

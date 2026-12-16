@@ -11,7 +11,7 @@
 // the unscheduled tray's "drop here clears ⏳" — stays data-driven on the area
 // itself via `onDrop`; it is not a per-type concern and so is not modelled here.
 
-import { addDays, todayISO } from "./dates";
+import { resolveDateInput, todayISO } from "./dates";
 import { isQueryDate } from "./query/schema";
 
 import type {
@@ -134,10 +134,10 @@ export function areaWeekStartsOn(area: WeekAreaConfig | MonthAreaConfig, fallbac
 }
 
 /** Resolve one-day write tokens at drop time, before calling the ISO-only API. */
-export function resolveScheduledDropDate(token: string, today: string = todayISO()): string | undefined {
+export function resolveScheduledDropDate(token: string, today: string = todayISO(), weekStart: 0 | 1 = 1): string | undefined {
   const value = token.trim();
-  if (value === "today") return today;
-  if (value === "tomorrow") return addDays(today, 1);
-  if (value === "next-week") return addDays(today, 7);
+  if (["today", "tomorrow", "next-week"].includes(value)) {
+    return resolveDateInput(value, today, weekStart) ?? undefined;
+  }
   return isQueryDate(value) ? value : undefined;
 }

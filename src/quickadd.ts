@@ -2,7 +2,7 @@ import { App, Modal, TextComponent } from "obsidian";
 import { TaskCenterApi } from "./api";
 import { t as tr } from "./i18n";
 import { parseDurationToMinutes } from "./parser";
-import { todayISO, addDays, isValidISO, fromISO } from "./dates";
+import { todayISO, resolveDateInput, fromISO } from "./dates";
 import { weekdayLabel } from "./weekday";
 import { isMobileMode } from "./platform";
 import { extractMarkdownTags, stripMarkdownTags } from "./tags";
@@ -11,7 +11,7 @@ import { collectAreas } from "./saved-views";
 import { installKeyboardAvoidance } from "./view/bottom-sheet";
 
 // US-167-3: prefill chips. Token strings must match parseQuickAdd's
-// existing recognizers (resolveRelativeDate / markdown tag parser). Tag chips come from
+// existing recognizers (resolveDateInput / markdown tag parser). Tag chips come from
 // saved views / currently visible markdown tags, not a dedicated grouping
 // setting (US-108 / US-301).
 function quickDates(): [string, string][] {
@@ -121,7 +121,7 @@ export class QuickAddModal extends Modal {
         return;
       }
       try {
-        const parsed = parseQuickAdd(raw);
+        const parsed = parseQuickAdd(raw, todayISO(), this.settings?.weekStartsOn);
         const parts: string[] = [];
         if (parsed.scheduled) parts.push(`⏳ ${formatHintDate(parsed.scheduled)}`);
         if (parsed.deadline) parts.push(`📅 ${formatHintDate(parsed.deadline)}`);
@@ -238,9 +238,9 @@ export class QuickAddModal extends Modal {
     submit.onmousedown = event => event.preventDefault();
     submit.onclick = () => { void this.submit(); };
     const refresh = () => {
-      const typed = parseQuickAdd(input.value);
+      const typed = parseQuickAdd(input.value, todayISO(), this.settings?.weekStartsOn);
       if (typed.scheduled) this.mobileDate = undefined;
-      const scheduled = typed.scheduled ?? resolveRelativeDate(this.mobileDate ?? "", todayISO());
+      const scheduled = typed.scheduled ?? resolveDateInput(this.mobileDate ?? "", todayISO(), this.settings?.weekStartsOn);
       preview.setText([scheduled ? tr("meta.scheduled") + " " + scheduled : tr("qa.noSchedule"),
         typed.deadline ? tr("meta.due") + " " + typed.deadline : ""].filter(Boolean).join(" · "));
       for (const { button, word } of dates) {
@@ -300,7 +300,7 @@ export class QuickAddModal extends Modal {
     const form = this.mobileForm;
     let parsed: QuickAddParsed;
     try {
-      parsed = parseQuickAdd(raw);
+      parsed = parseQuickAdd(raw, todayISO(), this.settings?.weekStartsOn);
     } catch (error) {
       this.errorEl?.setText(contentErr(error));
       this.errorEl?.show();
@@ -308,7 +308,7 @@ export class QuickAddModal extends Modal {
     }
     if (form && !parsed.text) return;
     if (form && this.mobileDate && !parsed.scheduled) {
-      parsed.scheduled = resolveRelativeDate(this.mobileDate, todayISO()) ?? undefined;
+      parsed.scheduled = resolveDateInput(this.mobileDate, todayISO(), this.settings?.weekStartsOn) ?? undefined;
     }
     this.pending = true;
     form?.refresh();
@@ -421,36 +421,6 @@ function formatDailyFilename(folder: string, format?: string): string {
   return folder ? `${folder}/${name}` : name;
 }
 
-const ZH_DAYS: Record<string, number> = {
-  周一: 1, 周二: 2, 周三: 3, 周四: 4, 周五: 5, 周六: 6, 周日: 0, 周天: 0,
-  星期一: 1, 星期二: 2, 星期三: 3, 星期四: 4, 星期五: 5, 星期六: 6, 星期日: 0, 星期天: 0,
-};
-
-// US-410: bilingual natural-language date resolution. Accepts the EN set
-// (`today / tomorrow / yesterday / next-week / Mon~Sun via ISO`) and the
-// ZH set (`今天 / 明天 / 昨天 / 后天 / 下周 / 周一~周日 / 星期一~日`).
-// Unknown input → `null` and the caller leaves the task unscheduled — we
-// never silently guess a date. The mirror set in `src/dateprompt.ts`
-// (D-key prompt) recognises the same words.
-// see USER_STORIES.md
-function resolveRelativeDate(word: string, today: string): string | null {
-  const w = word.toLowerCase();
-  if (w === "today" || w === "今天" || w === "今日") return today;
-  if (w === "tomorrow" || w === "明天" || w === "明日") return addDays(today, 1);
-  if (w === "yesterday" || w === "昨天" || w === "昨日") return addDays(today, -1);
-  if (w === "next-week" || w === "下周") return addDays(today, 7);
-  if (w === "后天") return addDays(today, 2);
-  if (word in ZH_DAYS) {
-    const target = ZH_DAYS[word];
-    const d = new Date(today);
-    const cur = d.getDay();
-    const diff = (target - cur + 7) % 7 || 7;
-    return addDays(today, diff);
-  }
-  if (isValidISO(word)) return word;
-  return null;
-}
-
 export interface QuickAddParsed {
   text: string;
   tag?: string[];
@@ -459,7 +429,7 @@ export interface QuickAddParsed {
   estimate?: number;
 }
 
-export function parseQuickAdd(input: string, today: string = todayISO()): QuickAddParsed {
+export function parseQuickAdd(input: string, today: string = todayISO(), weekStart: 0 | 1 = 1): QuickAddParsed {
   let remaining = input;
   const tags: string[] = [];
   let scheduled: string | undefined;
@@ -475,14 +445,14 @@ export function parseQuickAdd(input: string, today: string = todayISO()): QuickA
 
   // Extract ⏳ word
   remaining = remaining.replace(/⏳\s*(\S+)/g, (_: string, v: string) => {
-    const r = resolveRelativeDate(v, today);
+    const r = resolveDateInput(v, today, weekStart);
     if (r) scheduled = r;
     return "";
   });
 
   // Extract 📅 word
   remaining = remaining.replace(/📅\s*(\S+)/g, (_: string, v: string) => {
-    const r = resolveRelativeDate(v, today);
+    const r = resolveDateInput(v, today, weekStart);
     if (r) deadline = r;
     return "";
   });
@@ -496,7 +466,7 @@ export function parseQuickAdd(input: string, today: string = todayISO()): QuickA
   if (words.length > 1) {
     const last = words[words.length - 1];
     if (!scheduled) {
-      const r = resolveRelativeDate(last, today);
+      const r = resolveDateInput(last, today, weekStart);
       if (r) {
         scheduled = r;
         words.pop();

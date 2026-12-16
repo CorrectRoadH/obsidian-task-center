@@ -2,7 +2,7 @@ import { Notice, setIcon } from "obsidian";
 import type { TaskCenterView } from "../view";
 import type { EffectiveTask } from "../task-tree";
 import { t as tr } from "../i18n";
-import { todayISO, startOfWeek, addDays } from "../dates";
+import { todayISO, nextWeekStart, addDays } from "../dates";
 import { formatMinutes } from "../parser";
 import { taskDisplayTags } from "../tags";
 import { BottomSheet } from "./bottom-sheet";
@@ -202,7 +202,11 @@ class DetailSession {
     }
 
     const meta = detail.createDiv({ cls: "bt-detail-meta" });
-    if (t.effectiveScheduled) meta.createSpan({ text: tr("meta.scheduled") + " " + t.effectiveScheduled });
+    if (t.start) meta.createSpan({ text: tr("detail.start") + " " + t.start });
+    if (t.effectiveScheduled) {
+      const date = t.scheduled ? t.scheduled : tr("detail.inherited", { date: t.effectiveScheduled });
+      meta.createSpan({ text: tr("meta.scheduled") + " " + date });
+    }
     if (t.effectiveDeadline) meta.createSpan({ cls: "bt-detail-summary", text: tr("meta.due") + " " + t.effectiveDeadline });
     if (t.estimate) meta.createSpan({ cls: "bt-detail-summary", text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
     if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }) });
@@ -223,7 +227,7 @@ class DetailSession {
     };
     quick("quick-today", tr("toolbar.today"), today);
     quick("quick-tomorrow", tr("sheet.tomorrow"), addDays(today, 1));
-    quick("quick-next-week", tr("sheet.nextWeek"), startOfWeek(addDays(today, 7), v.plugin.settings.weekStartsOn));
+    quick("quick-next-week", tr("sheet.nextWeek"), nextWeekStart(today, v.plugin.settings.weekStartsOn));
     action(dates, "schedule", tr("sheet.scheduleCustom")).onclick = () => void this.run(async () => {
       const date = await openMobileDatePicker(v.app, {
         initialISO: t.effectiveScheduled ?? undefined, weekStartsOn: v.plugin.settings.weekStartsOn,

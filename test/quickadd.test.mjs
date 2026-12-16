@@ -75,7 +75,7 @@ test("US-807: date shortcuts follow the UI language and keep parser tokens", () 
     const chips = quickChips();
     assert.deepEqual(chips.map(c => c.label), ["今天", "明天", "周六", "下周"]);
     assert.deepEqual(chips.map(c => parseQuickAdd("task " + c.token, "2026-04-23").scheduled),
-      ["2026-04-23", "2026-04-24", "2026-04-25", "2026-04-30"]);
+      ["2026-04-23", "2026-04-24", "2026-04-25", "2026-04-27"]);
   } finally {
     if (previous === undefined) delete globalThis.window;
     else globalThis.window = previous;
@@ -199,4 +199,15 @@ test("resolveDateInput — natural language", () => {
   const tomorrow = resolveDateInput("tomorrow");
   assert.match(tomorrow, /^\d{4}-\d{2}-\d{2}$/);
   assert.notEqual(today, tomorrow);
+});
+
+// @use-case docs/feature/task-board/use-case/workflow.md#dates
+test("US-808: next week follows the calendar boundary, seven days remains explicit", () => {
+  for (const [first, expected] of [[0, "2027-01-03"], [1, "2027-01-04"]]) {
+    for (const word of ["next-week", "下周"]) {
+      assert.equal(parseQuickAdd("plan " + word, "2026-12-31", first).scheduled, expected);
+      assert.equal(resolveDateInput(word, "2026-12-31", first), expected);
+    }
+    assert.equal(parseQuickAdd("plan 📅 +7d", "2026-12-31", first).deadline, "2027-01-07");
+  }
 });
