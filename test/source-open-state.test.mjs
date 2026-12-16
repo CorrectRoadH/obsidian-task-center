@@ -31,3 +31,13 @@ test("US-168h: source editor open state carries both persisted and ephemeral lin
     eState: { line: 11 },
   });
 });
+
+// @use-case docs/feature/task-board/use-case/workflow.md#browse
+test("US-812: locate indented task title after insertions and reject ambiguous moves", async () => {
+  const { sourcePosition } = await import("../test/.compiled/view/source-open-state.js");
+  const rawLine = "  - [ ] 写说明 #工作";
+  const task = { line: 0, rawLine, rawTitle: "写说明 #工作" };
+  assert.deepEqual(sourcePosition("插行\r\n" + rawLine, task), { line: 1, ch: 8 });
+  assert.equal(sourcePosition("插行\n" + rawLine + "\n" + rawLine, task), null);
+  assert.equal(sourcePosition("其他", task), null);
+});

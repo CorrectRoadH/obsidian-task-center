@@ -239,8 +239,9 @@ describe("Board closure regressions", () => {
       await $(".tc-task-matches button").click();
       await $(".bt-detail-sheet .bt-detail-title").waitForDisplayed();
       await expect($(".bt-detail-sheet .bt-detail-title")).toHaveText("closure one");
-      await $(".tc-dock-action").waitForDisplayed();
-      await $(".tc-dock-action").click();
+      await $(".tc-inspector").waitForDisplayed();
+      await expect($(".task-center-view.tc-inspecting")).toExist();
+      await expect($(".modal.bt-detail-sheet")).not.toExist();
       await $(".tc-inspector [data-mobile-detail-action='more']").click();
       await $(".tc-inspector [data-mobile-detail-action='estimate']").click();
       await $(".tc-inspector input").setValue("41");

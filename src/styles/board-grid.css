@@ -10,9 +10,7 @@
 .task-center-view .bt-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  overflow-x: auto;
-  min-height: var(--tc-week-min-height, 50vh);
+  gap: 0;
 }
 .task-center-view .bt-week-col {
   background: var(--tc-panel);
@@ -20,14 +18,14 @@
   padding: 6px;
   display: flex;
   flex-direction: column;
-  min-height: 140px;
+  min-height: 116px;
 }
 /* D6 selection baseline: soft accent mix + inset accent bar. This is the
    canonical "selected / current" treatment promoted to month cells below. */
 .task-center-view .bt-week-col.today {
   background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-secondary));
 }
-.task-center-view .bt-week-col.today .bt-week-dow,
+.task-center-view .bt-week-compact .bt-week-col.today .bt-week-dow,
 .task-center-view .bt-week-col.today .bt-week-date {
   color: var(--interactive-accent);
 }
@@ -227,9 +225,9 @@
   overflow: hidden;
 }
 .task-center-view .bt-mini-card {
-  font-size: 10px;
-  padding: 2px 4px;
-  background: var(--background-primary);
+  font-size: var(--font-ui-smaller);
+  padding: 3px 6px;
+  background: var(--tc-tint);
   border-left: 3px solid var(--interactive-accent);
   border-radius: 2px;
   white-space: nowrap;
@@ -566,39 +564,80 @@
   margin: 8px 0;
 }
 
-/* US-806: keep a quiet seven-day scaffold behind the tasks. */
-.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col {
-  background: color-mix(in srgb, var(--background-secondary) 48%, var(--background-primary));
-  border-radius: 10px;
+/* US-812: empty days remain drop targets without filling the pane. */
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col:where(:not(.drop-hover)),
+.task-center-view[data-pane-layout="wide"] .bt-month-cell:where(:not(.drop-hover)) {
+  background: transparent;
+  border-radius: 0;
+  min-width: 0;
 }
-.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col.today {
-  background: var(--tc-tint);
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col + .bt-week-col,
+.task-center-view[data-pane-layout="wide"] .bt-month-cell:not(:nth-child(7n + 1)) {
+  border-inline-start: 1px solid var(--tc-hairline);
+}
+.task-center-view[data-pane-layout="wide"] .bt-month-grid { gap: 0; margin: 0; }
+.task-center-view[data-pane-layout="wide"] .bt-month-cell:nth-child(n + 8) {
+  border-top: 1px solid var(--tc-hairline);
+}
+.task-center-view[data-pane-layout="wide"] .bt-month-cell-head {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+}
+.task-center-view[data-pane-layout="wide"] .bt-month-cell-count {
+  background: transparent;
+  color: var(--text-muted);
 }
 .task-center-view .bt-week:not(.bt-week-compact) .bt-week-head {
-  min-height: 32px;
   align-items: center;
   border: 0;
-  padding: 2px 4px 6px;
+  padding: 0 2px 8px;
+}
+.task-center-view[data-pane-layout="wide"] button.tc-day-number {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
   font-variant-numeric: tabular-nums;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-normal);
+  cursor: pointer;
 }
-.task-center-view .bt-week:not(.bt-week-compact) .bt-week-date {
-  padding: 2px 5px;
-  border-radius: 5px;
+.task-center-view[data-pane-layout="wide"] .tc-day-number:hover {
+  background: var(--background-modifier-hover);
 }
-.task-center-view .bt-week:not(.bt-week-compact) .today .bt-week-date,
-.task-center-view[data-pane-layout="wide"] .bt-month-cell.today .bt-month-cell-date {
+.task-center-view[data-pane-layout="wide"] .today .tc-day-number {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
-  font-weight: var(--font-semibold);
-}
-.task-center-view[data-pane-layout="wide"] .bt-month-cell.today .bt-month-cell-date {
-  padding-inline: 5px;
-  border-radius: 5px;
 }
 .task-center-view .bt-week:not(.bt-week-compact) .bt-week-list { gap: 7px; }
+.task-center-view .tc-source-icon svg { height: 1em; width: 1em; vertical-align: middle; margin-inline-start: 3px; }
 .task-center-view .bt-area-count {
   color: var(--text-muted);
   background: transparent;
   padding-inline: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* Preserve title space when the inspector and navigation share the pane. */
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-list {
+  container: week-list / inline-size;
+}
+@container week-list (max-width: 160px) {
+  .task-center-view .bt-card { padding-inline: 5px; }
+  .task-center-view .bt-card-title-row {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    row-gap: 1px;
+  }
+  .task-center-view .bt-card-title-row > :is(.bt-tree-progress, .bt-tree-toggle) {
+    grid-column: 2;
+    margin: 0;
+    padding: 0;
+    justify-self: start;
+  }
 }

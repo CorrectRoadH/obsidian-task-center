@@ -162,6 +162,13 @@ describe("US-168 source edit panel replaces old source-preview paths", function 
 
     const shell = $("[data-source-edit-shell]");
     await shell.waitForExist({ timeout: 5000 });
+    await browser.waitUntil(() => browser.execute(() => {
+      const element = document.querySelector("[data-source-edit-shell]") as HTMLElement & {
+        __sourceEditView?: { editor: { getCursor(): { line: number; ch: number } } };
+      };
+      const cursor = element?.__sourceEditView?.editor.getCursor();
+      return cursor?.line === 1 && cursor.ch === "    - [ ] ".length;
+    }), { timeout: 5000, timeoutMsg: "US-812: cursor should start at the task title" });
     await expect(shell).toHaveAttribute("data-source-edit-task-id", taskId);
     await expect(shell).toHaveAttribute("data-source-edit-editor", "obsidian-markdown-view");
     await expect($("[data-source-edit-markdown-view]")).toExist();

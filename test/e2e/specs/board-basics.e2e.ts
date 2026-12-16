@@ -115,8 +115,7 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
     await expect(card).toExist();
   });
 
-  // US-101 / US-515: wide week keeps its board height; compact week is allowed
-  // to shrink to date keys + the selected-day outline.
+  // @use-case docs/feature/task-board/use-case/workflow.md#browse
   it("US-101/US-515: week height follows the active pane presentation", async function () {
     const today = todayISO();
     await writeAndWait("Tasks/Inbox.md", `- [ ] Week min-height task ⏳ ${today}\n`);
@@ -131,13 +130,19 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
       const week = document.querySelector<HTMLElement>(".task-center-view .bt-week")!;
       return {
         paneLayout: view.dataset.paneLayout,
-        viewHeight: view.getBoundingClientRect().height,
+        columns: week.querySelectorAll(".bt-week-col").length,
+        overflow: week.scrollWidth - week.clientWidth,
         weekHeight: week.getBoundingClientRect().height,
       };
     });
 
     if (metrics.paneLayout === "wide") {
-      expect(metrics.weekHeight).toBeGreaterThanOrEqual(Math.floor(metrics.viewHeight / 2));
+      expect(metrics.columns).toBe(7);
+      expect(metrics.overflow).toBeLessThanOrEqual(1);
+      expect(metrics.weekHeight).toBeLessThan(260);
+      await $(".bt-week-col.today .tc-day-number").click();
+      await expect($(".task-center-quick-add-input")).toHaveValue("⏳ " + today + " ");
+      await browser.keys("Escape");
     } else {
       expect(metrics.weekHeight).toBeGreaterThan(100);
     }

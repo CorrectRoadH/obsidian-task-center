@@ -15,7 +15,6 @@ import { UndoStack, UndoEntry, UndoOp, buildLineUndoOps } from "./view/undo";
 import { shouldCloseFilterPopoverOnPointerDown, isClickInsideFilterControls } from "./view/filter-popover";
 import { isMobileMode } from "./platform";
 import { classifyPaneLayout, summarizeAreaTasks } from "./view/presentation";
-import { weekMinHeightFromViewHeightPx } from "./view/layout";
 
 import { mapAreaAt } from "./layout-ops";
 import { TitleOverflow } from "./view/render/title";
@@ -370,18 +369,18 @@ export class TaskCenterView extends ItemView {
     this.applyPresentation();
     this.registerDomEvent(window, "resize", () => {
       const layoutChanged = this.applyPresentation();
-      this.updateViewLayoutMetrics();
+      this.detail.alignDock();
       this.tabOverflow.onResize();
       if (layoutChanged) this.render();
     });
     this.viewResizeObserver = new ResizeObserver(() => {
       const layoutChanged = this.applyPresentation();
-      this.updateViewLayoutMetrics();
+      this.detail.alignDock();
       this.tabOverflow.onResize();
       if (layoutChanged) this.render();
     });
     this.viewResizeObserver.observe(this.contentEl);
-    this.updateViewLayoutMetrics();
+    this.detail.alignDock();
 
     // US-408: refresh when the user changes Obsidian's UI language.
     // Obsidian fires `css-change` on every theme/language reload; that's
@@ -401,16 +400,6 @@ export class TaskCenterView extends ItemView {
     this.contentEl.dataset.mobileLayout = mobileLayout ? "true" : "false";
     this.contentEl.dataset.obsidianMobile = Platform.isMobile ? "true" : "false";
     return changed;
-  }
-
-  private updateViewLayoutMetrics(): void {
-    this.detail.alignDock();
-    const rectHeight = this.contentEl.getBoundingClientRect().height;
-    const viewHeight = rectHeight || this.contentEl.clientHeight;
-    const weekMinHeight = weekMinHeightFromViewHeightPx(viewHeight);
-    if (weekMinHeight > 0) {
-      this.contentEl.style.setProperty("--tc-week-min-height", `${weekMinHeight}px`);
-    }
   }
 
   onClose(): Promise<void> {
@@ -591,6 +580,7 @@ export class TaskCenterView extends ItemView {
     // Mirrors runWithRemoveAnim / nestFromMobile, which already await the cache.
     await this.waitForCacheUpdate([t.path]);
     await this.reloadTasks();
+    this.detail.afterToggle(t, result.after);
     this.render();
   }
 
@@ -735,7 +725,9 @@ export class TaskCenterView extends ItemView {
     if (previous && previous !== current) body.addClass("tc-arrive");
     if (el.dataset.paneLayout !== "narrow" && el.dataset.mobileLayout !== "true") {
       this.capture ??= createCapture(this);
-      body.appendChild(this.capture);
+      const utility = header.querySelector(".bt-toolbar-utility");
+      if (utility && el.dataset.paneLayout === "wide") utility.before(this.capture);
+      else body.appendChild(this.capture);
       if (resumeEntry) this.capture.querySelector("input")?.focus({ preventScroll: true });
     }
     el.toggleClass("tc-arranging", this.editingLayout);
@@ -750,7 +742,7 @@ export class TaskCenterView extends ItemView {
     if (el.dataset.paneLayout !== "narrow" && el.dataset.mobileLayout !== "true") {
       this.renderFooter(el);
     }
-    this.updateViewLayoutMetrics();
+    this.detail.alignDock();
 
     this.titleOverflow.attach(body);
     this.masonry.attach(body, current);

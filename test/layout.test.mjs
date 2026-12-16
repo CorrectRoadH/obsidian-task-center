@@ -7,7 +7,6 @@ function compilePure() {
     "npx",
     [
       "esbuild",
-      "src/view/layout.ts",
       "src/view/masonry.ts",
       "--bundle=false",
       "--format=esm",
@@ -23,14 +22,6 @@ function compilePure() {
 }
 
 compilePure();
-const { weekMinHeightFromViewHeightPx } = await import("../test/.compiled/view/layout.js");
-
-test("US-101/US-503: week min height is half of the Task Center visible height", () => {
-  assert.equal(weekMinHeightFromViewHeightPx(720), 360);
-  assert.equal(weekMinHeightFromViewHeightPx(721), 361);
-  assert.equal(weekMinHeightFromViewHeightPx(0), 0);
-});
-
 // @use-case docs/feature/task-board/use-case/customize.md#masonry
 test("US-806: fractional pane width never pushes the last card beyond the grid", async () => {
   const { Masonry } = await import("./.compiled/view/masonry.js");

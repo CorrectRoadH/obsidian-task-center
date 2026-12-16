@@ -278,6 +278,11 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await $(editor + " .mod-cta").click();
     await $(detail + ' [data-related-task="Tasks/Inbox.md:L4"]').waitForExist({ timeout: 5000 });
     const list = detail + " .bt-tree-list";
+    expect(await browser.execute(() => {
+      const steps = document.querySelector(".bt-detail-steps")!;
+      return !!(steps.compareDocumentPosition(document.querySelector(".bt-detail-dates")!) & Node.DOCUMENT_POSITION_FOLLOWING)
+        && !!steps.querySelector('[data-mobile-detail-action="add-child"]');
+    })).toBe(true);
     const leaf = list + ' [data-task-id="Tasks/Inbox.md:L3"]';
     await $(list + " .bt-tree-toggle").click();
     await expect($(leaf)).not.toExist();

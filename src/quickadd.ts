@@ -66,6 +66,7 @@ export class QuickAddModal extends Modal {
     settings?: TaskCenterSettings,
     tagChips: ReadonlyArray<string> = [],
     private readonly selectTask?: (task: ParsedTask) => void,
+    private readonly defaultDay?: string,
   ) {
     super(app);
     this.api = api;
@@ -105,6 +106,10 @@ export class QuickAddModal extends Modal {
     text.setPlaceholder(tr("qa.placeholder"));
     text.inputEl.addClass("tc-full-width-input");
     text.inputEl.setAttr("aria-label", tr("qa.title"));
+    if (this.defaultDay) {
+      this.input = "⏳ " + this.defaultDay + " ";
+      text.setValue(this.input);
+    }
     text.onChange((v) => (this.input = v));
 
     // Inline parse hint (US-167-2, desktop only). Updates each keystroke;
@@ -138,6 +143,7 @@ export class QuickAddModal extends Modal {
       this.close();
       this.selectTask?.(task);
     });
+    if (this.defaultDay) refreshHint();
     text.inputEl.addEventListener("input", refreshHint);
     text.inputEl.addEventListener("keydown", (e) => {
       // US-413: ignore Enter while IME composition is active (typing
@@ -313,7 +319,7 @@ export class QuickAddModal extends Modal {
       this.errorEl?.show();
       return;
     }
-    if (form && !parsed.text) return;
+    if ((form || this.defaultDay) && !parsed.text) return;
     if (form && this.mobileDate && !parsed.scheduled) {
       parsed.scheduled = resolveDateInput(this.mobileDate, todayISO(), this.settings?.weekStartsOn) ?? undefined;
     }

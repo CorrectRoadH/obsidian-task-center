@@ -128,8 +128,8 @@
   padding-block: 4px;
 }
 
-.task-center-view .today > .bt-week-head .bt-week-date,
-.task-center-view .today > .bt-month-cell-head .bt-month-cell-date {
+.task-center-view:not([data-pane-layout="wide"]) .today > .bt-week-head .bt-week-date,
+.task-center-view:not([data-pane-layout="wide"]) .today > .bt-month-cell-head .bt-month-cell-date {
   text-decoration: underline 2px;
   text-underline-offset: 2px;
   font-weight: var(--font-semibold);

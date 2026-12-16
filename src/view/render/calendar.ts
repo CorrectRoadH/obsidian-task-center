@@ -1,3 +1,4 @@
+import { openQuickAdd } from "../source-actions";
 import { titleText } from "../task-title";
 // 周/月日历渲染（按分栏宽度排版），从 TaskCenterView god class 抽出
 // （ARCHITECTURE §7.7 CalendarRenderPort / §7.14 step9）。收 v: TaskCenterView——
@@ -23,6 +24,19 @@ import {
 } from "./calendar-grid";
 import { renderCard, wireCardEvents } from "./card";
 
+function renderDayNumber(v: TaskCenterView, head: HTMLElement, day: string, cls: string, compactLabel?: string) {
+  if (compactLabel) {
+    head.createSpan({ cls, text: compactLabel });
+    return;
+  }
+  const number = head.createEl("button", { cls: cls + " tc-day-number", text: String(fromISO(day).getDate()) });
+  number.title = tr("toolbar.add") + " · " + day;
+  number.setAttr("aria-label", number.title);
+  number.onclick = () => openQuickAdd(v, day);
+}
+
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/workflow.md#browse
 export function renderWeek(
   v: TaskCenterView,
   parent: HTMLElement,
@@ -82,12 +96,14 @@ export function renderWeek(
     const weekday = weekdayLabel(d.getDay());
     const summary = columnStats(dayTasksRecomputed);
     head.createSpan({ text: narrow ? weekday.replace(/^周/, "") : weekday, cls: "bt-week-dow" });
-    head.createSpan({ text: narrow ? String(d.getDate()) : `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, cls: "bt-week-date" });
+    const compactDate = narrow ? String(d.getDate()) : `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    renderDayNumber(v, head, day, "bt-week-date", isCompact ? compactDate : undefined);
     const stats = head.createSpan({
       text: narrow ? (dayTasksRecomputed.length ? String(dayTasksRecomputed.length) : "") : summary,
       cls: "bt-week-stats",
     });
     stats.title = summary;
+    if (!dayTasksRecomputed.length || (!isCompact && summary === "1")) stats.hidden = true;
     col.title = `${weekday} ${day} · ${summary}`;
     if (isCompact) {
       renderDeadlineRisk(head, col, dayTasksRecomputed, today);
@@ -190,8 +206,8 @@ export function renderMonth(
     const dayTasks = dayTasksRecomputed.filter((t) => t.isTopLevelInQuery);
     if (day === selectedDay) selectedDayTasks = dayTasks;
     const head = cell.createDiv({ cls: "bt-month-cell-head" });
-    head.createSpan({ text: `${dObj.getDate()}`, cls: "bt-month-cell-date" });
-    if (dayTasks.length > 0) {
+    renderDayNumber(v, head, day, "bt-month-cell-date", isCompact ? String(dObj.getDate()) : undefined);
+    if (dayTasks.length > (isCompact ? 0 : 1)) {
       head.createSpan({ text: `${dayTasks.length}`, cls: "bt-month-cell-count" });
     }
     if (isCompact) renderDeadlineRisk(head, cell, dayTasksRecomputed, today);

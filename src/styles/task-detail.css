@@ -85,7 +85,6 @@
   align-items: stretch;
 }
 .bt-detail-sheet .bt-detail-dates {
-  background: var(--tc-paper);
   padding: 2px;
   gap: 2px;
   margin-block: 6px 4px;
@@ -106,13 +105,35 @@
   color: var(--text-accent);
   font-weight: 600;
 }
-.bt-detail-sheet .bt-detail-more:not([hidden]),
-.bt-detail-sheet .bt-tree-list {
+.bt-detail-sheet .bt-detail-more:not([hidden]) {
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--tc-hairline);
 }
+.bt-detail-sheet .bt-detail-steps {
+  padding-block: 4px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--tc-hairline);
+}
+.bt-detail-sheet .bt-steps-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-inline-start: 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+.bt-detail-sheet .bt-mobile-task-detail .bt-detail-steps > button {
+  padding-inline: calc((var(--tc-detail-hit) - 16px) / 2);
+  gap: calc((var(--tc-detail-hit) - 16px) / 2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
 .bt-detail-sheet .bt-tree-list {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-ui-small);
   min-width: 0;
 }
 .bt-detail-sheet .modal-title .bt-detail-title {

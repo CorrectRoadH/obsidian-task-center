@@ -1,7 +1,7 @@
 import { App, MarkdownView, Notice, TFile, WorkspaceLeaf, WorkspaceSplit } from "obsidian";
 import type { ParsedTask } from "../types";
 import { t as tr } from "../i18n";
-import { markdownSourceOpenState } from "./source-open-state";
+import { markdownSourceOpenState, sourcePosition } from "./source-open-state";
 
 type SourceEditOptions = {
   wide?: boolean;
@@ -49,17 +49,24 @@ function createSourceEditorSplit(app: App): SourceEditorSplit {
   return split;
 }
 
-async function focusTaskLineInMarkdownView(leaf: WorkspaceLeaf, line: number): Promise<MarkdownView> {
+export async function focusTaskLineInMarkdownView(leaf: WorkspaceLeaf, task: ParsedTask, resume?: { line: number; ch: number }) {
   if (typeof leaf.loadIfDeferred === "function") await leaf.loadIfDeferred();
   const view = leaf.view;
   if (!(view instanceof MarkdownView) || !view.editor) {
     throw new Error("Source editor did not create a MarkdownView");
   }
-  const pos = { line, ch: 0 };
+  const win = view.containerEl.ownerDocument.defaultView ?? window;
+  await new Promise<void>(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve())));
+  if (leaf.view !== view || view.file?.path !== task.path || !view.containerEl.isConnected) return null;
+  const pos = resume ?? sourcePosition(view.editor.getValue(), task);
+  if (!pos) {
+    new Notice(tr("tree.changed"));
+    return null;
+  }
+  view.editor.focus();
   view.editor.setCursor(pos);
   view.editor.scrollIntoView({ from: pos, to: pos }, true);
-  view.editor.focus();
-  return view;
+  return { view, pos };
 }
 
 /**
@@ -100,7 +107,7 @@ export async function openTaskSourceEditShell(
     cls: "task-center-source-edit-title",
     text: task.title || tr("sourceEdit.title"),
   });
-  header.createDiv({
+  const pathLabel = header.createDiv({
     cls: "task-center-source-edit-path",
     text: `${task.path}:L${task.line + 1}`,
   });
@@ -154,6 +161,7 @@ export async function openTaskSourceEditShell(
   };
 
   const destroy = async () => {
+    closing = true;
     activeDocument.removeEventListener("keydown", onKeydown, true);
     activeDocument.removeEventListener("keyup", onKeyup, true);
     window.removeEventListener("keydown", onKeydown, true);
@@ -179,6 +187,7 @@ export async function openTaskSourceEditShell(
   overlay.__sourceEditClose = destroy;
 
   const openNativeSourceTab = async () => {
+    const resume = view?.editor.getCursor();
     activeDocument.removeEventListener("keydown", onKeydown, true);
     activeDocument.removeEventListener("keyup", onKeyup, true);
     window.removeEventListener("keydown", onKeydown, true);
@@ -198,9 +207,9 @@ export async function openTaskSourceEditShell(
     await opts.onSave?.();
 
     const nativeLeaf = app.workspace.getLeaf("tab");
-    await nativeLeaf.openFile(file, markdownSourceOpenState(task.line, true));
+    await nativeLeaf.openFile(file, markdownSourceOpenState(resume?.line ?? task.line, true));
     app.workspace.setActiveLeaf(nativeLeaf, { focus: true });
-    await focusTaskLineInMarkdownView(nativeLeaf, task.line);
+    await focusTaskLineInMarkdownView(nativeLeaf, task, resume);
   };
 
   const onKeydown = (e: KeyboardEvent) => {
@@ -235,8 +244,15 @@ export async function openTaskSourceEditShell(
     restoreHostLeaf(false);
     leaf = app.workspace.createLeafInParent(split, 0);
     await leaf.openFile(file, markdownSourceOpenState(task.line, false));
-    view = await focusTaskLineInMarkdownView(leaf, task.line);
+    if (closing) return;
     restoreHostLeaf(false);
+    const target = await focusTaskLineInMarkdownView(leaf, task);
+    if (closing) return;
+    if (!target) return destroy();
+    view = target.view;
+    overlay.addClass("tc-located");
+    window.setTimeout(() => overlay.removeClass("tc-located"), 950);
+    pathLabel.setText(task.path + ":L" + (target.pos.line + 1));
     overlay.__sourceEditLeaf = leaf;
     overlay.__sourceEditView = view;
   } catch (err) {

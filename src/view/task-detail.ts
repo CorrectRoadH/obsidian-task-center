@@ -25,10 +25,31 @@ export class TaskDetail {
 
   alignDock() {
     if (!this.docked || !this.sheet) return;
+    if (!this.canDock() && this.session) {
+      const session = this.session;
+      this.session = undefined;
+      this.sheet.close();
+      this.docked = false;
+      this.session = session;
+      this.mountSheet(session, false);
+      return;
+    }
     const body = this.view.contentEl.querySelector(".bt-body");
     if (!body) return;
+    this.markCurrent(this.session?.current.id);
     const top = body.getBoundingClientRect().top - this.view.containerEl.getBoundingClientRect().top;
     this.sheet.modalEl.style.top = Math.max(0, top) + "px";
+  }
+
+  private markCurrent(id?: string) {
+    const root = this.view.contentEl;
+    root.toggleClass("tc-inspecting", !!id);
+    root.querySelectorAll("[data-inspected]").forEach(el => el.removeAttribute("data-inspected"));
+    if (id) root.querySelectorAll('[data-task-id="' + CSS.escape(id) + '"]').forEach(el => el.setAttribute("data-inspected", "true"));
+  }
+
+  afterToggle(task: EffectiveTask, after: string) {
+    if (this.docked) this.session?.afterToggle(task, after);
   }
 
   afterUndo(entry: UndoEntry) { this.session?.afterUndo(entry); }
@@ -41,31 +62,26 @@ export class TaskDetail {
   }
 
   open(task: EffectiveTask, focusChild = false) {
-    const dock = this.docked && this.canDock();
+    if (this.docked && this.session?.current.id === task.id && this.session.current.rawLine === task.rawLine) {
+      if (focusChild) this.sheet?.contentEl.querySelector<HTMLButtonElement>('[data-mobile-detail-action="add-child"]')?.click();
+      return;
+    }
     this.close();
     const session = new DetailSession(this.view, task, target => this.open(target));
     this.session = session;
-    if (dock) return this.mountDock(session, focusChild);
+    if (this.canDock()) return this.mountDock(session, focusChild);
+    this.mountSheet(session, focusChild);
+  }
+
+  private mountSheet(session: DetailSession, focusChild: boolean) {
     const sheet = new BottomSheet(this.view.app, {
-      title: task.title,
+      title: session.current.title,
       sheetClass: "bt-detail-sheet",
       fixedHandle: true,
       onClose: () => {
         if (this.sheet === sheet) this.end(session);
       },
-      populate: () => {
-        session.render(sheet, focusChild);
-        if (!this.canDock()) return;
-        sheet.modalEl.addClass("tc-dockable");
-        const pin = sheet.modalEl.createEl("button", { cls: "tc-dock-action" });
-        pin.setAttr("aria-label", tr("detail.dock"));
-        setIcon(pin, "panel-right");
-        pin.onclick = () => {
-          this.sheet = undefined;
-          sheet.close();
-          this.mountDock(session, false);
-        };
-      },
+      populate: () => session.render(sheet, focusChild),
     });
     this.sheet = sheet;
     sheet.open();
@@ -90,6 +106,7 @@ export class TaskDetail {
     const contentEl = modalEl.createDiv({ cls: "bt-sheet-content modal-content" });
     const close = () => {
       modalEl.remove();
+      this.markCurrent();
       if (this.session === session) this.end(session);
     };
     const button = header.createEl("button", { cls: "tc-dock-close" });
@@ -127,6 +144,8 @@ class DetailSession {
   constructor(private readonly view: TaskCenterView, private task: EffectiveTask,
     private readonly navigate: (task: EffectiveTask) => void) {}
 
+  get current() { return this.task; }
+
   private assertCurrent(task = this.task) {
     if (this.closed || this.view.tree.byId.get(task.id)?.rawLine !== task.rawLine) {
       throw new Error(tr("tree.changed"));
@@ -159,6 +178,12 @@ class DetailSession {
     if (!result?.unchanged) await ready;
     await this.view.reloadTasks();
     if (!this.closed) this.refresh(result?.after ?? this.task.rawLine);
+  }
+
+  afterToggle(task: EffectiveTask, after: string) {
+    if (this.busy || this.closed || task.path !== this.task.path) return;
+    if (task.id === this.task.id && task.rawLine === this.task.rawLine) this.refresh(after);
+    else if (this.view.tree.ancestors(task).some(parent => parent.id === this.task.id)) this.refresh(this.task.rawLine);
   }
 
   afterUndo(entry: UndoEntry) {
@@ -268,6 +293,28 @@ class DetailSession {
       up.onclick = () => jump(parent);
     }
 
+    let addHost: HTMLElement | undefined;
+    const children = tree.direct(t.id);
+    if (children.length) {
+      const section = detail.createDiv({ cls: "bt-detail-steps" });
+      const done = children.filter(child => child.effectiveStatus === "done").length;
+      const label = section.createDiv({ cls: "bt-steps-label", text: tr("practice.children") });
+      label.createSpan({ text: done + "/" + children.length });
+      const group = section.createDiv({ cls: "bt-tree-list" });
+      const redraw = () => {
+        group.empty();
+        renderRows({
+          app: v.app, tree, children: id => tree.direct(id), collapsed: this.collapsed, redraw, open: jump,
+          toggle: child => void this.run(async () => {
+            this.assertCurrent(child);
+            await v.toggleDone(child);
+            if (!this.closed) this.refresh(t.rawLine);
+          }),
+        }, group, children);
+      };
+      redraw();
+      addHost = section;
+    }
     const meta = detail.createDiv({ cls: "bt-detail-meta" });
     if (t.start) meta.createSpan({ text: tr("detail.start") + " " + t.start });
     if (t.effectiveScheduled) {
@@ -316,7 +363,7 @@ class DetailSession {
       if (this.editor.active === field || (focusChild && field === "add-child")) mount(focusChild);
     };
     bindField(title, "rename", t.title, tr("tree.rename"));
-    bindField(action(tools, "add-child", tr("tree.add"), "plus"), "add-child", "", tr("tree.add"));
+    bindField(action(addHost ?? tools, "add-child", tr("tree.add"), "plus"), "add-child", "", tr("tree.add"));
     action(tools, "tag", tr("savedViews.tag"), "tag").onclick = () => void this.run(() => this.tags());
     const more = action(tools, "more", tr("savedViews.more"), "chevron-down");
     const showProperties = () => {
@@ -378,22 +425,6 @@ class DetailSession {
       sheet.close();
     });
 
-    const children = tree.direct(t.id);
-    if (children.length) {
-      const group = detail.createDiv({ cls: "bt-tree-list" });
-      const redraw = () => {
-        group.empty();
-        renderRows({
-          app: v.app, tree, children: id => tree.direct(id), collapsed: this.collapsed, redraw, open: jump,
-          toggle: child => void this.run(async () => {
-            this.assertCurrent(child);
-            await v.toggleDone(child);
-            if (!this.closed) this.refresh(t.rawLine);
-          }),
-        }, group, children);
-      };
-      redraw();
-    }
     const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
     source.title = t.path + ":L" + (t.line + 1);
     source.createSpan({ cls: "bt-detail-path", text: t.path.slice(t.path.lastIndexOf("/") + 1) + ":L" + (t.line + 1) });

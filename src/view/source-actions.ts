@@ -5,7 +5,7 @@ import { attachTaskSearch } from "./task-search";
 // 派发到壳的变更引擎」（v.toggleDone / v.runWithRemoveAnim / v.scheduleRefresh /
 // v.api …），引擎本身仍留壳。后续一步可把签名收窄为 TaskActionsPort。
 
-import { Notice, Menu, TFile, MarkdownView } from "obsidian";
+import { Notice, Menu, TFile } from "obsidian";
 import type { TaskCenterView } from "../view";
 import type { ParsedTask } from "../types";
 import type { EffectiveTask } from "../task-tree";
@@ -13,7 +13,7 @@ import { t as tr } from "../i18n";
 import { todayISO, addDays } from "../dates";
 import { isMobileMode } from "../platform";
 import { QuickAddModal, parseQuickAdd } from "../quickadd";
-import { openTaskSourceEditShell } from "./source-dialog";
+import { focusTaskLineInMarkdownView, openTaskSourceEditShell } from "./source-dialog";
 import { markdownSourceOpenState } from "./source-open-state";
 
 export async function openSourceEditShell(v: TaskCenterView, task: ParsedTask): Promise<void> {
@@ -43,15 +43,7 @@ async function openNativeSourceEditor(v: TaskCenterView, task: ParsedTask): Prom
   try {
     const leaf = v.app.workspace.getLeaf("tab");
     await leaf.openFile(file, markdownSourceOpenState(task.line, true));
-    if (typeof leaf.loadIfDeferred === "function") await leaf.loadIfDeferred();
-    const view = leaf.view;
-    if (!(view instanceof MarkdownView) || !view.editor) {
-      throw new Error("native MarkdownView editor missing");
-    }
-    const pos = { line: task.line, ch: 0 };
-    view.editor.setCursor(pos);
-    view.editor.scrollIntoView({ from: pos, to: pos }, true);
-    view.editor.focus();
+    await focusTaskLineInMarkdownView(leaf, task);
   } catch (err) {
     new Notice(tr("sourceEdit.nativeFailed"));
     console.error(err);
@@ -133,7 +125,7 @@ function quickAddApi(v: TaskCenterView) {
   });
 }
 
-export function openQuickAdd(v: TaskCenterView): void {
+export function openQuickAdd(v: TaskCenterView, day?: string): void {
   new QuickAddModal(
     v.app,
     quickAddApi(v),
@@ -141,6 +133,7 @@ export function openQuickAdd(v: TaskCenterView): void {
     v.plugin.settings,
     v.collectKnownTags(),
     task => void v.openSearchResult(task),
+    day,
   ).open();
 }
 
