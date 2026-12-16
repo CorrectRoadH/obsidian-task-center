@@ -2915,7 +2915,7 @@
   height: 11px;
 }
 .task-center-view .bt-card-children:not(.bt-deep-branch) {
-  padding-inline-start: 10px;
+  padding-inline-start: 5px;
   border-inline-start: 1px solid var(--tc-hairline);
 }
 .task-center-view :is(.bt-tree-toggle, .bt-tree-progress) {
