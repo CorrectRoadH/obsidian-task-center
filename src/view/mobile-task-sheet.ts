@@ -56,11 +56,11 @@ export function openMobileDatePicker(
   app: App,
   opts: { initialISO?: string; weekStartsOn: 0 | 1 } = { weekStartsOn: 0 },
 ): Promise<string | null> {
-  const initialISO = opts.initialISO ?? todayISO();
+  const initialISO = opts.initialISO;
   const weekStart = opts.weekStartsOn;
   return new Promise((resolve) => {
     let settled = false;
-    let anchor = startOfMonth(initialISO);
+    let anchor = startOfMonth(initialISO ?? todayISO());
     let body: HTMLElement;
     let sheet: BottomSheet | null = null;
     const finish = (iso: string | null) => {
@@ -79,6 +79,7 @@ export function openMobileDatePicker(
       for (const { iso, label } of quickDates) {
         const btn = quick.createEl("button", { cls: "bt-mobile-date-quick-btn", text: label });
         btn.dataset.dateChoice = iso;
+        btn.setAttr("aria-pressed", String(iso === initialISO));
         if (iso === initialISO) btn.addClass("active");
         btn.addEventListener("click", () => finish(iso));
       }
@@ -111,6 +112,9 @@ export function openMobileDatePicker(
         const d = fromISO(iso);
         const cell = grid.createEl("button", { text: String(d.getDate()), cls: "bt-date-calendar-day" });
         cell.dataset.dateChoice = iso;
+        cell.setAttr("aria-label", iso);
+        cell.setAttr("aria-pressed", String(iso === initialISO));
+        if (iso === today) cell.setAttr("aria-current", "date");
         if (startOfMonth(iso) !== monthStart) cell.addClass("other-month");
         if (iso === today) cell.addClass("today");
         if (iso === initialISO) cell.addClass("active");

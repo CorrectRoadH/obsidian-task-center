@@ -81,6 +81,16 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await card.$(".bt-card-title strong").click();
+    // US-807: a wrapping Markdown title keeps its check on the first line.
+    await $(".bt-detail-sheet .bt-detail-title strong").waitForDisplayed();
+    const alignment = await browser.execute(() => {
+      const first = document.querySelector(".bt-detail-title strong")!.getBoundingClientRect();
+      const check = document.querySelector(".bt-detail-check svg")!.getBoundingClientRect();
+      return Math.abs(first.top + first.height / 2 - check.top - check.height / 2);
+    });
+    expect(alignment).toBeLessThan(3);
+    await expect($(".bt-detail-path")).toHaveText("Inbox.md:L1");
+    await expect($('[data-mobile-detail-action="source"]')).toHaveAttribute("title", "Tasks/Inbox.md:L1");
     await $(".bt-detail-sheet .bt-detail-title strong").click();
     await expect($(".bt-detail-sheet .bt-tree-form input")).toHaveValue(source);
     await browser.keys("Escape");

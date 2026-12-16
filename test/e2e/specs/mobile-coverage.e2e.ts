@@ -265,12 +265,14 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await expect($(editor + " input")).toHaveValue("35");
     await $(editor + " .mod-cta").click();
     await $(editor).waitForExist({ reverse: true, timeout: 5000 });
-    await expect($(detail + " .bt-detail-meta")).toHaveText(expect.stringContaining("35"));
+    await expect(action("estimate").$(".bt-detail-value")).toHaveText(expect.stringContaining("35"));
+    await expect($(detail + " .bt-detail-summary")).not.toBeDisplayed();
     await action("rename").click();
     await $(editor + " input").setValue("Updated");
     await $(editor + " .mod-cta").click();
     await expect(action("rename")).toHaveText("Updated");
     await action("more").click();
+    await expect($(detail + " .bt-detail-meta")).toHaveText(expect.stringContaining("35"));
     await action("add-child").click();
     await expect($(editor + " input")).toHaveValue("Draft child");
     await $(editor + " .mod-cta").click();
@@ -443,11 +445,17 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
       const sheetRect = sheet.getBoundingClientRect();
       const gridRect = grid.getBoundingClientRect();
       return {
+        selection: sheet.querySelectorAll('[aria-pressed="true"]').length,
+        today: grid.querySelectorAll('[aria-current="date"]').length,
+        quickColumns: getComputedStyle(sheet.querySelector(".bt-mobile-date-quick")!).gridTemplateColumns.split(" ").length,
         gridDisplay: getComputedStyle(grid).display,
         gridColumns: getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length,
         gridFitsSheet: gridRect.left >= sheetRect.left && gridRect.right <= sheetRect.right + 1,
       };
     });
+    expect(dateSheetMetrics.selection).toBe(0);
+    expect(dateSheetMetrics.today).toBe(1);
+    expect(dateSheetMetrics.quickColumns).toBe(2);
     expect(dateSheetMetrics.gridDisplay).toBe("grid");
     expect(dateSheetMetrics.gridColumns).toBe(7);
     expect(dateSheetMetrics.gridFitsSheet).toBe(true);

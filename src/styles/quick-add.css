@@ -94,11 +94,11 @@
   color: var(--text-muted);
   font-family: var(--font-monospace);
   font-size: 13px;
-  white-space: nowrap;
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 /* Quick chips row (US-167-3). Replaces the v1 prose hint with clickable
- * prefill chips. Horizontal flex with horizontal scroll fallback for
+ * prefill chips. Wrapping flex row for
  * narrow viewports. */
 .task-center-quick-add-v2 .tc-qa-chips {
   display: flex;
@@ -111,10 +111,12 @@
 .task-center-quick-add-v2 .tc-qa-chip {
   display: inline-flex;
   align-items: center;
+  min-height: var(--tc-control-height);
   padding: 4px 10px;
   font-size: 12px;
   color: var(--text-muted);
-  background: var(--background-modifier-hover);
+  background: var(--tc-paper);
+  box-shadow: inset 0 0 0 1px var(--tc-hairline);
   border-radius: 6px;
   cursor: pointer;
   user-select: none;
@@ -124,7 +126,6 @@
 .task-center-quick-add-v2 .tc-qa-chip:focus {
   background: var(--background-modifier-active-hover);
   color: var(--text-normal);
-  outline: none;
 }
 
 
@@ -155,7 +156,7 @@
   min-height: 44px;
   border-radius: var(--radius-m);
   box-shadow: none;
-  background: var(--background-secondary);
+  background: var(--tc-paper);
 }
 .tc-mobile-tags button {
   flex: 0 1 auto;
@@ -165,7 +166,7 @@
 }
 .tc-mobile-choices button[aria-pressed="true"] {
   color: var(--text-accent);
-  background: var(--tc-accent-wash);
+  background: var(--tc-tint);
   box-shadow: inset 0 0 0 1px var(--interactive-accent);
 }
 .task-center-quick-add-sheet .tc-qa-error {
@@ -184,4 +185,54 @@
   min-height: 44px;
   min-width: 36%;
   flex: none;
+}
+
+/* Inline error line (US-167-4). Sits between chips and footer; rendered
+ * empty + hidden until submit() catches an error. Reused across retries
+ * so repeated failures don't stack. */
+.task-center-quick-add-v2 .tc-qa-error {
+  margin-top: 10px;
+  color: var(--color-red);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Footer (US-167-4). Two-side flex: write target preview on the left,
+ * `Esc` keystroke marker on the right. No verbs ("Cancel" / "Submit") —
+ * pure keystroke vocabulary keeps the panel visually quiet. */
+.task-center-quick-add-v2 .tc-qa-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.task-center-quick-add-v2 .tc-qa-footer-left {
+  font-family: var(--font-monospace);
+  /* Truncate very long paths gracefully — long vault paths should not
+   * push the Esc marker off-screen. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.task-center-quick-add-v2 .tc-qa-footer-right {
+  font-family: var(--font-monospace);
+  flex-shrink: 0;
+  margin-left: 16px;
+}
+/* Drop the default Obsidian X close button — Esc / outside-click handles
+ * dismissal. Keeping the button creates visual clutter against the
+ * Spotlight aesthetic. */
+.task-center-quick-add-v2.modal > .modal-header-button,
+.task-center-quick-add-v2.modal .modal-close-button,
+.modal-container.task-center-quick-add-v2-container .modal-close-button {
+  display: none;
+}
+/* Anchor at viewport-top 30% rather than vertical center — matches
+ * Spotlight / Cmd+K convention and leaves room below for chips when typing. */
+.modal-container.task-center-quick-add-v2-container {
+  align-items: flex-start;
+  padding-top: 30vh;
 }

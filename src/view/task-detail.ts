@@ -202,9 +202,9 @@ class DetailSession {
     }
 
     const meta = detail.createDiv({ cls: "bt-detail-meta" });
-    if (t.effectiveScheduled) meta.createSpan({ text: t.effectiveScheduled });
-    if (t.effectiveDeadline) meta.createSpan({ text: tr("meta.due") + " " + t.effectiveDeadline });
-    if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
+    if (t.effectiveScheduled) meta.createSpan({ text: tr("meta.scheduled") + " " + t.effectiveScheduled });
+    if (t.effectiveDeadline) meta.createSpan({ cls: "bt-detail-summary", text: tr("meta.due") + " " + t.effectiveDeadline });
+    if (t.estimate) meta.createSpan({ cls: "bt-detail-summary", text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
     if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }) });
     for (const tag of taskDisplayTags(t.tags)) meta.createSpan({ text: tag });
     if (t.scheduled) {
@@ -217,6 +217,7 @@ class DetailSession {
     const today = todayISO();
     const quick = (id: string, label: string, date: string) => {
       const button = action(dates, id, label);
+      button.setAttr("aria-pressed", String(t.effectiveScheduled === date));
       if (t.effectiveScheduled === date) button.addClass("active");
       button.onclick = () => void this.run(() => this.schedule(date));
     };
@@ -225,7 +226,7 @@ class DetailSession {
     quick("quick-next-week", tr("sheet.nextWeek"), startOfWeek(addDays(today, 7), v.plugin.settings.weekStartsOn));
     action(dates, "schedule", tr("sheet.scheduleCustom")).onclick = () => void this.run(async () => {
       const date = await openMobileDatePicker(v.app, {
-        initialISO: t.effectiveScheduled ?? todayISO(), weekStartsOn: v.plugin.settings.weekStartsOn,
+        initialISO: t.effectiveScheduled ?? undefined, weekStartsOn: v.plugin.settings.weekStartsOn,
       });
       if (date !== null) await this.schedule(date);
     });
@@ -233,7 +234,6 @@ class DetailSession {
     const tools = detail.createDiv({ cls: "bt-detail-tools" });
     const slot = detail.createDiv({ cls: "bt-detail-editor" });
     const secondary = detail.createDiv({ cls: "bt-detail-more" });
-    secondary.hidden = !this.expanded;
     const bindField = (button: HTMLElement, field: DetailField, initial: string, label: string) => {
       const mount = (focus: boolean) => {
         if (field === "rename") detail.prepend(slot);
@@ -247,15 +247,32 @@ class DetailSession {
     bindField(title, "rename", t.title, tr("tree.rename"));
     bindField(action(tools, "add-child", tr("tree.add"), "plus"), "add-child", "", tr("tree.add"));
     action(tools, "tag", tr("savedViews.tag"), "tag").onclick = () => void this.run(() => this.tags());
-    const more = action(tools, "more", tr("savedViews.more"), "ellipsis");
-    more.setAttr("aria-expanded", String(this.expanded));
-    more.onclick = () => {
-      this.expanded = !this.expanded;
+    const more = action(tools, "more", tr("savedViews.more"), "chevron-down");
+    const showProperties = () => {
       secondary.hidden = !this.expanded;
       more.setAttr("aria-expanded", String(this.expanded));
+      meta.querySelectorAll<HTMLElement>(".bt-detail-summary").forEach(item => item.hidden = this.expanded);
     };
-    bindField(action(secondary, "deadline", tr("tree.deadline"), "calendar-clock"), "deadline", t.deadline ?? "", tr("tree.deadline"));
-    bindField(action(secondary, "estimate", tr("tree.estimate"), "timer"), "estimate", t.estimate?.toString() ?? "", tr("tree.estimate"));
+    showProperties();
+    more.onclick = () => {
+      this.expanded = !this.expanded;
+      showProperties();
+    };
+    const property = (id: string, label: string, icon: string, value: string | undefined, prompt: string) => {
+      const button = action(secondary, id, label, icon);
+      const display = button.createSpan({ cls: "bt-detail-value", text: value || prompt });
+      if (value) display.title = value;
+      else display.addClass("is-empty");
+      setIcon(button.createSpan(), "chevron-right");
+      return button;
+    };
+    const deadline = t.effectiveDeadline && !t.deadline
+      ? tr("detail.inherited", { date: t.effectiveDeadline }) : t.deadline ?? undefined;
+    const due = property("deadline", tr("tree.deadline"), "calendar-clock", deadline, tr("detail.setDate"));
+    bindField(due, "deadline", t.deadline ?? "", tr("tree.deadline"));
+    const estimate = property("estimate", tr("detail.estimate"), "timer", t.estimate ? formatMinutes(t.estimate) : undefined, tr("detail.addTime"));
+    bindField(estimate, "estimate", t.estimate?.toString() ?? "", tr("tree.estimate"));
+    const nest = property("nest", tr("detail.parent"), "indent", parent && titleText(parent.title), tr("detail.chooseParent"));
     if (parent) {
       const promote = action(secondary, "promote", tr("tree.promote"), "outdent");
       promote.onclick = () => {
@@ -267,7 +284,7 @@ class DetailSession {
         });
       };
     }
-    action(secondary, "nest", tr("sheet.nest"), "indent").onclick = () => void this.run(async () => {
+    nest.onclick = () => void this.run(async () => {
       const id = await openParentPickerForTask(v, t);
       if (id === null) return;
       this.assertCurrent();
@@ -298,7 +315,7 @@ class DetailSession {
     }
     const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
     source.title = t.path + ":L" + (t.line + 1);
-    source.createSpan({ cls: "bt-detail-path", text: source.title });
+    source.createSpan({ cls: "bt-detail-path", text: t.path.slice(t.path.lastIndexOf("/") + 1) + ":L" + (t.line + 1) });
     source.onclick = () => void this.run(async () => {
       sheet.close();
       await openSourceEditShell(v, t);

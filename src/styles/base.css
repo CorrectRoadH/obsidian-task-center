@@ -24,7 +24,7 @@
   position: relative;
 }
 
-:is(.task-center-view, .task-center-modal, .task-center-bottom-sheet, .task-center-settings)
+:is(.task-center-view, .task-center-modal, .task-center-bottom-sheet, .task-center-quick-add-v2, .task-center-settings)
   :is(button, [tabindex], a):focus-visible {
   outline: 2px solid var(--interactive-accent);
   outline-offset: 1px;
@@ -42,4 +42,30 @@
 .task-center-settings .setting-item-control {
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* US-807. Desktop shells share a first-line anchor with Obsidian's close icon. */
+body:not(.is-mobile) .modal:is(.task-center-modal, .task-center-bottom-sheet):not(:where(.task-center-query-sheet, .task-center-quick-add-sheet)) {
+  padding: 14px;
+  border-radius: 16px;
+}
+body:not(.is-mobile) .modal:is(.task-center-modal, .task-center-bottom-sheet):not(:where(.task-center-query-sheet, .task-center-quick-add-sheet)) > .modal-header-button {
+  top: 14px;
+  inset-inline-end: 14px;
+  height: var(--tc-control-height);
+  width: var(--tc-control-height);
+}
+body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task-center-query-sheet, .task-center-quick-add-sheet) .modal-header {
+  margin: 0;
+  padding-inline-start: 6px;
+  display: flex;
+  align-items: center;
+}
+body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task-center-query-sheet, .task-center-quick-add-sheet) .modal-title {
+  display: flex;
+  align-items: center;
+  min-height: var(--tc-control-height);
+}
+body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task-center-query-sheet, .task-center-quick-add-sheet) .bt-sheet-content {
+  padding: 8px 6px 6px;
 }
