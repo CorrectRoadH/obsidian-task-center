@@ -555,3 +555,26 @@ test("US-720b: factory recommendation includes future deadlines, excludes overdu
   ], { ...area, limit: undefined }, 1);
   assert.deepEqual(model.tasks.map(t => t.id), ["future-new", "future-old", "none"]);
 });
+
+// @use-case docs/feature/task-board/use-case/customize.md#history
+test("US-816: date groups preserve same-day branches, separate later children and limit roots globally", async () => {
+  const { projectListArea } = await import("../test/.compiled/projection.js");
+  for (const [groupBy, field] of [["completed", "completed"], ["dropped", "cancelled"]]) {
+    const tasks = [
+      effectiveTask({ id: "unknown", path: "Daily/2026-10-03.md" }),
+      effectiveTask({ id: "parent", [field]: "2026-01-01" }),
+      effectiveTask({ id: "child", renderParentId: "parent", isTopLevelInQuery: false, [field]: "2026-01-01" }),
+      effectiveTask({ id: "later", renderParentId: "parent", isTopLevelInQuery: false, [field]: "2026-01-02" }),
+    ];
+    const area = { type: "list", groupBy };
+    const all = projectListArea(tasks, area, 1);
+    assert.deepEqual(all.groups, [
+      { date: "2026-01-02", rootIds: ["later"] }, { date: "2026-01-01", rootIds: ["parent"] },
+      { date: null, rootIds: ["unknown"] },
+    ]);
+    const limited = projectListArea(tasks, { ...area, limit: 2 }, 1);
+    assert.equal(limited.total, 3);
+    assert.deepEqual(limited.groups, all.groups.slice(0, 2));
+    assert.deepEqual(limited.tasks.map(t => t.id), ["later", "parent", "child"]);
+  }
+});

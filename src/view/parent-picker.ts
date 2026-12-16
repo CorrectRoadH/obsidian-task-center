@@ -8,8 +8,11 @@ import type { EffectiveTask } from "../task-tree";
 import { t as tr } from "../i18n";
 import { taskDisplayTags } from "../tags";
 import { BottomSheet } from "./bottom-sheet";
+import { titleText } from "./task-title";
 import { compactPath } from "./paths";
 
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/mobile-plan.md#detail
 export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Promise<string | null> {
   return new Promise((resolve) => {
     let settled = false;
@@ -81,7 +84,7 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
       row.type = "button";
       row.disabled = invalid;
       row.setAttr("aria-pressed", selectedId === candidate.id ? "true" : "false");
-      row.createDiv({ cls: "bt-parent-candidate-title", text: candidate.title });
+      row.createDiv({ cls: "bt-parent-candidate-title", text: titleText(candidate.title) });
       const meta = row.createDiv({ cls: "bt-parent-candidate-meta" });
       if (invalid) {
         meta.createSpan({ cls: "bt-parent-candidate-invalid", text: tr("sheet.parentPickerInvalid") });
@@ -98,7 +101,11 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
       if (!invalid) {
         row.addEventListener("click", () => {
           selectedId = candidate.id;
-          render();
+          candidateList.querySelectorAll<HTMLButtonElement>("[data-parent-candidate-id]").forEach(button => {
+            button.toggleClass("is-selected", button === row);
+            button.setAttr("aria-pressed", String(button === row));
+          });
+          updateSelection();
         });
       }
     };
@@ -107,7 +114,7 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
       if (candidates.length === 0) return;
       const group = candidateList.createDiv({ cls: "bt-parent-picker-group" });
       group.createDiv({ cls: "bt-parent-picker-group-title", text: title });
-      for (const candidate of candidates.slice(0, 12)) renderCandidate(group, candidate);
+      for (const candidate of candidates) renderCandidate(group, candidate);
     };
 
     const unique = (items: EffectiveTask[]) => {
@@ -133,8 +140,8 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
       } else {
         const renderedIds = new Set<string>();
         const nextGroup = (candidates: EffectiveTask[]) => {
-          const out = unique(candidates.filter((candidate) => eligibleIds.has(candidate.id) || descendantIds.has(candidate.id)))
-            .filter((candidate) => !renderedIds.has(candidate.id));
+          const out = unique(candidates.filter((candidate) => eligibleIds.has(candidate.id) && !descendantIds.has(candidate.id)))
+            .filter((candidate) => !renderedIds.has(candidate.id)).slice(0, 12);
           for (const candidate of out) renderedIds.add(candidate.id);
           return out;
         };
@@ -151,15 +158,20 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
       if (candidateList.childElementCount === 0) {
         candidateList.createDiv({ cls: "bt-sheet-empty", text: tr("sheet.parentPickerEmpty") });
       }
+      updateSelection();
+    };
+
+    const updateSelection = () => {
       const selected = selectedId ? effectiveById.get(selectedId) : null;
+      effect.hidden = !selected;
       effect.setText(selected
         ? tr("sheet.parentPickerEffect") + " " + (t.effectiveScheduled ?? tr("sheet.unscheduled"))
           + " → " + (selected.effectiveScheduled ?? tr("sheet.unscheduled"))
-        : tr("sheet.parentPickerEffect"));
+        : "");
       confirmButton.disabled = !selected;
       confirmButton.setText(
         selected
-          ? tr("sheet.parentPickerConfirm", { title: selected.title })
+          ? tr("sheet.parentPickerConfirm", { title: titleText(selected.title) })
           : tr("sheet.parentPickerNeedsSelection"),
       );
     };
@@ -173,7 +185,7 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
         sheetBody.dataset.parentPicker = "true";
         sheetBody.createDiv({
           cls: "bt-parent-picker-subtitle",
-          text: tr("sheet.parentPickerSubtitle", { title: t.title }),
+          text: tr("sheet.parentPickerSubtitle", { title: titleText(t.title) }),
         });
 
         const search = sheetBody.createEl("input", {
@@ -194,7 +206,11 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
         confirmButton.disabled = true;
         confirmButton.addEventListener("click", () => finish(selectedId));
 
-        search.addEventListener("input", render);
+        search.addEventListener("input", () => {
+          selectedId = null;
+          candidateList.scrollTop = 0;
+          render();
+        });
         render();
       },
     });

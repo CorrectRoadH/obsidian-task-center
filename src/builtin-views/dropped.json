@@ -6,6 +6,7 @@
   "view": {
     "layout": {
       "type": "list",
+      "groupBy": "dropped",
       "when": {
         "status": [
           "dropped"

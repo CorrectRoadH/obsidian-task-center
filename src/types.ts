@@ -109,7 +109,11 @@ export interface TaskCenterSettings {
 export type TaskFormatFlavor = "tasks" | "dataview";
 
 export type QueryStatus = "all" | TaskStatus | TaskStatus[];
-export type QueryTimeField = "scheduled" | "deadline" | "completed" | "created" | "dropped";
+export const QUERY_TIME_FIELDS = ["scheduled", "deadline", "completed", "created", "dropped"] as const;
+export type QueryTimeField = typeof QUERY_TIME_FIELDS[number];
+export function isQueryTimeField(value: unknown): value is QueryTimeField {
+  return QUERY_TIME_FIELDS.some(field => field === value);
+}
 export type QueryTimeFilters = Partial<Record<QueryTimeField, string>>;
 export type QueryViewType = "list" | "week" | "month";
 
@@ -202,7 +206,7 @@ export interface AreaBase {
   onDrop?: DropEffect;
 }
 
-// list / grid 共享字段：when 收窄、排序、限制。list 没有内部分组——多段（如
+// list / grid 共享字段：when 收窄、排序、限制。list 可按日期分组。多段（如
 // 今日）用 col 容器叠多个各自带 when 的 list area 表达，不是一个 list 内部分组。
 export interface ListLikeFields {
   when?: QueryPresetFilters;
@@ -215,6 +219,7 @@ export interface ListLikeFields {
 // 每个 area 自带 when、各自 filter 自己；与 TODO 同组件、看起来一样。
 export interface ListAreaConfig extends AreaBase, ListLikeFields {
   type: "list";
+  groupBy?: QueryTimeField;
 }
 
 // grid：与 list 同配置、同投影，但卡片以响应式多列网格排列（未排期 tray 用）。

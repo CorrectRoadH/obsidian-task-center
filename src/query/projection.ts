@@ -20,7 +20,8 @@ import type {
   MonthAreaConfig,
   WeekAreaConfig,
 } from "../types";
-import { applyQueryFilters, queryFilterHasActiveConditions } from "./filter";
+import { isQueryDate } from "./schema";
+import { effectiveTimeValue, applyQueryFilters, queryFilterHasActiveConditions } from "./filter";
 import { startOfWeek, addDays, startOfMonth, endOfMonth, daysBetween, todayISO } from "../dates";
 
 // ── View model types ──
@@ -39,7 +40,7 @@ export interface ListViewModel {
   type: "list";
   /** Matching top-level cards before the area limit (US-720b). */
   total: number;
-  // A list area is a single flat task list — no internal grouping.
+  groups?: { date: string | null; rootIds: string[] }[];
   tasks: EffectiveTask[];
 }
 
@@ -185,10 +186,12 @@ function priorityRank(p: string | null): number {
 
 /**
  * List area projection: area `when` narrows the (already preset-filtered)
- * task set into a flat, sorted, limited task list. No internal grouping —
+ * task set into a sorted, optionally grouped and limited list. Independent
  * multi-segment views (Today) use several list areas in the layout. Today and
  * TODO share this projection.
  */
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/customize.md#history
 export function projectListArea(
   tasks: EffectiveTask[],
   area: ListAreaConfig | GridAreaConfig,
@@ -201,7 +204,24 @@ export function projectListArea(
   const base = area.when && queryFilterHasActiveConditions(area.when)
     ? applyQueryFilters(tasks, area.when, weekStartsOn, undefined, exemptStatusIds)
     : tasks;
-  const sorted = sortTasks(recomputeTopLevelInQuery(base), area.orderBy);
+  const buckets = new Map<string, EffectiveTask[]>();
+  const field = area.type === "list" ? area.groupBy : undefined;
+  if (field) {
+    for (const task of base) {
+      const value = effectiveTimeValue(task, field);
+      const date = value && isQueryDate(value) ? value : "";
+      const bucket = buckets.get(date) ?? [];
+      bucket.push(task);
+      buckets.set(date, bucket);
+    }
+  }
+  const project = (rows: EffectiveTask[]) => sortTasks(recomputeTopLevelInQuery(rows), area.orderBy);
+  const groups: ListViewModel["groups"] = [];
+  const sorted = !field ? project(base) : [...buckets.keys()].sort().reverse().flatMap(date => {
+    const rows = project(buckets.get(date)!);
+    groups.push({ date: date || null, rootIds: rows.filter(t => t.isTopLevelInQuery).map(t => t.id) });
+    return rows;
+  });
   const roots = sorted.filter((task) => task.isTopLevelInQuery);
   const selected = new Set((area.limit !== undefined && area.limit > 0
     ? roots.slice(0, area.limit) : roots).map((task) => task.id));
@@ -217,7 +237,12 @@ export function projectListArea(
     }
     return selected.has(root.id);
   });
-  return { type: "list", tasks: limited, total: roots.length };
+  const model: ListViewModel = { type: "list", tasks: limited, total: roots.length };
+  if (field) {
+    for (const group of groups) group.rootIds = group.rootIds.filter(id => selected.has(id));
+    model.groups = groups.filter(group => group.rootIds.length);
+  }
+  return model;
 }
 
 export function projectWeekArea(

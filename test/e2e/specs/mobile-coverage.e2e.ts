@@ -241,6 +241,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     }
   });
 
+  // @use-case docs/feature/task-board/use-case/mobile-plan.md#detail
   it("US-804: drafts survive field switches, writes refresh in place and child actions stay local", async function () {
     await setTestForceMobile(true);
     const path = "Tasks/Inbox.md";
@@ -256,6 +257,17 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     const editor = detail + " .bt-tree-form";
     await action("add-child").click();
     await $(editor + " input").setValue("Draft child");
+    const pull = (distance: number) => browser.execute((dy: number) => {
+      const handle = document.querySelector(".bt-detail-sheet .bt-sheet-handle")!;
+      handle.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, clientY: 180 }));
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, clientY: 180 + dy }));
+    }, distance);
+    await expect($(detail)).toHaveAttribute("data-detail-size", "half");
+    await pull(-100);
+    await expect($(detail)).toHaveAttribute("data-detail-size", "full");
+    await pull(100);
+    await expect($(detail)).toHaveAttribute("data-detail-size", "half");
+    await expect($(editor + " input")).toHaveValue("Draft child");
     await action("more").click();
     await action("estimate").click();
     await $(editor + " input").setValue("35");
@@ -612,13 +624,17 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
         .map((el) => el.textContent ?? "");
       return {
         searchIsNotAutoFocused: document.activeElement !== search,
-        selfDisabled: self?.disabled ?? false,
+        selfHidden: !self,
         candidateText: candidate?.textContent ?? "",
         groups,
       };
     }, childId, parentId);
     expect(pickerState.searchIsNotAutoFocused).toBe(true);
-    expect(pickerState.selfDisabled).toBe(true);
+    expect(pickerState.selfHidden).toBe(true);
+    const search = $(".bt-parent-picker-search");
+    await search.setValue("Mobile child target");
+    await expect($(`[data-parent-candidate-id="${childId}"]`)).toBeDisabled();
+    await search.setValue("Mobile parent candidate");
     expect(pickerState.candidateText).toContain("Mobile parent candidate");
     expect(pickerState.candidateText).toContain("Mobile Nest.md:L1");
     expect(pickerState.candidateText).toContain("#parent");
@@ -680,6 +696,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     }, cardSel);
 
     await browser.pause(duration + 150);
+    await expect($(".bt-detail-sheet")).toHaveAttribute("data-detail-size", "quick");
     await $(".task-center-bottom-sheet").waitForExist({
       timeout: 1500,
       timeoutMsg: "US-506: long-press did not open the action sheet",

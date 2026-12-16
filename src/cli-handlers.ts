@@ -883,6 +883,7 @@ function mapViewModel(model: QueryRunResult["viewModel"]): unknown {
     return {
       type: "list",
       tasks: model.tasks.map(queryRunTaskJson),
+      ...(model.groups && { groups: model.groups }),
     };
   }
   if (model.type === "week") {

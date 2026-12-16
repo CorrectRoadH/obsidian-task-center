@@ -1,3 +1,4 @@
+import { isQueryTimeField, QUERY_TIME_FIELDS } from "./types";
 import type {
   AreaBase,
   AreaConfig,
@@ -92,7 +93,7 @@ function normalizeQueryViewType(type: string | null | undefined): QueryViewType 
 function normalizeTimeFilters(time: unknown): QueryTimeFilters {
   const raw = isRecord(time) ? time : {};
   const out: QueryTimeFilters = {};
-  for (const key of ["scheduled", "deadline", "completed", "created", "dropped"] as const) {
+  for (const key of QUERY_TIME_FIELDS) {
     const value = raw[key];
     const trimmed = typeof value === "string" ? value.trim() : "";
     if (trimmed) out[key] = trimmed;
@@ -308,6 +309,7 @@ function normalizeArea(raw: unknown): AreaConfig {
       const emptyText = typeof cfg.emptyText === "string" && cfg.emptyText.trim() ? cfg.emptyText.trim() : undefined;
       const out: ListAreaConfig | GridAreaConfig = { ...base, type: type === "grid" ? "grid" : "list" };
       if (when && Object.keys(when).length > 0) out.when = when;
+      if (out.type === "list" && isQueryTimeField(cfg.groupBy)) out.groupBy = cfg.groupBy;
       if (orderBy && orderBy.length > 0) out.orderBy = orderBy;
       if (limit !== undefined) out.limit = limit;
       if (out.type === "grid") {
@@ -409,6 +411,10 @@ function validateLayoutNode(raw: unknown, errors: QueryPresetValidationError[], 
     return;
   }
   const fields = ["type", "id", "title", "weight", "when", "onDrop", "firstDayOfWeek", "density", "emptyText", "limit", "orderBy"];
+  if (type === "list") {
+    fields.push("groupBy");
+    if (raw.groupBy !== undefined && !isQueryTimeField(raw.groupBy)) validationIssue(errors, path + ".groupBy", "groupBy");
+  }
   if (type === "grid") {
     fields.push("layout", "gap", "minColumnWidth");
     if (raw.layout !== undefined && raw.layout !== "regular" && raw.layout !== "masonry") validationIssue(errors, path + ".layout", "gridLayout");

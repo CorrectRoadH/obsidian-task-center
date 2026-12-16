@@ -161,3 +161,18 @@
   background: transparent;
   box-shadow: none;
 }
+
+.task-center-view .bt-list-view .bt-list-date {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 18px 0 6px;
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.task-center-view .bt-list-date span {
+  font-size: var(--tc-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+}

@@ -350,6 +350,7 @@
 
 /* Parent picker for mobile nest action (UX-mobile §8.3) */
 .task-center-bottom-sheet .bt-parent-picker {
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -364,12 +365,16 @@
   min-height: var(--tc-control-height);
 }
 .task-center-bottom-sheet .bt-parent-picker-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding-bottom: 2px;
 }
 .task-center-bottom-sheet .bt-parent-picker-group {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -391,9 +396,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
   padding: 7px 10px;
-  border: 1px solid var(--tc-hairline);
-  border-radius: 8px;
-  background: var(--tc-paper);
+  border: 0;
+  border-bottom: 1px solid var(--tc-hairline);
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
   color: var(--text-normal);
   text-align: start;
@@ -412,7 +418,8 @@
 }
 .task-center-bottom-sheet .bt-parent-candidate-meta {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   min-width: 0;
   color: var(--text-muted);

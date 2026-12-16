@@ -1344,7 +1344,7 @@ export class TaskCenterView extends ItemView {
     grid: boolean,
     areaIndex: number,
   ): void {
-    const key = JSON.stringify([area.when, area.orderBy, this.plugin.settings.weekStartsOn, todayISO(),
+    const key = JSON.stringify([area.when, area.orderBy, area.type === "list" && area.groupBy, this.plugin.settings.weekStartsOn, todayISO(),
       this.state.filter, this.state.savedViewTag, this.state.savedViewTime, this.state.savedViewStatus, [...this.justCompletedIds]]);
     const expansionKey = JSON.stringify([this.state.savedViewId, areaIndex, area.id, key, area.limit]);
     let all = this.listResults.get(key);
@@ -1399,7 +1399,25 @@ export class TaskCenterView extends ItemView {
       return;
     }
     if (area.type === "grid") configureGrid(wrap, area);
-    for (const task of list) renderCard(this, wrap, task);
+    if (all.groups) {
+      const children = new Map<string, EffectiveTask[]>();
+      for (const task of all.tasks) {
+        if (task.isTopLevelInQuery || !task.renderParentId) continue;
+        const siblings = children.get(task.renderParentId) ?? [];
+        siblings.push(task);
+        children.set(task.renderParentId, siblings);
+      }
+      const roots = new Map(list.map(task => [task.id, task]));
+      for (const group of all.groups) {
+        const ids = group.rootIds.filter(id => roots.has(id));
+        if (!ids.length) break;
+        const heading = wrap.createEl("h3", { cls: "bt-list-date", text: group.date ?? tr("area.noDate") });
+        heading.createSpan({ text: tr("area.taskCount", { n: ids.length }) });
+        for (const id of ids) renderCard(this, wrap, roots.get(id)!, null, false, { key, children });
+      }
+    } else {
+      for (const task of list) renderCard(this, wrap, task);
+    }
     const remaining = all.total - list.length;
     if (remaining > 0) {
       const more = parent.createEl("button", { cls: "bt-area-more", text: tr("area.more", { n: remaining }) });

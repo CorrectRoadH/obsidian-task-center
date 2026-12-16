@@ -61,13 +61,13 @@ export class TaskDetail {
     return true;
   }
 
-  open(task: EffectiveTask, focusChild = false) {
+  open(task: EffectiveTask, focusChild = false, quick = false) {
     if (this.docked && this.session?.current.id === task.id && this.session.current.rawLine === task.rawLine) {
       if (focusChild) this.sheet?.contentEl.querySelector<HTMLButtonElement>('[data-mobile-detail-action="add-child"]')?.click();
       return;
     }
     this.close();
-    const session = new DetailSession(this.view, task, target => this.open(target));
+    const session = new DetailSession(this.view, task, target => this.open(target), quick);
     this.session = session;
     if (this.canDock()) return this.mountDock(session, focusChild);
     this.mountSheet(session, focusChild);
@@ -78,6 +78,7 @@ export class TaskDetail {
       title: session.current.title,
       sheetClass: "bt-detail-sheet",
       fixedHandle: true,
+      onPull: this.view.contentEl.dataset.mobileLayout === "true" ? direction => session.pull(direction) : undefined,
       onClose: () => {
         if (this.sheet === sheet) this.end(session);
       },
@@ -142,7 +143,22 @@ class DetailSession {
   private sheet!: Surface;
 
   constructor(private readonly view: TaskCenterView, private task: EffectiveTask,
-    private readonly navigate: (task: EffectiveTask) => void) {}
+    private readonly navigate: (task: EffectiveTask) => void, private quick = false) {}
+
+  private showProperties?: () => void;
+
+  // @concord-code
+  // @concord-implements docs/feature/task-board/use-case/mobile-plan.md#detail
+  pull(direction: "up" | "down") {
+    if (direction === "down" && !this.expanded) return this.sheet.close();
+    this.expanded = direction === "up";
+    if (this.quick) {
+      this.quick = false;
+      this.render(this.sheet);
+    } else {
+      this.showProperties?.();
+    }
+  }
 
   get current() { return this.task; }
 
@@ -286,7 +302,7 @@ class DetailSession {
     renderTitle(title, t, v.app);
     title.title = tr("tree.rename");
 
-    if (parent) {
+    if (parent && !this.quick) {
       const trail = detail.createDiv({ cls: "bt-tree-path" });
       const up = trail.createEl("button", { text: titleText(parent.title), cls: "bt-tree-link" });
       up.dataset.relatedTask = parent.id;
@@ -295,7 +311,7 @@ class DetailSession {
 
     let addHost: HTMLElement | undefined;
     const children = tree.direct(t.id);
-    if (children.length) {
+    if (children.length && !this.quick) {
       const section = detail.createDiv({ cls: "bt-detail-steps" });
       const done = children.filter(child => child.effectiveStatus === "done").length;
       const label = section.createDiv({ cls: "bt-steps-label", text: tr("practice.children") });
@@ -363,17 +379,22 @@ class DetailSession {
       if (this.editor.active === field || (focusChild && field === "add-child")) mount(focusChild);
     };
     bindField(title, "rename", t.title, tr("tree.rename"));
-    bindField(action(addHost ?? tools, "add-child", tr("tree.add"), "plus"), "add-child", "", tr("tree.add"));
+    if (!this.quick) bindField(action(addHost ?? tools, "add-child", tr("tree.add"), "plus"), "add-child", "", tr("tree.add"));
     action(tools, "tag", tr("savedViews.tag"), "tag").onclick = () => void this.run(() => this.tags());
-    const more = action(tools, "more", tr("savedViews.more"), "chevron-down");
+    const more = action(tools, "more", this.quick ? tr("detail.open") : tr("savedViews.more"), "chevron-down");
     const showProperties = () => {
+      if (v.contentEl.dataset.mobileLayout === "true") {
+        sheet.modalEl.dataset.detailSize = this.quick ? "quick" : this.expanded ? "full" : "half";
+      }
       secondary.hidden = !this.expanded;
       more.setAttr("aria-expanded", String(this.expanded));
       meta.querySelectorAll<HTMLElement>(".bt-detail-summary").forEach(item => item.hidden = this.expanded);
       meta.hidden = !meta.querySelector(":scope > :not([hidden])");
     };
+    this.showProperties = showProperties;
     showProperties();
     more.onclick = () => {
+      if (this.quick) return this.pull("up");
       this.expanded = !this.expanded;
       showProperties();
     };

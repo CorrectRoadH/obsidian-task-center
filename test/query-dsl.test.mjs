@@ -849,3 +849,14 @@ test("US-419: grid options round-trip without changing old presets or accepting 
     assert.throws(() => parse({ type: "grid", ...bad }));
   }
 });
+
+// @use-case docs/feature/task-board/use-case/customize.md#history
+test("US-816: builtins and custom lists round-trip groupBy, rejecting unknown fields and non-list areas", () => {
+  for (const field of ["completed", "dropped"]) {
+    const preset = createBuiltinQueryPresets().find(p => p.id === "preset-" + field);
+    assert.equal(parseQueryDsl(stringifyQueryPreset(preset)).view.layout.groupBy, field);
+  }
+  for (const [type, groupBy, valid] of [["list","scheduled",true],["grid","completed",false],["list","typo",false]]) {
+    assert.equal(validateQueryPreset({ name: "x", view: { layout: { type, groupBy } } }).valid, valid);
+  }
+});

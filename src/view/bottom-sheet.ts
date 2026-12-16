@@ -55,6 +55,7 @@ export interface BottomSheetOptions {
   sheetClass?: string;
   /** Place the grab handle above the heading, outside the scroll area. */
   fixedHandle?: boolean;
+  onPull?: (direction: "up" | "down") => void;
   /**
    * Called once on open, after the title is in the DOM. Append your rows
    * to `contentEl`. Anything you wire here is torn down when the user
@@ -66,6 +67,7 @@ export interface BottomSheetOptions {
 }
 
 export class BottomSheet extends Modal {
+  private cancelDrag?: () => void;
   private detachKeyboardAvoidance: (() => void) | null = null;
 
   constructor(app: App, private readonly opts: BottomSheetOptions) {
@@ -81,7 +83,7 @@ export class BottomSheet extends Modal {
     contentEl.empty();
     contentEl.addClass("bt-sheet-content");
 
-    if (Platform.isMobile) {
+    if (Platform.isMobile || this.opts.onPull) {
       const handle = contentEl.createDiv({ cls: "bt-sheet-handle" });
       handle.setAttr("aria-hidden", "true");
       if (this.opts.fixedHandle) modalEl.prepend(handle);
@@ -108,26 +110,36 @@ export class BottomSheet extends Modal {
     grabEl.addEventListener("pointerdown", (e: PointerEvent) => {
       if (e.target instanceof Element && e.target.closest("button")) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (this.cancelDrag) return;
       const startY = e.clientY;
-      const setDrag = (px: number) => {
-        this.modalEl.setCssProps({ "--tc-sheet-drag": `${px}px` });
-      };
+      const setDrag = (px: number) => this.modalEl.setCssProps({ "--tc-sheet-drag": px + "px" });
       const onMove = (ev: PointerEvent) => {
-        setDrag(Math.max(0, ev.clientY - startY));
+        if (ev.pointerId === e.pointerId) setDrag(Math.max(0, ev.clientY - startY));
+      };
+      const cleanup = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", finish);
+        window.removeEventListener("pointercancel", cancel);
+        this.cancelDrag = undefined;
+        setDrag(0);
+      };
+      const cancel = (ev: PointerEvent) => {
+        if (ev.pointerId === e.pointerId) cleanup();
       };
       const finish = (ev: PointerEvent) => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", cancel);
-        setDrag(0);
-        if (ev.clientY - startY > 72) this.close();
+        if (ev.pointerId !== e.pointerId) return;
+        cleanup();
+        const distance = ev.clientY - startY;
+        if (Math.abs(distance) > 8) {
+          const swallow = (click: Event) => { click.preventDefault(); click.stopImmediatePropagation(); };
+          grabEl.addEventListener("click", swallow, true);
+          window.setTimeout(() => grabEl.removeEventListener("click", swallow, true), 0);
+        }
+        if (Math.abs(distance) <= 72) return;
+        if (this.opts.onPull) this.opts.onPull(distance > 0 ? "down" : "up");
+        else if (distance > 0) this.close();
       };
-      const cancel = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", cancel);
-        setDrag(0);
-      };
+      this.cancelDrag = cleanup;
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", finish);
       window.addEventListener("pointercancel", cancel);
@@ -135,6 +147,7 @@ export class BottomSheet extends Modal {
   }
 
   onClose(): void {
+    this.cancelDrag?.();
     this.detachKeyboardAvoidance?.();
     this.detachKeyboardAvoidance = null;
     this.opts.onClose?.();

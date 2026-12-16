@@ -226,7 +226,7 @@ GUI 的标签 popover 有实时校验的表达式输入框与标签列表。追�
 
 #### 多段列表 —— 用 col 叠多个 list
 
-`list` 没有内部分组。要像「今日」那样把列表分成逾期 / 今天 / 未排期三段，就用 `col` 容器叠 3 个 `list` area，每个 area 自带完整 `when`、各自过滤（见 §6「今日」）。共享的条件直接在每块的 `when` 里各写一遍。
+`list` 可选 `groupBy`，支持 `completed`、`dropped`、`created`、`scheduled`、`deadline`。日期倒序，缺日期末置，组内按 `orderBy` 排序，`limit` 跨组限制根任务数。要像「今日」那样把列表分成逾期 / 今天 / 未排期三段，就用 `col` 容器叠 3 个 `list` area，每个 area 自带完整 `when`、各自过滤（见 §6「今日」）。共享的条件直接在每块的 `when` 里各写一遍。
 
 ### 4.2 grid —— 卡片网格
 

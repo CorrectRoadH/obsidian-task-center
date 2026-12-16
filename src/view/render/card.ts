@@ -33,8 +33,9 @@ export function renderCard(
   t: EffectiveTask,
   contextDate: string | null = null,
   flat = false,
+  branch?: { key: string; children: Map<string, EffectiveTask[]> },
 ): void {
-  const key = JSON.stringify([t.id, contextDate, flat, todayISO(), v.state.selectedTaskId, v.justCompletedIds.has(t.id),
+  const key = JSON.stringify([t.id, contextDate, flat, branch?.key, todayISO(), v.state.selectedTaskId, v.justCompletedIds.has(t.id),
     v.contentEl.dataset.mobileLayout, v.collapsedBranches.has(t.id + ":" + t.hash)]);
   const previous = v.cardReuse?.take(key);
   if (previous) {
@@ -113,7 +114,7 @@ export function renderCard(
   if (!flat) renderBranch({
     app: v.app,
     tree: v.tree,
-    children: id => v.getEffectiveChildren(id),
+    children: id => branch ? branch.children.get(id) ?? [] : v.getEffectiveChildren(id),
     collapsed: v.collapsedBranches,
     redraw: () => v.render(),
     toggle: task => void v.toggleDone(task),
@@ -130,9 +131,7 @@ function wireTouch(v: TaskCenterView, card: HTMLElement, t: EffectiveTask) {
   if (v.contentEl.dataset.mobileLayout === "true") {
     // Unified mobile gesture controller (UX-mobile §13 #6): long-press,
     // scroll cancellation, and swipe share one state machine.
-    //   US-506: hold N ms still → task detail (same grouped
-    //           sheet a tap opens; long-press is just a second way in, so
-    //           there is no cryptic flat duplicate action menu anymore).
+    //   US-814: hold for quick actions.
     //   US-507: no mobile drag/drop; movement routes to scroll/swipe.
     //   US-508: swipe ≥ 50% left → done; ≥ 50% right → drop. Visual
     //           feedback appears only after crossing the half-card threshold.
@@ -143,7 +142,7 @@ function wireTouch(v: TaskCenterView, card: HTMLElement, t: EffectiveTask) {
       longPressMs: settings.mobileLongPressMs,
       moveThresholdPx: 4,
       swipeThresholdRatio: 0.5,
-      onLongPress: () => v.detail.open(t),
+      onLongPress: () => v.detail.open(t, false, true),
       onSwipeProgress: (el, direction, progress) => {
         if (direction === null || progress < 1) {
           delete el.dataset.swipeReady;

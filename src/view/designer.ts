@@ -3,7 +3,7 @@ import { isQueryDate } from "../query/schema";
 import { setIcon } from "obsidian";
 import { t as tr } from "../i18n";
 import { areaHandler } from "../areas";
-import { isStackNode, type LayoutNode, type DropEffect, type AreaConfig } from "../types";
+import { isQueryTimeField, isStackNode, type LayoutNode, type DropEffect, type AreaConfig } from "../types";
 
 type Label = Parameters<typeof tr>[0];
 
@@ -80,6 +80,12 @@ export function renderAppearanceFields(host: HTMLElement, area: AreaConfig, chan
           }
         });
       }
+    }
+    if (area.type === "list") {
+      select("design.groupBy", area.groupBy ?? "", [
+        ["", "design.ungrouped"], ["completed", "savedViews.timeCompleted"], ["dropped", "savedViews.timeDropped"],
+        ["scheduled", "savedViews.timeScheduled"], ["deadline", "savedViews.timeDeadline"], ["created", "savedViews.timeCreated"],
+      ], value => change({ ...area, groupBy: isQueryTimeField(value) ? value : undefined }));
     }
     select("design.sort", area.orderBy?.[0] ?? "", [
       ["", "design.default"], ["deadline_asc", "design.deadline"], ["scheduled_asc", "design.scheduled"],

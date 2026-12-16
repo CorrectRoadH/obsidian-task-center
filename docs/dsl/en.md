@@ -226,7 +226,7 @@ The most common component: `when` selects a column of task cards. When a parent 
 
 #### Multi-segment lists: stack several lists in a col
 
-`list` has no internal grouping. To split a list into overdue / today / unscheduled segments like Today does, stack 3 `list` areas in a `col`; each carries a full `when` and filters itself (see Today in §6). Shared conditions are simply repeated in each block's `when`.
+`list` accepts optional `groupBy` values `completed`, `dropped`, `created`, `scheduled`, or `deadline`. Days descend with missing dates last. `orderBy` applies within each day and `limit` caps roots across groups. To split a list into overdue / today / unscheduled segments like Today does, stack 3 `list` areas in a `col`; each carries a full `when` and filters itself (see Today in §6). Shared conditions are simply repeated in each block's `when`.
 
 ### 4.2 grid: card grid
 

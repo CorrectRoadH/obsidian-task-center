@@ -27,7 +27,7 @@ import { todayISO } from "../dates";
  * Get the effective time value for a time filter field.
  * Uses effective dates (post-inheritance), not raw parsed values.
  */
-function effectiveTimeValue(
+export function effectiveTimeValue(
   task: EffectiveTask,
   field: QueryTimeField,
 ): string | null {

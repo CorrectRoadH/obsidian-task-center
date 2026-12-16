@@ -156,12 +156,13 @@ interface AreaBase {
 }
 
 // list：用 when 筛出并渲染一列任务卡（无 tab 级 filters，过滤只在 area 自己的 when）。
-// list 没有内部分组能力。「今日」那种「逾期 / 今日 / 未排期」三段，是用 col 容器
+// list 可按日期动态分组。「今日」那种「逾期 / 今日 / 未排期」三段，是用 col 容器
 // 叠 3 个各自带 when 的 list area 表达（每个 area 自己 filter 自己），不是一个
 // list 内部的 sections。TODO = 一个 list；今日 = col[ list, list, list ]；两者
 // 用同一个组件，差异只在布局树。旧的 QuerySection / QueryTray 顶层概念已删，
 // tray 也只是个 list area。
 interface ListArea extends AreaBase {
+  groupBy?: QueryTimeField;
   type: "list";
   when?: QueryFilters;
   orderBy?: string[];
@@ -1554,3 +1555,8 @@ US-804：TaskDetail 持有单次打开的草稿、折叠与写入状态。原地
 ## US-813 详情宿主
 
 TaskDetail 选择单一宿主，宽栏检查器在看板滚动区旁预留宽度，窄栏复用 BottomSheet。调整宽度时复用 DetailSession，任务切换或关闭后释放选中标记。完成和展开由各自控件接管。
+
+## US-814 至 US-816
+
+BottomSheet 只在触控详情启用两档手势，DetailSession 复用编辑器和动作，关闭释放手势监听。父任务选择复用任务树校验，不修改移动与撤销语义。
+列表可选 groupBy 使用既有时间字段。投影先过滤，再按有效日期倒序分桶，缺失或非法日期末置，桶内应用 orderBy 和父子关系，最后统一限制根任务数。CLI 和看板共享同一投影，groups 提供 date 与 rootIds。普通列表不返回 groups。内置 JSON 声明 completed 与 dropped，后者读取 cancelled。保存过的布局不在加载时改写。
