@@ -195,6 +195,7 @@ export class TaskCenterView extends ItemView {
   // confusing than helpful (UX.md §6.7). Capped at 20 entries (UndoStack.MAX).
   // see USER_STORIES.md
   undoStack: UndoStack;
+  private dismissUndo?: () => void;
   // US-153: ids of tasks the user just marked done via the ✔ check *in this
   // view session*. They bypass the status filter (filter.ts exemptStatusIds),
   // so a freshly-completed card lingers in place — rendered in its done state
@@ -250,7 +251,11 @@ export class TaskCenterView extends ItemView {
     this.plugin = plugin;
     this.api = plugin.api;
     this.undoStack = new UndoStack(this.app, {
-      onApplied: () => this.scheduleRefresh(),
+      onTopChanged: () => this.dismissUndo?.(),
+      onApplied: entry => {
+        this.detail.afterUndo(entry);
+        this.scheduleRefresh();
+      },
       notify: (msg, ms) => new Notice(msg, ms),
     });
     const restoredSavedView = this.initialSavedViewFromSettings();
@@ -378,6 +383,7 @@ export class TaskCenterView extends ItemView {
   }
 
   onClose(): Promise<void> {
+    this.dismissUndo?.();
     this.detail.close();
     if (this.refreshTimer !== null) {
       window.clearTimeout(this.refreshTimer);
@@ -1062,17 +1068,22 @@ export class TaskCenterView extends ItemView {
   }
 
   showUndoableNotice(message: string, duration = 5000): void {
+    this.dismissUndo?.();
     const entry = this.undoStack.latest();
     const notice = new Notice(message, duration);
     const undo = notice.messageEl.createSpan({
       text: `  ${tr("notice.undoAction")}`,
       cls: "bt-notice-undo",
     });
+    this.dismissUndo = () => {
+      this.dismissUndo = undefined;
+      undo.remove();
+      notice.hide();
+    };
     let used = false;
     undo.addEventListener("click", () => {
       if (used) return;
       used = true;
-      notice.hide();
       if (entry && this.undoStack.latest() === entry) void this.undoStack.pop();
     });
   }

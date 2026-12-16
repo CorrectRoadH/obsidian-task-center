@@ -59,7 +59,8 @@ export interface UndoStackOptions {
    * via the `notify` callback only — no refresh fires, the stack just leaves
    * the entry consumed.
    */
-  onApplied: () => void;
+  onApplied: (entry: UndoEntry) => void;
+  onTopChanged?: () => void;
   /** Toast / notice channel — kept abstract so the class is DOM-free. */
   notify: (message: string, durationMs?: number) => void;
 }
@@ -83,6 +84,7 @@ export class UndoStack {
 
   push(entry: UndoEntry): void {
     this.stack.push(entry);
+    this.opts.onTopChanged?.();
     if (this.stack.length > UndoStack.MAX) this.stack.shift();
   }
 
@@ -93,6 +95,7 @@ export class UndoStack {
       this.opts.notify("nothing to undo");
       return;
     }
+    this.opts.onTopChanged?.();
     try {
       // Reverse order: each op is "at path:line, `after` is present; replace
       // with `before`". Cross-file entries store one op per touched file, so
@@ -122,7 +125,7 @@ export class UndoStack {
         });
       }
       this.opts.notify(`undo: ${entry.label}`);
-      this.opts.onApplied();
+      this.opts.onApplied(entry);
     } catch (e) {
       this.opts.notify(`cannot undo: ${(e as Error).message}`, 4000);
       // Don't re-push the entry: the divergence means the user edited over

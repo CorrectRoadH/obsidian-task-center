@@ -10,10 +10,13 @@ import { openMobileDatePicker, openMobileTagEditor } from "./mobile-task-sheet";
 import { openParentPickerForTask } from "./parent-picker";
 import { openSourceEditShell } from "./source-actions";
 import { DetailEditor, type DetailField } from "./detail-editor";
+import type { UndoEntry } from "./undo";
 import { renderRows } from "./render/task-row";
 
 export class TaskDetail {
   private sheet: BottomSheet | null = null;
+  private session?: DetailSession;
+  afterUndo(entry: UndoEntry) { this.session?.afterUndo(entry); }
   constructor(private readonly view: TaskCenterView) {}
   close() { this.sheet?.close(); this.sheet = null; }
 
@@ -26,11 +29,15 @@ export class TaskDetail {
       fixedHandle: true,
       onClose: () => {
         session.closed = true;
-        if (this.sheet === sheet) this.sheet = null;
+        if (this.sheet === sheet) {
+          this.sheet = null;
+          this.session = undefined;
+        }
       },
       populate: () => session.render(sheet, focusChild),
     });
     this.sheet = sheet;
+    this.session = session;
     sheet.open();
   }
 }
@@ -57,14 +64,14 @@ class DetailSession {
     }
   }
 
-  private async run(operation: () => void | Promise<void>) {
+  private async run(operation: () => void | Promise<void>, checkCurrent = true) {
     if (this.busy || this.closed) return;
     this.busy = true;
     const modal = this.sheet.modalEl;
     modal.inert = true;
     modal.setAttr("aria-busy", "true");
     try {
-      this.assertCurrent();
+      if (checkCurrent) this.assertCurrent();
       await operation();
     } catch (error) {
       if (!this.closed) new Notice(tr("notice.error", { msg: (error as Error).message }), 4000);
@@ -83,6 +90,19 @@ class DetailSession {
     if (!result?.unchanged) await ready;
     await this.view.reloadTasks();
     if (!this.closed) this.refresh(result?.after ?? this.task.rawLine);
+  }
+
+  afterUndo(entry: UndoEntry) {
+    const task = this.task;
+    const changes = entry.ops.filter(op => op.path === task.path);
+    if (!changes.length) return;
+    const own = changes.find(op => op.line === task.line && op.after[0] === task.rawLine);
+    const expected = own?.before[0] ?? task.rawLine;
+    void this.run(async () => {
+      await this.view.waitForCacheUpdate([task.path]);
+      await this.view.reloadTasks();
+      if (!this.closed) this.refresh(expected);
+    }, false);
   }
 
   private refresh(expected: string) {

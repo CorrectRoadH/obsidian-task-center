@@ -287,6 +287,11 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     expect(body).toContain("Updated");
     expect(body).toContain("Draft child");
     expect(body).toContain("[x] Leaf");
+    expect(await browser.execute(() => document.querySelectorAll(".bt-notice-undo").length)).toBe(1);
+    await $(".bt-notice-undo").click();
+    await $(leaf + ".done").waitForExist({ reverse: true, timeout: 5000 });
+    await expect($(leaf)).toExist();
+    expect(await readFile(path)).toContain("[ ] Leaf");
     expect(await browser.execute(() => getComputedStyle(document.querySelector(".bt-tree-list")!).overflowY)).toBe("visible");
   });
 
