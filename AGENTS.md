@@ -190,7 +190,7 @@ If lint fails, first run `harness-lint rule explain <rule-id>` to read the speci
 <!-- BEGIN CONCORD AGENT INSTRUCTIONS -->
 ## Concord
 
-This repository uses Concord-driven development. Product contracts, executable test relationships, and engineering memory stay in repository-owned sources.
+This repository uses Concord-driven development. Product contracts and executable test relationships stay in the repository. Engineering memory lives in Nowledge Mem.
 
 Before planning, implementing, or reviewing governed work:
 
@@ -199,7 +199,7 @@ Before planning, implementing, or reviewing governed work:
 - Use `concord --skill all` only when the complete offline guide is needed.
 - Before changing behavior, read or update the owning Spec and the pages for its actual interface. Run `concord --skill document` for the document model, docs tree and complete examples. Review the prose before using `concord trace gaps --json` to inspect implementation relationships within the task's scope.
 - Write contracts as declarations of intended behavior, constraints, and acceptance. Memory holds reusable lessons; development logs, investigation timelines and delivery progress stay in the task handoff. Product workflows remain valid contract content.
-- Directly edit files under `docs/` and `memory/`, including relations. Use `concord memory search` and `concord issue search` for search. Use project tools to run tests yourself. Run `concord check` and resolve findings until it passes before declaring completion; an Issue is not a substitute for completing authorized work. Report genuine blockers as unfinished. Do not maintain a manual INDEX.
+- Directly edit files under `docs/`, including relations. Use `concord memory search` and `concord memory show` to read engineering lessons. Write with `nmem m add --space-id default -l concord-obsidian-task-center --stdin`. Keep `memory/` for historical links only. Use `concord issue search` for issues. Use project tools to run tests yourself. Run `concord check` and resolve findings until it passes before declaring completion; an Issue is not a substitute for completing authorized work. Report genuine blockers as unfinished. Do not maintain a manual INDEX.
 - For remote Issue writes, run remote preview, obtain explicit user agreement to its authorization string (or its action, target, and payload), then remote apply with `--authorize`; never infer authorization from preview success, tool availability, or permissive access.
 - Local issues work without GitHub, Linear, credentials, or connections. Use `concord new issue` for local observations; local operations never authorize remote mutations.
 - Directly edit directory-scoped `concepts.md` and `writing.md`; `concord check` validates them. Keep each concept's term, definition and explanation together; only deprecated names become terminology bans.
