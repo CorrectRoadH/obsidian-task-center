@@ -71,8 +71,14 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  font-size: 17px;
   color: var(--text-muted);
+}
+.task-center-view[data-mobile-layout="true"] :is(.bt-check, .bt-sub-check):not(.bt-check-todo, .bt-sub-check-todo) {
+  font-size: 17px;
+}
+.task-center-view[data-mobile-layout="true"] .bt-list-date .tc-fold {
+  flex-basis: 32px;
+  margin-inline-start: -4px;
 }
 .task-center-view[data-mobile-layout="true"] :is(.bt-check-done, .bt-sub-check-done) {
   color: var(--color-green);

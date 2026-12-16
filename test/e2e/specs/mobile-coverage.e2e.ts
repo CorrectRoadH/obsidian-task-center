@@ -380,6 +380,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
         return rect.top + rect.height / 2;
       };
       return {
+        glyphSizes: [check, subCheck].map(el => getComputedStyle(el).fontSize),
         progressDiff: Math.abs(center(card.querySelector<HTMLElement>(".bt-tree-toggle, .bt-tree-progress")!) - titleFirstLineCenter(title)),
         indent: subCheck.getBoundingClientRect().left - check.getBoundingClientRect().left,
         rowHeight: sub.getBoundingClientRect().height,
@@ -388,6 +389,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
       };
     }, cardSel);
 
+    expect(metrics.glyphSizes).toEqual(["0px", "0px"]);
     expect(metrics.progressDiff).toBeLessThanOrEqual(2);
     expect(metrics.indent).toBeCloseTo(14, 0);
     expect(metrics.rowHeight).toBeGreaterThanOrEqual(44);
