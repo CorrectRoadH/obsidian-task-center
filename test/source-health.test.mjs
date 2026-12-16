@@ -1,9 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 
 async function read(path) {
   return readFile(path, "utf8");
+}
+
+async function readAssembledStyles(entryPath = "src/styles/index.css") {
+  const dir = dirname(entryPath);
+  const content = await read(entryPath);
+  const parts = [];
+  for (const line of content.split(/\r?\n/)) {
+    const match = line.match(/^@import\s+["'](.+?)["'];?\s*$/);
+    if (match) {
+      parts.push(await readAssembledStyles(resolve(dir, match[1])));
+    } else {
+      parts.push(line);
+    }
+  }
+  return parts.join("\n");
 }
 
 test("US-602 quality gate rejects deprecated source dependencies", async () => {
@@ -48,7 +64,7 @@ test("US-602 quality gate pins reviewed dev-tool dependency advisories to patche
 });
 
 test("US-602 quality gate rejects Obsidian-incompatible CSS features", async () => {
-  const css = await read("styles.css");
+  const css = await readAssembledStyles();
 
   assert.doesNotMatch(css, /\bcolumn-(width|gap|span)\s*:/, "avoid multicolumn CSS in Obsidian views");
   assert.doesNotMatch(css, /\bbreak-inside\s*:/, "avoid multicolumn break-inside CSS in Obsidian views");
@@ -59,7 +75,7 @@ test("US-602 quality gate rejects Obsidian-incompatible CSS features", async () 
 });
 
 test("US-602 quality gate rejects duplicate unscheduled CSS selectors", async () => {
-  const css = await read("styles.css");
+  const css = await readAssembledStyles();
   const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const count = [...withoutComments.matchAll(/\.task-center-view\s+\.bt-unscheduled-col-head\s*\{/g)].length;
 
@@ -72,7 +88,7 @@ test("US-102/US-305: month mini cards expose distinct todo/done/dropped states",
   // Month rendering lives in the extracted calendar render module
   // (ARCHITECTURE §7.14 step9); the mini-card status contract is asserted there.
   const source = await read("src/view/render/calendar.ts");
-  const css = await read("styles.css");
+  const css = await readAssembledStyles();
 
   assert.match(
     source,

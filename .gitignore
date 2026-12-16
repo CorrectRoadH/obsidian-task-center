@@ -1,6 +1,7 @@
 node_modules/
 main.js
 main.js.map
+styles.css
 data.json
 .DS_Store
 ._*
