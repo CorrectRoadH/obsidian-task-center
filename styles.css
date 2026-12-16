@@ -5438,6 +5438,11 @@
   width: min(440px, 100%);
   --tc-detail-hit: 44px;
 }
+.is-mobile .modal.bt-detail-sheet.task-center-obsidian-mobile-sheet {
+  --tc-detail-bottom: max(72px, var(--tc-vv-offset, 0px));
+  margin-bottom: calc(var(--tc-detail-bottom) - var(--tc-vv-offset, 0px));
+  max-height: min(70vh, calc(100dvh - var(--tc-detail-bottom) - env(safe-area-inset-top, 0px) - 12px));
+}
 .bt-detail-sheet .modal-header {
   margin: 0;
   padding-block: 0;
