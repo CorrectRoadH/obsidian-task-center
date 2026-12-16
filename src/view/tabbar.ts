@@ -11,7 +11,7 @@ import { BottomSheet } from "./bottom-sheet";
 import { attachLongPress } from "./touch";
 
 import { normalizeQueryPreset, sameQueryPresetContent } from "../saved-views";
-import { countTopLevel, recomputeTopLevelInQuery } from "../task-tree";
+import { workflows, countTopLevel, recomputeTopLevelInQuery } from "../task-tree";
 import { todayISO, addDays, startOfWeek, startOfMonth, endOfMonth } from "../dates";
 import {
   copySavedView,
@@ -117,9 +117,22 @@ export function renderTabBar(v: TaskCenterView, parent: HTMLElement): void {
   if (v.contentEl.dataset.paneLayout === "narrow") {
     const actions = tail.createEl("button", { cls: "bt-tabbar-tail-btn" });
     setIcon(actions, "ellipsis");
-    actions.setAttr("aria-label", tr("savedViews.manage") + " / " + tr("toolbar.settings"));
+    actions.setAttr("aria-label", tr("flow.title") + " / " + tr("savedViews.manage") + " / " + tr("toolbar.settings"));
     actions.addEventListener("click", event => {
       const menu = new Menu();
+      if (!v.editingLayout) {
+        if (v.workflow) menu.addItem(item => item.setTitle(tr("flow.back")).onClick(() => {
+          v.workflow = undefined;
+          v.render();
+        }));
+        for (const group of workflows) {
+          menu.addItem(item => item.setTitle(tr(`flow.${group}`)).setChecked(v.workflow === group).onClick(() => {
+            v.workflow = group;
+            v.render();
+          }));
+        }
+        menu.addSeparator();
+      }
       menu.addItem(item => item.setTitle(tr("savedViews.manage")).onClick(() => openManageTabsSheet(v)));
       if (!mobileLayout) {
         menu.addItem(item => item.setTitle(tr(v.editingLayout ? "design.finish" : "design.edit")).onClick(() => v.toggleLayout()));

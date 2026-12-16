@@ -41,7 +41,7 @@ export function renderToolbar(v: TaskCenterView, parent: HTMLElement): void {
 
   const utility = mainRow.createDiv({ cls: "bt-toolbar-utility" });
 
-  if (!v.editingLayout) {
+  if (!narrow && !v.editingLayout) {
     const select = utility.createEl("select", { cls: "tc-workflow" });
     select.setAttr("aria-label", tr("flow.title"));
     select.createEl("option", { value: "", text: tr(v.workflow ? "flow.back" : "flow.title") });

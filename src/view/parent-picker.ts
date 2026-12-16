@@ -16,6 +16,7 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
     let selectedId: string | null = null;
     let sheetBody: HTMLElement;
     let candidateList: HTMLElement;
+    let effect: HTMLElement;
     let confirmButton: HTMLButtonElement;
     let sheet: BottomSheet | null = null;
     const finish = (value: string | null) => {
@@ -151,6 +152,10 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
         candidateList.createDiv({ cls: "bt-sheet-empty", text: tr("sheet.parentPickerEmpty") });
       }
       const selected = selectedId ? effectiveById.get(selectedId) : null;
+      effect.setText(selected
+        ? tr("sheet.parentPickerEffect") + " " + (t.effectiveScheduled ?? tr("sheet.unscheduled"))
+          + " → " + (selected.effectiveScheduled ?? tr("sheet.unscheduled"))
+        : tr("sheet.parentPickerEffect"));
       confirmButton.disabled = !selected;
       confirmButton.setText(
         selected
@@ -179,7 +184,7 @@ export function openParentPickerForTask(v: TaskCenterView, t: EffectiveTask): Pr
 
         candidateList = sheetBody.createDiv({ cls: "bt-parent-picker-list" });
         const footer = sheetBody.createDiv({ cls: "bt-parent-picker-footer" });
-        footer.createDiv({ cls: "bt-parent-picker-effect", text: tr("sheet.parentPickerEffect") });
+        effect = footer.createDiv({ cls: "bt-parent-picker-effect" });
         confirmButton = footer.createEl("button", {
           cls: "bt-sheet-action bt-parent-picker-confirm",
           text: tr("sheet.parentPickerNeedsSelection"),

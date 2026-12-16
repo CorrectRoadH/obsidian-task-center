@@ -220,7 +220,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
           const rows = Array.from(document.querySelectorAll<HTMLElement>(".bt-header, .bt-tabbar, .bt-body, .bt-week"));
           return keys.length === 7 && new Set(keys.map(k => k.offsetTop)).size === 1 &&
             rows.every(row => row.scrollWidth <= row.clientWidth + 1);
-        }));
+        }), { timeoutMsg: `Seven days must fit without overflow at ${width}px` });
         await expect($('[data-task-id="Tasks/Inbox.md:L3"]')).toBeDisplayed();
       }
       await resize(390);
@@ -621,6 +621,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
 
     await $(`.task-center-bottom-sheet [data-parent-candidate-id="${parentId}"]`).click();
     await expect($(".task-center-bottom-sheet [data-parent-confirm='true']")).toBeEnabled();
+    await expect($(".bt-parent-picker-effect")).toHaveText(expect.stringContaining(`${today} → ${today}`));
     await $(".task-center-bottom-sheet [data-parent-confirm='true']").click();
 
     await browser.waitUntil(

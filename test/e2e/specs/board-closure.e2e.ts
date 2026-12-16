@@ -233,9 +233,12 @@ describe("Board closure regressions", () => {
       view.render();
     });
     try {
+      await $('.task-center-view[data-pane-layout="wide"]').waitForDisplayed();
       await $(".tc-capture input").setValue("closure one");
       await $(".tc-task-matches button").waitForDisplayed();
       await $(".tc-task-matches button").click();
+      await $(".bt-detail-sheet .bt-detail-title").waitForDisplayed();
+      await expect($(".bt-detail-sheet .bt-detail-title")).toHaveText("closure one");
       await $(".tc-dock-action").waitForDisplayed();
       await $(".tc-dock-action").click();
       await $(".tc-inspector [data-mobile-detail-action='more']").click();

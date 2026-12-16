@@ -32,6 +32,9 @@ export function attachTaskSearch(input: HTMLInputElement, host: HTMLElement, loa
       const row = results.createEl("button", { type: "button" });
       row.createSpan({ text: titleText(task.title) });
       row.createEl("small", { text: task.path });
+      // Keep the input focused until click. Some hosts blur it on mousedown
+      // without focusing the button, which otherwise removes the result.
+      row.onmousedown = event => event.preventDefault();
       row.onclick = () => { clear(); select(task); };
     }
   };

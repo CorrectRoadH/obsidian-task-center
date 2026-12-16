@@ -6192,5 +6192,13 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   overflow-y: auto;
   padding: 0 2px;
 }
+.task-center-view[data-pane-layout=narrow] .bt-tabbar .bt-tab {
+  flex: 0 1 auto;
+  min-width: 44px;
+}
+.task-center-view[data-pane-layout=narrow] .bt-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* src/styles/index.css */
