@@ -116,9 +116,16 @@
   gap: 3px 5px;
   min-width: 0;
 }
-.task-center-view .bt-card-tags {
-  margin-top: 5px;
+.task-center-view .bt-card-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
   margin-left: 24px;
+  min-width: 0;
+}
+.task-center-view .bt-card-tags {
+  margin-top: 2px;
 }
 .task-center-view .bt-task-tag {
   max-width: 100%;
@@ -131,8 +138,7 @@
   overflow-wrap: anywhere;
 }
 .task-center-view .bt-card-meta {
-  margin-top: 5px;
-  margin-left: 24px;
+  min-width: 0;
   align-items: center;
   font-variant-numeric: tabular-nums;
   display: flex;
@@ -141,6 +147,7 @@
   font-size: var(--tc-caption);
   color: var(--text-muted);
 }
+.task-center-view .bt-card-meta > span { margin-top: 2px; }
 .task-center-view .bt-meta-est { color: var(--text-muted); }
 .task-center-view :is(.bt-meta-deadline, .bt-meta-sched) {
   display: inline-flex;
@@ -185,7 +192,7 @@
 }
 
 .task-center-view .bt-card-children {
-  margin-top: 4px;
+  margin-top: 0;
   margin-left: 14px;
   display: flex;
   flex-direction: column;
@@ -196,8 +203,8 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  padding: 4px 7px 4px 8px;
-  font-size: 11px;
+  padding: 3px 0;
+  font-size: var(--font-ui-smaller, 13px);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -287,8 +294,8 @@
   background: var(--background-modifier-hover);
 }
 .task-center-view[data-mobile-layout="true"] .bt-tree-toggle {
-  min-height: 44px;
   min-width: 44px;
+  position: relative;
 }
 .task-center-view .bt-tree-toggle svg {
   display: block;

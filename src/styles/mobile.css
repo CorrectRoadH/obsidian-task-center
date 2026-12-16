@@ -47,40 +47,49 @@
   );
 }
 
-  .task-center-view[data-mobile-layout="true"] .bt-card-tags,
-  .task-center-view[data-mobile-layout="true"] .bt-card-meta {
-    /* 32px control, -4px leading margin and 8px gap align with the title. */
-    margin-left: 36px;
-  }
-
-  /* Bigger touch target for the checkbox toggle. The visible circle stays
-     32px (US-505 compact card) but the HIT area extends to ≥44px via an
-     invisible overlay — UX-mobile §0.3 requires 44px targets and the check
-     is the single most-tapped control on the board.
-     US-505 alignment note: the row is `align-items: flex-start`, so any top
-     margin shifts the check off the first title line; keep only the `-4px`
-     horizontal nudge that aligns the check's optical left with the card
-     padding. */
-  .task-center-view[data-mobile-layout="true"] .bt-check,
-  .task-center-view[data-mobile-layout="true"] .bt-sub-check {
-    min-width: 32px;
-    min-height: 32px;
-    margin: 0 0 0 -4px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-  }
-  .task-center-view[data-mobile-layout="true"] .bt-check::before,
-  .task-center-view[data-mobile-layout="true"] .bt-sub-check::before {
-    content: "";
-    position: absolute;
-    inset: -6px;
-  }
-  .task-center-view[data-mobile-layout="true"] .bt-card-title,
-  .task-center-view[data-mobile-layout="true"] .bt-subcard-title {
-    padding-top: 7px;
-  }
+/* US-803. The first line owns the vertical rhythm, including on branch rows. */
+.task-center-view[data-mobile-layout="true"] .bt-card-info {
+  margin-left: 34px;
+}
+.task-center-view[data-mobile-layout="true"] .bt-card-children {
+  gap: 0;
+}
+.task-center-view[data-mobile-layout="true"] .bt-subcard {
+  border-width: 0;
+  padding: 6px 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: var(--font-ui-small, 14px);
+}
+.task-center-view[data-mobile-layout="true"] :is(.bt-check, .bt-sub-check) {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  margin: 0 0 0 -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-size: 17px;
+  color: var(--text-muted);
+}
+.task-center-view[data-mobile-layout="true"] :is(.bt-check-done, .bt-sub-check-done) {
+  color: var(--color-green);
+}
+.task-center-view[data-mobile-layout="true"] :is(.bt-tree-toggle, .bt-tree-progress) {
+  height: 32px;
+  min-height: 32px;
+}
+.task-center-view[data-mobile-layout="true"] :is(.bt-check, .bt-sub-check, .bt-tree-toggle)::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.task-center-view[data-mobile-layout="true"] .bt-tree-toggle::before { inset-inline: 0; }
+.task-center-view[data-mobile-layout="true"] :is(.bt-card-title, .bt-subcard-title, .bt-sub-est) {
+  padding-top: 6px;
+  line-height: 20px;
+}
 
   /* Swipe confirm feedback (US-508): below 50% the card stays visually
      quiet. Once the user crosses half the card width, JS marks the card
@@ -239,13 +248,6 @@
 }
 
 /* Long-press card action sheet (UX-mobile.md §5.1 / US-506). */
-.task-center-bottom-sheet .bt-sheet-source {
-  font-size: 11px;
-  color: var(--text-faint);
-  text-align: center;
-  margin: 4px 0 12px;
-  font-family: var(--font-monospace);
-}
 .task-center-bottom-sheet .bt-sheet-actions {
   display: flex;
   flex-direction: column;
@@ -265,126 +267,11 @@
 .task-center-bottom-sheet .bt-sheet-action:active {
   background: var(--background-modifier-hover);
 }
-.task-center-bottom-sheet .bt-sheet-action-danger {
-  border-color: color-mix(in srgb, var(--color-red) 35%, var(--background-modifier-border));
-  color: var(--color-red);
-}
-.task-center-bottom-sheet .bt-sheet-action-secondary {
-  background: var(--background-primary);
-}
 .task-center-bottom-sheet .bt-sheet-action-disabled {
   opacity: 0.4;
   pointer-events: none;
 }
 
-.task-center-bottom-sheet .bt-mobile-task-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.task-center-bottom-sheet .bt-mobile-task-detail-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.task-center-bottom-sheet .bt-mobile-task-detail-meta span {
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: var(--tc-radius-pill);
-  background: var(--background-secondary);
-  color: var(--text-muted);
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Legacy flat-list selectors kept for any other usage sites */
-.task-center-bottom-sheet .bt-mobile-task-detail-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-.task-center-bottom-sheet .bt-mobile-task-detail-secondary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-
-/* ── Redesigned task detail modal (primary / reschedule / secondary / danger) ── */
-
-/* Primary: Done button — full-width, visually weighted */
-.task-center-bottom-sheet .bt-mobile-task-detail-primary {
-  display: flex;
-  flex-direction: column;
-}
-.task-center-bottom-sheet .bt-sheet-action-done {
-  font-size: 15px;
-  font-weight: 700;
-  text-align: center;
-  padding: 14px;
-  background: color-mix(in srgb, var(--color-green) 12%, var(--background-secondary));
-  border-color: color-mix(in srgb, var(--color-green) 28%, var(--background-modifier-border));
-  color: var(--color-green);
-}
-.task-center-bottom-sheet .bt-sheet-action-done.bt-sheet-action-done-active {
-  background: var(--background-secondary);
-  border-color: var(--background-modifier-border);
-  color: var(--text-muted);
-}
-
-/* Quick reschedule: 3-column chip row + optional clear link */
-.task-center-bottom-sheet .bt-mobile-task-detail-reschedule {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.task-center-bottom-sheet .bt-mobile-task-detail-quick-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.task-center-bottom-sheet .bt-sheet-quick-btn {
-  min-height: 44px;
-  padding: 6px 4px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 8px;
-  background: var(--background-secondary);
-  color: var(--text-normal);
-  font-size: 13px;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.task-center-bottom-sheet .bt-sheet-quick-btn:active {
-  background: var(--background-modifier-hover);
-}
-.task-center-bottom-sheet .bt-sheet-quick-btn.active {
-  border-color: var(--interactive-accent);
-  background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
-  color: var(--interactive-accent);
-  font-weight: 600;
-}
-/* Clear schedule: subtle text link below the chip row */
-.task-center-bottom-sheet .bt-sheet-clear-btn {
-  width: 100%;
-  padding: 4px;
-  background: transparent;
-  border: none;
-  color: var(--text-faint);
-  font-size: 12px;
-  text-align: center;
-  cursor: pointer;
-}
-.task-center-bottom-sheet .bt-sheet-clear-btn:active {
-  color: var(--text-muted);
-}
-
-/* Danger zone: separator + abandon button */
-.task-center-bottom-sheet .bt-mobile-task-detail-danger {
-  padding-top: 6px;
-  border-top: 1px solid var(--background-modifier-border);
-}
 .task-center-bottom-sheet .bt-mobile-date-sheet {
   display: flex;
   flex-direction: column;
@@ -759,46 +646,4 @@
   .task-center-view .bt-card[data-swipe-ready="true"]::after {
     animation-duration: 50ms;
   }
-}
-
-.task-center-bottom-sheet .bt-tree-path,
-.task-center-bottom-sheet .bt-tree-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.task-center-bottom-sheet .bt-tree-form input {
-  flex: 1 1 120px;
-  min-width: 0;
-  font-size: 16px;
-}
-.task-center-bottom-sheet .bt-tree-list {
-  display: grid;
-  max-height: 22vh;
-  overflow-y: auto;
-}
-.task-center-bottom-sheet .bt-tree-link {
-  justify-content: flex-start;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  height: auto;
-  min-height: 40px;
-  color: var(--text-accent);
-  background: transparent;
-  box-shadow: none;
-}
-.task-center-bottom-sheet .bt-tree-path .bt-tree-link::before {
-  content: "‹";
-  margin-right: 6px;
-}
-.task-center-bottom-sheet .bt-mobile-task-detail-secondary {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-}
-.task-center-bottom-sheet .bt-tree-form,
-.task-center-bottom-sheet [data-mobile-detail-action="promote"] {
-  grid-column: 1 / -1;
-  height: auto;
-  white-space: normal;
 }

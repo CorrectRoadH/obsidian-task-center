@@ -53,12 +53,14 @@ export interface BottomSheetOptions {
   title: string;
   /** Optional semantic class for layout variants. */
   sheetClass?: string;
+  /** Place the grab handle above the heading, outside the scroll area. */
+  fixedHandle?: boolean;
   /**
    * Called once on open, after the title is in the DOM. Append your rows
    * to `contentEl`. Anything you wire here is torn down when the user
    * dismisses the sheet.
    */
-  populate: (contentEl: HTMLElement) => void;
+  populate: (contentEl: HTMLElement, titleEl: HTMLElement) => void;
   /** Optional close hook, useful for promise-based pickers. */
   onClose?: () => void;
 }
@@ -82,6 +84,7 @@ export class BottomSheet extends Modal {
     if (Platform.isMobile) {
       const handle = contentEl.createDiv({ cls: "bt-sheet-handle" });
       handle.setAttr("aria-hidden", "true");
+      if (this.opts.fixedHandle) modalEl.prepend(handle);
       this.wireSwipeDown(handle);
       this.wireSwipeDown(this.titleEl);
       // Sheets with inputs (tag editor, parent picker, query DSL) must not
@@ -91,7 +94,7 @@ export class BottomSheet extends Modal {
 
     this.titleEl.setText(this.opts.title);
 
-    this.opts.populate(contentEl);
+    this.opts.populate(contentEl, this.titleEl);
   }
 
   /**
@@ -103,6 +106,7 @@ export class BottomSheet extends Modal {
   private wireSwipeDown(grabEl: HTMLElement): void {
     grabEl.addClass("bt-sheet-grab");
     grabEl.addEventListener("pointerdown", (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest("button")) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const startY = e.clientY;
       const setDrag = (px: number) => {

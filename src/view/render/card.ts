@@ -78,10 +78,11 @@ export function renderCard(
   // are not flagged.
   if (v.justCompletedIds.has(t.id)) card.dataset.justCompleted = "true";
 
-  renderTaskTags(card, t.tags, "bt-card-tags");
+  const info = card.createDiv({ cls: "bt-card-info" });
+  renderTaskTags(info, t.tags, "bt-card-tags");
 
   // Meta row
-  const meta = card.createDiv({ cls: "bt-card-meta" });
+  const meta = info.createDiv({ cls: "bt-card-meta" });
   // task #43: route est/act labels through tr() so a CN session reads
   // "预估 30m / 实际 25m" instead of the raw English literals.
   if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }), cls: "bt-meta-est" });

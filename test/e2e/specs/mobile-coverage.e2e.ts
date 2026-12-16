@@ -259,6 +259,8 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await $('[data-related-task="Tasks/Inbox.md:L2"]').click();
     await expect($('[data-related-task="Tasks/Inbox.md:L3"]')).toExist();
     const promote = "[data-mobile-detail-action='promote']";
+    await expect($(promote)).not.toBeDisplayed();
+    await $("[data-mobile-detail-action='more']").click();
     await $(promote).click();
     expect(await readFile(path)).toBe(initial);
     await $(promote).click();
@@ -299,11 +301,17 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
         return rect.top + rect.height / 2;
       };
       return {
+        progressDiff: Math.abs(center(card.querySelector<HTMLElement>(".bt-tree-toggle, .bt-tree-progress")!) - titleFirstLineCenter(title)),
+        indent: subCheck.getBoundingClientRect().left - check.getBoundingClientRect().left,
+        rowHeight: sub.getBoundingClientRect().height,
         cardDiff: Math.abs(center(check) - titleFirstLineCenter(title)),
         subDiff: Math.abs(center(subCheck) - titleFirstLineCenter(subTitle)),
       };
     }, cardSel);
 
+    expect(metrics.progressDiff).toBeLessThanOrEqual(2);
+    expect(metrics.indent).toBeCloseTo(14, 0);
+    expect(metrics.rowHeight).toBeGreaterThanOrEqual(44);
     expect(metrics.cardDiff).toBeLessThanOrEqual(2);
     expect(metrics.subDiff).toBeLessThanOrEqual(2);
   });
@@ -362,6 +370,11 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await expect($(".task-center-bottom-sheet [data-mobile-detail-action='source']")).toExist();
     await expect($("[data-source-edit-shell]")).not.toExist();
 
+    const dates = await browser.execute(() =>
+      Array.from(document.querySelectorAll(".bt-detail-dates button"), button => button.getBoundingClientRect().top),
+    );
+    expect(dates).toHaveLength(4);
+    expect(Math.max(...dates) - Math.min(...dates)).toBeLessThan(1);
     await $(".task-center-bottom-sheet [data-mobile-detail-action='schedule']").click();
     await $(".task-center-bottom-sheet .bt-mobile-date-sheet").waitForExist({
       timeout: 3000,
@@ -510,6 +523,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await ensureCardVisible(`.task-center-view [data-task-id="${childId}"]`);
     await $(`.task-center-view [data-task-id="${childId}"]`).click();
     await $(".task-center-bottom-sheet .bt-mobile-task-detail").waitForExist({ timeout: 3000 });
+    await $("[data-mobile-detail-action='more']").click();
     await $(".task-center-bottom-sheet [data-mobile-detail-action='nest']").click();
 
     await $(".task-center-bottom-sheet [data-parent-picker='true']").waitForExist({

@@ -1,4 +1,4 @@
-import { Notice } from "obsidian";
+import { Notice, setIcon } from "obsidian";
 import type { TaskCenterView } from "../view";
 import type { EffectiveTask } from "../task-tree";
 import { t as tr } from "../i18n";
@@ -59,8 +59,10 @@ export class TaskDetail {
 
     this.sheet = sheet = new BottomSheet(v.app, {
       title: t.title,
+      sheetClass: "bt-detail-sheet",
+      fixedHandle: true,
       onClose: () => { if (this.sheet === sheet) this.sheet = null; },
-      populate: (el) => {
+      populate: (el, heading) => {
         const detail = el.createDiv({ cls: "bt-mobile-task-detail" });
 
         const path = tree.ancestors(t);
@@ -78,24 +80,21 @@ export class TaskDetail {
           for (const ancestor of path) jump(ancestor, trail);
         }
 
-        // Source + meta chips
-        detail.createDiv({ cls: "bt-sheet-source", text: `${t.path}:L${t.line + 1}` });
-        const meta = detail.createDiv({ cls: "bt-mobile-task-detail-meta" });
-        if (t.effectiveScheduled) meta.createSpan({ text: `⏳ ${t.effectiveScheduled}` });
-        else meta.createSpan({ text: tr("sheet.unscheduled") });
-        if (t.effectiveDeadline) meta.createSpan({ text: `📅 ${t.effectiveDeadline}` });
+        const meta = detail.createDiv({ cls: "bt-detail-meta" });
+        if (t.effectiveScheduled) meta.createSpan({ text: t.effectiveScheduled });
+        if (t.effectiveDeadline) meta.createSpan({ text: tr("meta.due") + " " + t.effectiveDeadline });
         if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
         if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }) });
         for (const tag of taskDisplayTags(t.tags)) meta.createSpan({ text: tag });
 
-        // ── Primary: Done ──────────────────────────────────
-        const primaryZone = detail.createDiv({ cls: "bt-mobile-task-detail-primary" });
+        heading.empty();
         const isDone = t.effectiveStatus === "done";
-        const doneBtn = primaryZone.createEl("button", {
-          cls: "bt-sheet-action bt-sheet-action-done" + (isDone ? " bt-sheet-action-done-active" : ""),
-          text: isDone ? tr("sheet.markUndone") : tr("sheet.done"),
-        });
+        const doneBtn = heading.createEl("button", { cls: "bt-detail-check" });
         doneBtn.dataset.mobileDetailAction = "done";
+        doneBtn.setAttr("aria-label", isDone ? tr("ctx.markTodo") : tr("ctx.markDone"));
+        doneBtn.setAttr("aria-pressed", String(isDone));
+        setIcon(doneBtn, isDone ? "circle-check" : "circle");
+        heading.createSpan({ text: t.title });
         doneBtn.addEventListener("click", () => {
           sheet?.close();
           if (tree !== v.tree) { new Notice(tr("tree.changed")); return; }
@@ -103,8 +102,7 @@ export class TaskDetail {
         });
 
         // ── Quick reschedule ───────────────────────────────
-        const rescheduleZone = detail.createDiv({ cls: "bt-mobile-task-detail-reschedule" });
-        const quickRow = rescheduleZone.createDiv({ cls: "bt-mobile-task-detail-quick-row" });
+        const quickRow = detail.createDiv({ cls: "bt-detail-dates" });
 
         const today = todayISO();
         const tomorrow = addDays(today, 1);
@@ -129,8 +127,8 @@ export class TaskDetail {
         pickerBtn.dataset.mobileDetailAction = "schedule";
         pickerBtn.addEventListener("click", () => { void run(scheduleWithPicker); });
 
-        if (t.effectiveScheduled) {
-          const clearBtn = rescheduleZone.createEl("button", {
+        if (t.scheduled) {
+          const clearBtn = meta.createEl("button", {
             cls: "bt-sheet-clear-btn",
             text: tr("sheet.clearSchedule"),
           });
@@ -138,27 +136,25 @@ export class TaskDetail {
           clearBtn.addEventListener("click", () => { void run(() => scheduleTo(null)); });
         }
 
-        const children = tree.direct(t.id);
-        if (children.length) {
-          const group = detail.createDiv({ cls: "bt-tree-list" });
-          for (const child of children) jump(child, group);
-        }
-
-        // ── Secondary actions ──────────────────────────────
-        const secondary = detail.createDiv({ cls: "bt-mobile-task-detail-secondary" });
-        const secondaryAction = (id: string, text: string, fn: () => Promise<unknown>) => {
-          const btn = secondary.createEl("button", { cls: "bt-sheet-action bt-sheet-action-secondary", text });
-          btn.dataset.mobileDetailAction = id;
-          btn.addEventListener("click", () => { void run(fn); });
-        };
-        const editField = (id: string, label: string, initial: string, type: string,
-          save: (value: string) => Promise<void>) => {
-          const button = secondary.createEl("button", { cls: "bt-sheet-action bt-sheet-action-secondary", text: label });
+        const tools = detail.createDiv({ cls: "bt-detail-tools" });
+        const secondary = detail.createDiv({ cls: "bt-detail-more" });
+        secondary.hidden = true;
+        const action = (container: HTMLElement, id: string, label: string, icon: string) => {
+          const button = container.createEl("button");
           button.dataset.mobileDetailAction = id;
+          setIcon(button.createSpan(), icon);
+          button.createSpan({ text: label });
+          return button;
+        };
+        const formSlot = detail.createDiv({ cls: "bt-detail-editor" });
+        const editField = (id: string, label: string, icon: string, initial: string, type: string,
+          save: (value: string) => Promise<void>) => {
+          const button = action(id === "add-child" ? tools : secondary, id, label, icon);
           button.onclick = () => {
-            secondary.querySelector(".bt-tree-form")?.remove();
-            const form = secondary.createEl("form", { cls: "bt-tree-form" });
-            button.after(form);
+            formSlot.empty();
+            if (id === "add-child") tools.after(formSlot);
+            else button.after(formSlot);
+            const form = formSlot.createEl("form", { cls: "bt-tree-form" });
             const input = form.createEl("input");
             input.type = type;
             input.value = initial;
@@ -178,26 +174,25 @@ export class TaskDetail {
           };
           return button;
         };
-        const add = editField("add-child", tr("tree.add"), "", "text", text => v.actions.addChild(t, text));
-        editField("rename", tr("tree.rename"), t.title, "text", async text => {
+        const add = editField("add-child", tr("tree.add"), "plus", "", "text", text => v.actions.addChild(t, text));
+        editField("rename", tr("tree.rename"), "pencil", t.title, "text", async text => {
           v.recordUndoableWrite("rename", t, await api.rename(t.id, text), tr("tree.saved"));
         });
-        editField("deadline", tr("tree.deadline"), t.deadline ?? "", "date", async date => {
+        editField("deadline", tr("tree.deadline"), "calendar-clock", t.deadline ?? "", "date", async date => {
           v.recordUndoableWrite("deadline", t, await api.deadline(t.id, date || null), tr("tree.saved"));
         });
-        editField("estimate", tr("tree.estimate"), t.estimate?.toString() ?? "", "number", async minutes => {
+        editField("estimate", tr("tree.estimate"), "timer", t.estimate?.toString() ?? "", "number", async minutes => {
           v.recordUndoableWrite("estimate", t, await api.estimate(t.id, minutes ? Number(minutes) : null), tr("tree.saved"));
         });
         if (focusChild) add.click();
         if (parent) {
-          const promote = secondary.createEl("button", { cls: "bt-sheet-action bt-sheet-action-secondary", text: tr("tree.promote") });
-          promote.dataset.mobileDetailAction = "promote";
+          const promote = action(secondary, "promote", tr("tree.promote"), "outdent");
           promote.onclick = () => {
             promote.setText(tr("tree.confirm", { title: parent.title }));
             promote.onclick = () => { void run(() => v.actions.promote(t, parent)); };
           };
         }
-        secondaryAction("tag", tr("sheet.editTag"), async () => {
+        action(tools, "tag", tr("savedViews.tag"), "tag").onclick = () => void run(async () => {
           const initialTags = taskDisplayTags(t.tags);
           const initialSet = new Set(initialTags);
           const suggestions = taskDisplayTags(
@@ -207,26 +202,31 @@ export class TaskDetail {
           assertCurrent();
           if (edit !== null) await v.actions.editTags(t, edit);
         });
-        secondaryAction("nest", tr("sheet.nest"), async () => {
+        const more = action(tools, "more", tr("savedViews.more"), "ellipsis");
+        more.setAttr("aria-expanded", "false");
+        more.onclick = () => {
+          secondary.hidden = !secondary.hidden;
+          more.setAttr("aria-expanded", String(!secondary.hidden));
+        };
+        action(secondary, "nest", tr("sheet.nest"), "indent").onclick = () => void run(async () => {
           const parentId = await openParentPickerForTask(v, t);
           assertCurrent();
           if (parentId !== null) await v.actions.move(t, parentId);
         });
-        secondaryAction("source", tr("sheet.editSource"), () => openSourceEditShell(v, t));
+        action(secondary, "drop", tr("sheet.drop"), "circle-slash").onclick = () => void run(async () => {
+          const r = await api.drop(t.id);
+          v.recordUndoableWrite("drop", t, r, tr("trash.dropped"));
+        });
 
-        // ── Danger zone ────────────────────────────────────
-        const dangerZone = detail.createDiv({ cls: "bt-mobile-task-detail-danger" });
-        const dropBtn = dangerZone.createEl("button", {
-          cls: "bt-sheet-action bt-sheet-action-danger",
-          text: tr("sheet.drop"),
-        });
-        dropBtn.dataset.mobileDetailAction = "drop";
-        dropBtn.addEventListener("click", () => {
-          void run(async () => {
-            const r = await api.drop(t.id);
-            v.recordUndoableWrite("drop", t, r, tr("trash.dropped"));
-          });
-        });
+        const children = tree.direct(t.id);
+        if (children.length) {
+          const group = detail.createDiv({ cls: "bt-tree-list" });
+          for (const child of children) jump(child, group);
+        }
+        const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
+        source.title = t.path + ":L" + (t.line + 1);
+        source.createSpan({ cls: "bt-detail-path", text: source.title });
+        source.onclick = () => void run(() => openSourceEditShell(v, t));
       },
     });
     sheet.open();
