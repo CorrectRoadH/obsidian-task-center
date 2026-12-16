@@ -97,7 +97,7 @@ export class TaskCenterApi {
     return api;
   }
 
-  private issueRefs(tasks: ParsedTask[]): ParsedTask[] {
+  private issueRefs<T extends ParsedTask>(tasks: T[]): T[] {
     for (const task of tasks) this.issuedHashes.set(task.id, task.hash);
     return tasks;
   }
@@ -115,7 +115,7 @@ export class TaskCenterApi {
     return this.cache.ensureAll();
   }
 
-  async list(filters: ListFilters): Promise<ParsedTask[]> {
+  async list(filters: ListFilters): Promise<EffectiveTask[]> {
     const all = await this.cache.ensureAll();
     if (filters.parent) {
       const parent = await this.show(filters.parent);
@@ -130,6 +130,14 @@ export class TaskCenterApi {
     const task = await this.resolveRef(id);
     if (!task) throw new TaskWriterError("not_found", `no task matches ${id}`);
     return task;
+  }
+
+  async showEffective(id: string) {
+    const task = await this.show(id);
+    const file = await this.cache.ensureFile(task.path);
+    const detail = file && deriveEffectiveTasks(file.tasks).find(t => t.id === task.id && t.hash === task.hash);
+    if (!detail) throw new TaskWriterError("not_found", `no task matches ${id}`);
+    return { ...task, effectiveStatus: detail.effectiveStatus };
   }
 
   async identify(id: string) {

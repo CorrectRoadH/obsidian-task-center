@@ -68,6 +68,8 @@ If `obsidian task-center` works but a specific verb is missing, the vault is run
 
 ### `task-center:list [filters]`
 
+For a complete actionable inventory, run `obsidian task-center:list status=open format=json`. In list and show JSON, `status` describes the source checkbox and `effectiveStatus` includes inherited state. A child with `status=todo` and `effectiveStatus=done` is already complete. Exclude inherited terminal tasks from follow-up suggestions. For Markdown suggestions, match the date style in text output. The raw line preserves historical syntax.
+
 Read-only. All formats default to 20 open tasks. Use `list all format=json` to export every raw task including children under closed parents. Explicit filters default to open tasks without truncation. `status=open` includes actionable pending and in-progress tasks. Other statuses match the exact checkbox. Choose `today`, `tomorrow`, `week`, `inbox` or `overdue` as a list flag or standalone verb. Today, overdue and inbox match the brief groups. Use `past-deadline` for overdue deadlines alone. `task-center:next` returns the first five recommendations. Check for an error line even on exit code zero.
 
 ```

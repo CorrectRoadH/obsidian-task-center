@@ -1,7 +1,9 @@
 import {
   ParsedTask,
   TaskStatus,
+  TaskFormatFlavor,
 } from "./types";
+import { TASK_DATE_EMOJI } from "./task-line";
 import { t as tr } from "./i18n";
 import { cliGroupingLabel, normalizeGroupingTags } from "./grouping";
 import type { EffectiveTask } from "./task-tree";
@@ -45,6 +47,19 @@ function statusCheckbox(s: TaskStatus): string {
 
 export interface CliFormatOptions {
   groupingTags?: string[];
+  taskFormatFlavor?: TaskFormatFlavor;
+}
+
+type DisplayTask = ParsedTask & Partial<Pick<EffectiveTask, "effectiveStatus">>;
+
+function displayStatus(task: DisplayTask): string {
+  const status = task.effectiveStatus ?? task.status;
+  return statusCheckbox(status) + (status === task.status ? "" : ` (raw=${task.status})`);
+}
+
+function dateText(field: keyof typeof TASK_DATE_EMOJI, date: string | null, opts: CliFormatOptions): string {
+  if (!date) return "—";
+  return opts.taskFormatFlavor === "dataview" ? `[${field}:: ${date}]` : `${TASK_DATE_EMOJI[field]} ${date}`;
 }
 
 function extractGrouping(tags: string[], opts: CliFormatOptions = {}): string {
@@ -56,27 +71,27 @@ function extractGrouping(tags: string[], opts: CliFormatOptions = {}): string {
 // into write verbs. Status, quadrant, and title follow — all space-
 // separated so awk-style field extraction stays trivial.
 // see USER_STORIES.md
-function formatTaskHeader(t: ParsedTask, opts: CliFormatOptions = {}): string {
-  return `${t.path}:L${t.line + 1}  ${statusCheckbox(t.status)}  ${extractGrouping(t.tags, opts)}  ${t.title}`;
+function formatTaskHeader(t: DisplayTask, opts: CliFormatOptions = {}): string {
+  return `${t.path}:L${t.line + 1}  ${displayStatus(t)}  ${extractGrouping(t.tags, opts)}  ${t.title}`;
 }
 
-function formatTaskMeta(t: ParsedTask, indent = "    "): string {
+function formatTaskMeta(t: DisplayTask, opts: CliFormatOptions): string {
   const parts: string[] = [];
-  if (t.scheduled) parts.push(`scheduled ${t.scheduled}`);
-  if (t.deadline) parts.push(`deadline ${t.deadline}`);
+  if (t.scheduled) parts.push(dateText("scheduled", t.scheduled, opts));
+  if (t.deadline) parts.push(dateText("due", t.deadline, opts));
   if (t.estimate) parts.push(`est ${shortEst(t.estimate)}`);
   if (t.actual) parts.push(`actual ${shortEst(t.actual)}`);
-  if (t.completed) parts.push(`done ${t.completed}`);
-  return indent + parts.join("  ");
+  if (t.completed) parts.push(dateText("completion", t.completed, opts));
+  return parts.join("  ");
 }
 
-export function formatList(tasks: ParsedTask[], header: string, opts: CliFormatOptions = {}): string {
+export function formatList(tasks: DisplayTask[], header: string, opts: CliFormatOptions = {}): string {
   const out: string[] = [];
   out.push(header);
   out.push("");
   // Build parent/children tree (per file)
-  const byId = new Map<string, ParsedTask>();
-  const children = new Map<string, ParsedTask[]>();
+  const byId = new Map<string, DisplayTask>();
+  const children = new Map<string, DisplayTask[]>();
   for (const t of tasks) {
     byId.set(t.id, t);
     if (t.parentLine === null) continue;
@@ -170,24 +185,24 @@ function renderEffectiveTree(
 ): void {
   rendered.add(task.id);
   const prefix = indent + "    ".repeat(depth);
-  const meta = inlineEffectiveMeta(task);
+  const meta = inlineEffectiveMeta(task, opts);
   lines.push(`${prefix}${formatTaskHeader(task, opts)}${meta ? `  ${meta}` : ""}`);
   const children = all.filter((child) => child.path === task.path && child.parentLine === task.line);
   for (const child of children) renderEffectiveTree(child, all, lines, rendered, indent, depth + 1, opts);
 }
 
-function inlineEffectiveMeta(task: EffectiveTask): string {
+function inlineEffectiveMeta(task: EffectiveTask, opts: CliFormatOptions): string {
   const parts: string[] = [];
-  if (task.effectiveScheduled) parts.push(`scheduled ${task.effectiveScheduled}`);
-  if (task.effectiveDeadline) parts.push(`deadline ${task.effectiveDeadline}`);
+  if (task.effectiveScheduled) parts.push(dateText("scheduled", task.effectiveScheduled, opts));
+  if (task.effectiveDeadline) parts.push(dateText("due", task.effectiveDeadline, opts));
   if (task.estimate) parts.push(`est ${shortEst(task.estimate)}`);
   if (task.actual) parts.push(`actual ${shortEst(task.actual)}`);
   return parts.join("  ");
 }
 
 function renderTree(
-  t: ParsedTask,
-  children: Map<string, ParsedTask[]>,
+  t: DisplayTask,
+  children: Map<string, DisplayTask[]>,
   out: string[],
   rendered: Set<string>,
   depth: number,
@@ -196,39 +211,31 @@ function renderTree(
   rendered.add(t.id);
   if (depth === 0) {
     out.push(formatTaskHeader(t, opts));
-    if (hasMeta(t)) out.push(formatTaskMeta(t));
+    if (hasMeta(t)) out.push("    " + formatTaskMeta(t, opts));
   } else {
     const prefix = "    ".repeat(depth - 1);
-    out.push(`${t.id}  ${prefix}├  ${statusCheckbox(t.status)}  ${t.title}   ${inlineMeta(t)}`);
+    out.push(`${t.id}  ${prefix}├  ${displayStatus(t)}  ${t.title}   ${formatTaskMeta(t, opts)}`);
   }
   for (const c of children.get(t.id) ?? []) {
     renderTree(c, children, out, rendered, depth + 1, opts);
   }
 }
 
-function hasMeta(t: ParsedTask): boolean {
+function hasMeta(t: DisplayTask): boolean {
   return !!(t.scheduled || t.deadline || t.estimate || t.actual || t.completed);
 }
 
-function inlineMeta(t: ParsedTask): string {
-  const parts: string[] = [];
-  if (t.estimate) parts.push(`est ${shortEst(t.estimate)}`);
-  if (t.scheduled) parts.push(`⏳${t.scheduled}`);
-  if (t.deadline) parts.push(`📅${t.deadline}`);
-  return parts.join(" ");
-}
-
-export function formatShow(t: ParsedTask, opts: CliFormatOptions = {}): string {
+export function formatShow(t: DisplayTask, opts: CliFormatOptions = {}): string {
   const lines: string[] = [];
   lines.push(`${t.path}:L${t.line + 1}  (hash ${t.hash})`);
-  lines.push(`${statusCheckbox(t.status)} ${extractGrouping(t.tags, opts)} ${t.title}`);
-  lines.push(`    scheduled  ${t.scheduled ?? "—"}`);
-  lines.push(`    deadline   ${t.deadline ?? "—"}`);
+  lines.push(`${displayStatus(t)} ${extractGrouping(t.tags, opts)} ${t.title}`);
+  lines.push(`    scheduled  ${dateText("scheduled", t.scheduled, opts)}`);
+  lines.push(`    deadline   ${dateText("due", t.deadline, opts)}`);
   lines.push(`    estimate   ${shortEst(t.estimate)}`);
   lines.push(`    actual     ${shortEst(t.actual)}`);
-  lines.push(`    created    ${t.created ?? "—"}`);
-  lines.push(`    completed  ${t.completed ?? "—"}`);
-  lines.push(`    cancelled  ${t.cancelled ?? "—"}`);
+  lines.push(`    created    ${dateText("created", t.created, opts)}`);
+  lines.push(`    completed  ${dateText("completion", t.completed, opts)}`);
+  lines.push(`    cancelled  ${dateText("cancelled", t.cancelled, opts)}`);
   lines.push(`    parent     ${t.parentLine !== null ? `${t.path}:L${t.parentLine + 1}` : "—"}`);
   if (t.childrenLines.length > 0) {
     lines.push(

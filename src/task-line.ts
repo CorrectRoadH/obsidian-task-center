@@ -42,7 +42,7 @@ export function setScheduledLine(
 
 type TaskDateField = "scheduled" | "due" | "created" | "completion" | "cancelled";
 
-const TASK_DATE_EMOJI: Record<TaskDateField, string> = {
+export const TASK_DATE_EMOJI: Record<TaskDateField, string> = {
   scheduled: "⏳",
   due: "📅",
   created: "➕",

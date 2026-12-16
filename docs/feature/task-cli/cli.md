@@ -18,3 +18,11 @@
 固定编号使用 uid: 前缀，路径行号只标识当前快照。带请求键创建及带版本条件累加见[找回任务](../task-board/use-case/workflow.md#identity)。写入下周采用设置中的下周首日，七天后用 +7d。
 
 用 task-center:identify ref=tasks.md:L1 固定编号。show 和 list 的 JSON 提供 uid（如已固定）与 version。使用 actual ref=uid:… minutes=+5m if-version=… 防止在旧版本上累加。add text=Review key=weekly-01 在同一库的插件实例内串行去重，相同键复用已有任务，参数变化会报冲突。移除编号或删除任务后键可再次使用。
+
+## 核对状态与日期（US-205c）
+
+盘点全部待办用 `obsidian task-center:list status=open format=json`。查看历史任务或单查子任务时，用户能分清原文复选框与继承后的状态，避免把随父任务结束的子任务重新列为待办。
+
+- `list` 和 `show` 的 JSON 保留原始 `status`，另给出 `effectiveStatus`。例如已完成父任务下未勾选的子任务返回 `status=todo` 和 `effectiveStatus=done`。筛选或截断隐藏父任务时结果一致。
+- 文本复选框显示有效状态，差异标为 `raw=todo` 等。compact 保留原始状态列，差异时在末尾追加 `effective=done` 等。query-run JSON 沿用 status 表示有效状态、rawStatus 表示原始状态。
+- 列表、详情与 query-run 文本中的任务日期按偏好显示，例如 `[scheduled:: 2027-11-20]` 或 `⏳ 2027-11-20`。JSON 日期保持 ISO，raw 和写入前后对照保留原文。切换设置不转换旧笔记。

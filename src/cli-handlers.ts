@@ -84,6 +84,7 @@ export class TaskCli {
       () => [
         "Task Center CLI",
         "Use task-center:today, task-center:list done or task-center:list all format=json.",
+        "Use list status=open for actionable tasks. In list/show JSON, status is raw and effectiveStatus includes inherited state.",
         "scheduled=today|tomorrow|yesterday|unscheduled|week|next-week|month|next-month|YYYY-MM-DD|FROM..TO",
         "Without key, add creates a task on each run. Without if-version, actual +/- applies the delta each time. Check show/list before retrying.",
         ...help,
@@ -431,7 +432,10 @@ export class TaskCli {
     const matches = await this.host.api.list(filters);
     const all = limit === undefined ? matches : matches.slice(0, limit);
     if (args.format === "compact") {
-      return all.map(t => [t.id, t.status, t.title, t.estimate ? `${t.estimate}m` : "", ...t.tags].filter(Boolean).join("  ")).join("\n");
+      return all.map(t => [
+        t.id, t.status, t.title, t.estimate ? `${t.estimate}m` : "", ...t.tags,
+        t.status !== t.effectiveStatus ? `effective=${t.effectiveStatus}` : "",
+      ].filter(Boolean).join("  ")).join("\n");
     }
     if (args.format === "json") {
       return JSON.stringify(
@@ -440,6 +444,7 @@ export class TaskCli {
           path: t.path,
           line: t.line + 1,
           status: t.status,
+          effectiveStatus: t.effectiveStatus,
           title: t.title,
           tags: t.tags,
           scheduled: t.scheduled,
@@ -462,18 +467,18 @@ export class TaskCli {
       ? `showing ${all.length} of ${matches.length} tasks · use limit=${matches.length}`
       : `${all.length} ${all.length === 1 ? "task" : "tasks"}`;
     const header = `${count} · ${desc} · ${todayISO()}`;
-    return formatList(all, header, { groupingTags: this.host.settings.groupingTags });
+    return formatList(all, header, this.host.settings);
   }
 
   private async cliShow(args: CliArgs): Promise<string> {
     const ref = requireArg(args.ref, "ref");
-    const task = await this.host.api.show(ref);
+    const task = await this.host.api.showEffective(ref);
     if (args.format === "json") return JSON.stringify({
       ...task, uid: stableRef(task), version: revision(task), line: task.line + 1, raw: task.rawLine, estimate_minutes: task.estimate, actual_minutes: task.actual,
       parent_id: task.parentLine === null ? null : `${task.path}:L${task.parentLine + 1}`,
       children_ids: task.childrenLines.map(line => `${task.path}:L${line + 1}`),
     }, null, 2);
-    return formatShow(task, { groupingTags: this.host.settings.groupingTags });
+    return formatShow(task, this.host.settings);
   }
 
   // US-206: `stats days=N` returns the estimate-vs-actual ratio plus the
@@ -708,7 +713,7 @@ export class TaskCli {
       view,
     });
     if (args.format === "json") return JSON.stringify(toQueryRunJson(result), null, 2);
-    return formatQueryRun(result, { groupingTags: this.host.settings.groupingTags });
+    return formatQueryRun(result, this.host.settings);
   }
 
   private async cliQuerySave(args: CliArgs): Promise<string> {

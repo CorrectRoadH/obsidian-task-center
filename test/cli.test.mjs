@@ -531,8 +531,8 @@ test("formatShow — full detail including hash, parent, children", () => {
   });
   const out = formatShow(t);
   assert.match(out, /Notes\/Todo\.md:L5\s+\(hash abc123def456\)/);
-  assert.match(out, /scheduled\s+2026-05-05/);
-  assert.match(out, /deadline\s+2026-05-06/);
+  assert.match(out, /scheduled\s+⏳ 2026-05-05/);
+  assert.match(out, /deadline\s+📅 2026-05-06/);
   assert.match(out, /estimate\s+30m/);
   assert.match(out, /actual\s+15m/);
   assert.match(out, /parent\s+Notes\/Todo\.md:L3/);
@@ -754,6 +754,7 @@ test("US-220: runQueryPreset can show preset-today through a temporary week view
   ]);
 
   const text = formatQueryRun(result);
+  assert.match(formatQueryRun(result, { taskFormatFlavor: "dataview" }), /Monday task.*\[scheduled:: 2026-05-04\]/);
   assert.match(text, /Query preset-today · Today/);
   assert.match(text, /view week · 2 tasks · anchor 2026-05-04/);
   assert.match(text, /2026-05-05 · 0 tasks\n    —/);
@@ -1143,4 +1144,45 @@ test('US-809 concurrent retry reuses a single creation and stale delta is reject
   assert.match(await f.run('actual',delta), /ok/);
   assert.match(await f.run('actual',delta), /write_conflict/);
   assert.match(f.content.get('tasks.md'), /actual:: 5m/);
+});
+
+test("US-205c: list and show retain effective state even when ancestors are filtered out", async () => {
+  for (const [mark, effective] of [["x", "done"], ["-", "dropped"]]) {
+    const f = cliFixture(`- [${mark}] Root\n    - [ ] Middle\n        - [ ] Leaf`);
+    const ref = "tasks.md:L3";
+    const rows = JSON.parse(await f.run("list", { all: "true", format: "json" }));
+    assert.deepEqual(rows.map(t => t.effectiveStatus), [effective, effective, effective]);
+    const args = { status: "todo", search: "Leaf", limit: "1" };
+    const [leaf] = JSON.parse(await f.run("list", { ...args, format: "json" }));
+    assert.equal(leaf.status, "todo");
+    assert.equal(leaf.effectiveStatus, effective);
+    assert.deepEqual(JSON.parse(await f.run("list", { status: "open", format: "json" })), []);
+    assert.ok((await f.run("list", args)).includes(`[${mark}] (raw=todo)`));
+    assert.ok((await f.run("list", { ...args, format: "compact" })).endsWith(`effective=${effective}`));
+    f.plugin.cache.ensureAll = () => { throw new Error("show must stay file-local"); };
+    const detail = JSON.parse(await f.run("show", { ref, format: "json" }));
+    assert.equal(detail.status, "todo");
+    assert.equal(detail.effectiveStatus, effective);
+    assert.ok((await f.run("show", { ref })).includes(`[${mark}] (raw=todo)`));
+  }
+});
+
+test("US-205c: dates follow the current preference without rewriting raw or JSON", async () => {
+  const source = "- [ ] Parent ⏳ 2027-11-20\n    - [ ] Child 📅 2027-12-10";
+  const f = cliFixture(source);
+  f.plugin.settings.taskFormatFlavor = "dataview";
+  const list = await f.run("list");
+  assert.match(list, /\[scheduled:: 2027-11-20\]/);
+  assert.match(list, /Child.*\[due:: 2027-12-10\]/);
+  assert.doesNotMatch(list, /⏳|📅/);
+  const ref = "tasks.md:L2";
+  const detail = await f.run("show", { ref });
+  assert.match(detail, /\[due:: 2027-12-10\]/);
+  assert.match(detail, /raw +- \[ \] Child 📅 2027-12-10/);
+  const json = JSON.parse(await f.run("show", { ref, format: "json" }));
+  assert.equal(json.deadline, "2027-12-10");
+  assert.equal(json.effectiveStatus, "todo");
+  f.plugin.settings.taskFormatFlavor = "tasks";
+  assert.match(await f.run("list"), /Child.*📅 2027-12-10/);
+  assert.equal(f.content.get("tasks.md"), source);
 });

@@ -132,7 +132,7 @@ function dailyBucket(task: EffectiveTask, today: string): ListFilters["bucket"] 
   return task.scheduled ? undefined : "inbox";
 }
 
-export function filterTasks(all: ParsedTask[], filters: ListFilters, weekStart: 0 | 1 = 1): ParsedTask[] {
+export function filterTasks(all: ParsedTask[], filters: ListFilters, weekStart: 0 | 1 = 1): EffectiveTask[] {
   let filtered = effectiveDates(all);
   const today = todayISO();
   // CLI scopes are explicit. API callers without a scope retain their original status semantics.
