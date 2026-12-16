@@ -252,6 +252,7 @@ class DetailSession {
       secondary.hidden = !this.expanded;
       more.setAttr("aria-expanded", String(this.expanded));
       meta.querySelectorAll<HTMLElement>(".bt-detail-summary").forEach(item => item.hidden = this.expanded);
+      meta.hidden = !meta.querySelector(":scope > :not([hidden])");
     };
     showProperties();
     more.onclick = () => {

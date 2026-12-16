@@ -211,5 +211,5 @@
   padding-block-start: 8px;
 }
 .bt-detail-sheet [data-mobile-detail-action="drop"] svg { color: inherit; }
-.bt-detail-sheet .bt-detail-meta:not(:has(> :not([hidden]))) { display: none; }
+.bt-detail-sheet .bt-detail-meta[hidden] { display: none; }
 .bt-detail-sheet .bt-tree-form :is(input, button) { min-height: var(--tc-detail-hit); }

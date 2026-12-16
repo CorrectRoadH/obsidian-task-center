@@ -5931,7 +5931,7 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
 .bt-detail-sheet [data-mobile-detail-action=drop] svg {
   color: inherit;
 }
-.bt-detail-sheet .bt-detail-meta:not(:has(> :not([hidden]))) {
+.bt-detail-sheet .bt-detail-meta[hidden] {
   display: none;
 }
 .bt-detail-sheet .bt-tree-form :is(input, button) {
