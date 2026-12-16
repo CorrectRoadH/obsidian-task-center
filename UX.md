@@ -576,7 +576,7 @@ US-509a 移动端按 [移动端 Quick Add](UX-mobile.md#9-quick-add-bottom-sheet
 
 ```text
 处理示例任务 #project 明天 [estimate:: 25m]     → ⏳ 05-05
-[Today] [Tomorrow] [周六] [下周] [#recent]
+[今天] [明天] [周六] [下周] [#recent]
 ↵ Daily/2026-05-04.md                                      Esc
 ```
 

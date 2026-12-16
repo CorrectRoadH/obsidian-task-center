@@ -14,11 +14,12 @@ import { installKeyboardAvoidance } from "./view/bottom-sheet";
 // existing recognizers (resolveRelativeDate / markdown tag parser). Tag chips come from
 // saved views / currently visible markdown tags, not a dedicated grouping
 // setting (US-108 / US-301).
-const BASE_QUICK_CHIPS: ReadonlyArray<{ label: string; token: string }> = [
-  { label: "Today", token: "⏳ today" },
-  { label: "Tomorrow", token: "⏳ tomorrow" },
-  { label: "周六", token: "⏳ 周六" },
-];
+function quickDates(): [string, string][] {
+  return [
+    [tr("toolbar.today"), "today"], [tr("sheet.tomorrow"), "tomorrow"],
+    [weekdayLabel(6), "周六"], [tr("sheet.nextWeek"), "next-week"],
+  ];
+}
 
 export function quickChips(tags: ReadonlyArray<string> = []): ReadonlyArray<{ label: string; token: string }> {
   const seen = new Set<string>();
@@ -33,7 +34,7 @@ export function quickChips(tags: ReadonlyArray<string> = []): ReadonlyArray<{ la
     if (normalized.length >= 4) break;
   }
   return [
-    ...BASE_QUICK_CHIPS,
+    ...quickDates().map(([label, word]) => ({ label, token: "⏳ " + word })),
     ...normalized.map((tag) => ({
       label: tag.replace(/^#/, ""),
       token: tag,
@@ -204,10 +205,7 @@ export class QuickAddModal extends Modal {
     const preview = root.createDiv({ cls: "tc-mobile-preview" });
     preview.setAttr("aria-live", "polite");
     const choices = root.createDiv({ cls: "tc-mobile-choices" });
-    const dates = [
-      [tr("toolbar.today"), "today"], [tr("sheet.tomorrow"), "tomorrow"],
-      [weekdayLabel(6), "周六"], [tr("sheet.nextWeek"), "next-week"],
-    ].map(([label, word]) => {
+    const dates = quickDates().map(([label, word]) => {
       const button = choices.createEl("button", { text: label });
       button.dataset.schedule = word;
       button.onclick = () => {

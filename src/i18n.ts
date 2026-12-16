@@ -171,7 +171,7 @@ const EN = {
   "practice.steps": "Practice steps",
   "practice.children": "Subtasks",
   "qa.placeholder":
-    "Buy groceries #tag ⏳ tomorrow [estimate:: 25m]",
+    "Buy groceries #home tomorrow",
   "qa.hint":
     "Dates resolve to ⏳ / 📅. Tags and inline fields stay exactly as typed.",
   "qa.noDailyTarget": "Enable and configure Daily Notes to add tasks",
@@ -766,7 +766,7 @@ const ZH: Partial<typeof EN> = {
   "practice.steps": "练习步骤",
   "practice.children": "子任务",
   "qa.placeholder":
-    "处理示例任务 #tag ⏳ 周六 [estimate:: 25m]",
+    "买水果 #生活 明天",
   "qa.hint":
     "日期会识别为 ⏳ / 📅；tag 与 inline field 原样保留。",
   "qa.noDailyTarget": "请先启用并配置 Daily Notes 后再新建任务",

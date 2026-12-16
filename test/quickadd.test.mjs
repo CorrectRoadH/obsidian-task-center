@@ -60,12 +60,26 @@ test("US-108/US-301: quick chips use saved/current markdown tags, not a grouping
   const chips = quickChips(["#now", "#next", "#now"]);
   assert.deepEqual(
     chips.map((c) => c.token),
-    ["⏳ today", "⏳ tomorrow", "⏳ 周六", "#now", "#next"],
+    ["⏳ today", "⏳ tomorrow", "⏳ 周六", "⏳ next-week", "#now", "#next"],
   );
   assert.deepEqual(
     chips.map((c) => c.label),
-    ["Today", "Tomorrow", "周六", "now", "next"],
+    ["Today", "Tomorrow", "Sat", "Next week", "now", "next"],
   );
+});
+
+test("US-807: date shortcuts follow the UI language and keep parser tokens", () => {
+  const previous = globalThis.window;
+  try {
+    globalThis.window = { localStorage: { getItem: () => "zh" } };
+    const chips = quickChips();
+    assert.deepEqual(chips.map(c => c.label), ["今天", "明天", "周六", "下周"]);
+    assert.deepEqual(chips.map(c => parseQuickAdd("task " + c.token, "2026-04-23").scheduled),
+      ["2026-04-23", "2026-04-24", "2026-04-25", "2026-04-30"]);
+  } finally {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  }
 });
 
 test("parseQuickAdd — ⏳ with ISO date", () => {

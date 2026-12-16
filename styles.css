@@ -4060,7 +4060,7 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   outline: none;
 }
 .task-center-quick-add-v2 .task-center-quick-add-input::placeholder {
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 .task-center-quick-add-v2 .tc-qa-inline-hint {
   color: var(--text-muted);
@@ -4081,6 +4081,8 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   display: inline-flex;
   align-items: center;
   min-height: var(--tc-control-height);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 4px 10px;
   font-size: 12px;
   color: var(--text-muted);
@@ -4294,7 +4296,7 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   gap: 6px;
 }
 .task-center-bottom-sheet .bt-query-editor-area-filters .bt-area-filter-sec-label {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
 }
@@ -4790,6 +4792,9 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   font-size: 11px;
   margin-top: 2px;
 }
+.task-center-bottom-sheet :is(.bt-area-search, .bt-area-date-input, .bt-area-tag-search, .bt-area-tag-expr, .bt-area-add-field, .bt-area-tag-trigger) {
+  min-height: var(--tc-control-height);
+}
 .task-center-bottom-sheet .bt-area-date-range {
   display: flex;
   align-items: center;
@@ -4913,7 +4918,7 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   margin-top: 4px;
 }
 .task-center-bottom-sheet .bt-area-add-field-label {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 12px;
   margin-right: 2px;
 }
