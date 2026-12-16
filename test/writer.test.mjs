@@ -1730,3 +1730,24 @@ test('US-809 interruptions, restarts, conflicts and reverse moves preserve both 
   assert.deepEqual(files.map(f=>f.data),[child.rawLine,parent.rawLine]);
   assert.equal(receipt,null);
 });
+
+test('US-809 moving between LF and CRLF notes preserves each file on undo', async () => {
+  const {undoMove} = await import('./.compiled/writer.bundle.js');
+  const child = {id:'a:L1',path:'a',line:0,rawLine:'- [ ] Child',indent:''};
+  const parent = {id:'b:L1',path:'b',line:0,rawLine:'- [ ] Parent',indent:''};
+  const initial = ['- [ ] Child\r\n    - [ ] Sub\r\nOther\r\n', '- [ ] Parent\nOther\n'];
+  const files = [child,parent].map((t,i) => Object.assign(new TFile(), {path:t.path, data:initial[i]}));
+  let receipt;
+  const app = {
+    loadLocalStorage:()=>receipt, saveLocalStorage:(_,data)=>{receipt=data;},
+    vault:{
+      read:async f=>f.data,cachedRead:async f=>f.data,getAbstractFileByPath:path=>files.find(f=>f.path===path),
+      process:async(f,fn)=>{f.data=fn(f.data);},
+    },
+  };
+  const {undoOps} = await nestUnder(app,child,parent);
+  assert.equal(files[0].data,'Other\r\n');
+  assert.doesNotMatch(files[1].data,/\r/);
+  await undoMove(app,...undoOps);
+  assert.deepEqual(files.map(f=>f.data),initial);
+});

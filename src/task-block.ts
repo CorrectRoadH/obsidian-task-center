@@ -100,6 +100,7 @@ export function reindentBlock(
 export interface UndoOp {
   expected?: string;
   soleBlock?: boolean;
+  eol?: string;
   path: string;
   line: number;
   before: string[];

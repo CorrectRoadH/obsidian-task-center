@@ -68,9 +68,10 @@ export async function recoverMove(app: App, apply = false) {
       return "settled";
     }
     if (original !== source.before || copy !== target.after) return "conflict";
-    const lines = current.split("\n");
+    const eol = current.includes("\r\n") ? "\r\n" : "\n";
+    const lines = current.split(eol);
     lines.splice(line, count);
-    const restored = lines.join("\n");
+    const restored = lines.join(eol);
     if (shortHash(restored) !== target.before) return "conflict";
     if (!apply) return "ready";
     await replace(app, { file: to, before: current, after: restored });
@@ -89,11 +90,13 @@ export async function undoMove(app: App, remove: UndoOp, insert: UndoOp) {
   if (shortHash(from) !== remove.expected || shortHash(to) !== insert.expected) {
     throw new TaskWriterError("undo_diverged", remove.path + " → " + insert.path);
   }
-  const a = from.split("\n");
-  const b = to.split("\n");
+  const sourceEol = remove.eol ?? "\n";
+  const targetEol = insert.eol ?? "\n";
+  const a = from.split(sourceEol);
+  const b = to.split(targetEol);
   a.splice(remove.line, remove.after.length);
   if (to === "" && insert.soleBlock) b.length = 0;
   b.splice(insert.line, 0, ...insert.before);
-  await commitMove(app, { file: source, before: from, after: a.join("\n") },
-    { file: target, before: to, after: b.join("\n") }, insert.line, insert.before.length, remove.line);
+  await commitMove(app, { file: source, before: from, after: a.join(sourceEol) },
+    { file: target, before: to, after: b.join(targetEol) }, insert.line, insert.before.length, remove.line);
 }

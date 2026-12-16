@@ -1,3 +1,4 @@
+import { showRecovery } from "./recovery";
 import type { TaskCenterView } from "../view";
 import type { EffectiveTask } from "../task-tree";
 import type { TagChanges } from "../writer";
@@ -38,7 +39,10 @@ export class BoardActions {
     if (!parent) throw new Error(tr("tree.changed"));
     const paths = [...new Set([task.path, parent.path])];
     const commit = async () => {
-      const result = await v.api.nest(task.id, parent.id);
+      const result = await v.api.nest(task.id, parent.id).catch((error: unknown) => {
+        if (error instanceof Error && error.message.startsWith("nest_partial")) void showRecovery(v.app, true);
+        throw error;
+      });
       if (result.unchanged || !result.undoOps.length) return;
       v.collapsedBranches.delete(parent.id + ":" + parent.hash);
       v.undoStack.push({ label: tr("sheet.nest"), ops: result.undoOps });

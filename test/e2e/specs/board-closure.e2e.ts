@@ -224,6 +224,34 @@ describe("Board closure regressions", () => {
     await browser.keys("Escape");
   });
 
+  // @use-case docs/feature/task-board/use-case/workflow.md#browse
+  it("US-810: search opens an existing task and the dock retains drafts across workflows", async () => {
+    await fixture();
+    await browser.executeObsidian(({ app }) => {
+      const view = app.workspace.getLeavesOfType("task-center-board")[0].view as any;
+      view.contentEl.style.width = "1200px";
+      view.render();
+    });
+    try {
+      await $(".tc-capture input").setValue("closure one");
+      await $(".tc-task-matches button").waitForDisplayed();
+      await $(".tc-task-matches button").click();
+      await $(".tc-dock-action").waitForDisplayed();
+      await $(".tc-dock-action").click();
+      await $(".tc-inspector [data-mobile-detail-action='more']").click();
+      await $(".tc-inspector [data-mobile-detail-action='estimate']").click();
+      await $(".tc-inspector input").setValue("41");
+      await $(".tc-workflow").selectByAttribute("value", "done");
+      await $(".tc-flow-list .bt-card.done").waitForDisplayed();
+      await expect($(".tc-inspector input")).toHaveValue("41");
+      await $(".tc-inspector .tc-dock-close").click();
+      await expect($(".tc-inspector")).not.toExist();
+      await expect($(".tc-capture input")).toHaveValue("");
+    } finally {
+      await browser.execute(() => document.querySelector<HTMLElement>(".task-center-view")?.style.removeProperty("width"));
+    }
+  });
+
   // @use-case docs/feature/task-board/use-case/customize.md#browse
   it("US-417: unchanged snapshots reuse the tree, wide navigation preserves quick entry", async () => {
     await fixture();

@@ -565,7 +565,8 @@ export async function nestUnder(
   }
 
   const childData = await app.vault.cachedRead(childFile);
-  const childLinesSnapshot = childData.split("\n");
+  const sourceEol = childData.includes("\r\n") ? "\r\n" : "\n";
+  const childLinesSnapshot = childData.split(sourceEol);
   if (childLinesSnapshot[child.line] !== child.rawLine) {
     throw new TaskWriterError(
       "write_conflict",
@@ -578,7 +579,8 @@ export async function nestUnder(
   const clearedBlock = [setScheduledLine(block[0], null), ...block.slice(1)];
 
   const data = await app.vault.read(parentFile);
-  const lines = data.split("\n");
+  const targetEol = data.includes("\r\n") ? "\r\n" : "\n";
+  const lines = data.split(targetEol);
   if (lines[parent.line] !== parent.rawLine) throw new TaskWriterError("write_conflict", parent.id);
   const newIndent = pickChildIndent(lines, parent.line, parent.indent, parent.indent.length);
   const reindented = reindentBlock(clearedBlock, childIndentLen, newIndent);
@@ -586,8 +588,8 @@ export async function nestUnder(
   lines.splice(parentInsertIndex, 0, ...reindented);
   childLinesSnapshot.splice(child.line, block.length);
   const receipt = await commitMove(app,
-    { file: childFile, before: childData, after: childLinesSnapshot.join("\n") },
-    { file: parentFile, before: data, after: lines.join("\n") },
+    { file: childFile, before: childData, after: childLinesSnapshot.join(sourceEol) },
+    { file: parentFile, before: data, after: lines.join(targetEol) },
     parentInsertIndex, reindented.length, child.line);
 
   return {
@@ -596,8 +598,8 @@ export async function nestUnder(
     unchanged: false,
     crossFile: true,
     undoOps: [
-      { path: parent.path, line: parentInsertIndex, expected: receipt.target.after, before: [], after: reindented },
-      { path: child.path, line: child.line, expected: receipt.source.after, soleBlock: !childLinesSnapshot.length, before: block, after: [] },
+      { path: parent.path, line: parentInsertIndex, expected: receipt.target.after, eol: targetEol, before: [], after: reindented },
+      { path: child.path, line: child.line, expected: receipt.source.after, eol: sourceEol, soleBlock: !childLinesSnapshot.length, before: block, after: [] },
     ],
   };
 }
