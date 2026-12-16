@@ -1,4 +1,3 @@
-import { isQueryTimeField, QUERY_TIME_FIELDS } from "./types";
 import type {
   AreaBase,
   AreaConfig,
@@ -23,6 +22,8 @@ import { BUILTIN_VIEW_DATA } from "./builtin-views/index";
 // query pipeline (filter / projection) never imports up into saved-views.
 // Re-exported here for the view layer's existing import sites.
 import {
+  isQueryTimeField,
+  QUERY_TIME_FIELDS,
   validateAreaWhen,
   validateAreaDrop,
   normalizeQueryStatus,

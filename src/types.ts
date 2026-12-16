@@ -109,11 +109,7 @@ export interface TaskCenterSettings {
 export type TaskFormatFlavor = "tasks" | "dataview";
 
 export type QueryStatus = "all" | TaskStatus | TaskStatus[];
-export const QUERY_TIME_FIELDS = ["scheduled", "deadline", "completed", "created", "dropped"] as const;
-export type QueryTimeField = typeof QUERY_TIME_FIELDS[number];
-export function isQueryTimeField(value: unknown): value is QueryTimeField {
-  return QUERY_TIME_FIELDS.some(field => field === value);
-}
+export type QueryTimeField = "scheduled" | "deadline" | "completed" | "created" | "dropped";
 export type QueryTimeFilters = Partial<Record<QueryTimeField, string>>;
 export type QueryViewType = "list" | "week" | "month";
 

@@ -108,7 +108,7 @@ export function renderCard(
     : t.path.split("/").pop()!.replace(/\.md$/i, "");
   const path = meta.createSpan({ text: source, cls: "bt-meta-path" });
   path.title = t.path;
-  if (daily && contextDate) setIcon(path.createSpan({ cls: "tc-source-icon" }), "file-text");
+  if (daily && (contextDate || branch)) setIcon(path.createSpan({ cls: "tc-source-icon" }), "file-text");
   renderTaskTags(info, t.tags, "bt-card-tags");
 
   if (!flat) renderBranch({

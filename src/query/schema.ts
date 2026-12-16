@@ -4,8 +4,13 @@
 // layer: the dependency points saved-views → query/schema, never the reverse.
 // (ARCHITECTURE.md §2.1 依赖规则; REFACTOR.md D5)
 
-import type { TaskStatus } from "../types";
+import type { QueryTimeField, TaskStatus } from "../types";
 import { parseTagExpr, tagSelectionToExpr } from "./tag-expr";
+
+export const QUERY_TIME_FIELDS = ["scheduled", "deadline", "completed", "created", "dropped"] as const satisfies readonly QueryTimeField[];
+export function isQueryTimeField(value: unknown): value is QueryTimeField {
+  return QUERY_TIME_FIELDS.some(field => field === value);
+}
 
 export const KNOWN_STATUS_VALUES: TaskStatus[] = [
   "todo",
@@ -126,7 +131,7 @@ export function validateAreaWhen(raw: unknown): QueryFieldIssue[] {
   if (raw.time !== undefined) {
     if (!record(raw.time)) issue("time", "object");
     else for (const [field, token] of Object.entries(raw.time)) {
-      if (!["scheduled", "deadline", "completed", "created", "dropped"].includes(field)) issue(`time.${field}`, "unsupported");
+      if (!isQueryTimeField(field)) issue(`time.${field}`, "unsupported");
       else if (!validTimeToken(field, token)) issue(`time.${field}`, "date");
     }
   }

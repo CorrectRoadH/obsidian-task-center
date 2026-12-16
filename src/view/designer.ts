@@ -1,9 +1,9 @@
 import { gridOptions } from "./masonry";
-import { isQueryDate } from "../query/schema";
+import { isQueryDate, isQueryTimeField } from "../query/schema";
 import { setIcon } from "obsidian";
 import { t as tr } from "../i18n";
 import { areaHandler } from "../areas";
-import { isQueryTimeField, isStackNode, type LayoutNode, type DropEffect, type AreaConfig } from "../types";
+import { isStackNode, type LayoutNode, type DropEffect, type AreaConfig } from "../types";
 
 type Label = Parameters<typeof tr>[0];
 
