@@ -525,3 +525,22 @@ test("VAL-CORE-001: inline duration fields are parsed generically", () => {
     spent: 45,
   });
 });
+
+// @concord-test
+// @concord-verifies docs/feature/task-cli/use-case/daily.md#task-parent
+test("ordinary groups preserve nearest task links and stop at sibling groups", async () => {
+  const content = [
+    "- [x] Parent", "\t- Group", "\t\t- Subgroup", "\t\t\t- [ ] Child",
+    "\t\t\t\t- [ ] Leaf", "- #dropped", "\t- [ ] Independent",
+  ].join("\n");
+  const listItems = [-1, 0, 1, 2, 3, -1, 5].map((parent, line) => ({
+    parent, position: { start: { line } }, task: ["x", , , " ", " ", , " "][line],
+  }));
+  for (const cache of [{ listItems }, null]) {
+    const tasks = await parseFileTasks(fakeAppForContent(content, cache), fakeFile());
+    assert.deepEqual(tasks.map(t => t.parentLine), [null, 0, 3, null]);
+    assert.deepEqual(tasks.map(t => t.childrenLines), [[3], [4], [], []]);
+    assert.deepEqual(deriveEffectiveTasks(tasks).map(t => t.effectiveStatus),
+      ["done", "done", "done", "dropped"]);
+  }
+});

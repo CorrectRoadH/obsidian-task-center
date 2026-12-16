@@ -259,13 +259,7 @@ function fencedCodeBoundary(line: string): { marker: "`" | "~"; length: number }
   };
 }
 
-function parseRawFileTasks(
-  path: string,
-  lines: string[],
-  mtime: number,
-): ParsedTask[] {
-  const tasks: ParsedTask[] = [];
-  const byLine = new Map<number, ParsedTask>();
+function* rawListItems(lines: string[]) {
   const stack: Array<{ line: number; indentWidth: number }> = [];
   let openFence: { marker: "`" | "~"; length: number } | null = null;
 
@@ -282,30 +276,18 @@ function parseRawFileTasks(
     }
     if (openFence) continue;
 
-    const task = parseTaskFromLine(path, i, lines[i], null, mtime);
-    if (!task) {
+    const item = /^(\s*(?:>\s*)*)(?:[-+*]|\d+[.)])(?:\s+|$)/.exec(lines[i]);
+    if (!item) {
       if (lines[i].trim().length === 0) stack.length = 0;
       continue;
     }
-
-    const indentWidth = task.indent.length;
-    while (stack.length > 0 && stack[stack.length - 1].indentWidth >= indentWidth) {
+    const indentWidth = item[1].length;
+    while (stack.length && stack[stack.length - 1].indentWidth >= indentWidth) {
       stack.pop();
     }
-    const parentLine = stack.length > 0 ? stack[stack.length - 1].line : null;
-    task.parentLine = parentLine;
-    task.parentIndex = parentLine;
-    if (parentLine !== null) {
-      const parent = byLine.get(parentLine);
-      if (parent) parent.childrenLines.push(i);
-    }
-
-    tasks.push(task);
-    byLine.set(i, task);
+    yield { line: i, parent: stack.at(-1)?.line ?? -1, task: CHECKBOX_RE.exec(lines[i])?.[3] };
     stack.push({ line: i, indentWidth });
   }
-
-  return tasks;
 }
 
 export async function parseFileTasks(
@@ -323,80 +305,44 @@ export async function parseFileTasks(
   // re-introduces CR.
   const lines = raw.split(/\r?\n/);
   const mtime = file.stat.mtime;
-  const tasks: ParsedTask[] = [];
+  const items = listItems?.length
+    ? listItems.map(li => ({ line: li.position.start.line, parent: li.parent, task: li.task }))
+    : rawListItems(lines);
+  const byLine = new Map<number, ParsedTask>();
+  const nodes = new Map<number, { parent: number; terminal: TaskStatus | null }>();
+  for (const { line, parent, task: checkbox } of items) {
+    const text = lines[line];
+    if (text === undefined) continue;
+    const task = checkbox === undefined ? null : parseTaskFromLine(file.path, line, text, null, mtime);
+    if (task) {
+      task.parentIndex = parent;
+      byLine.set(line, task);
+    }
+    const terminal = checkbox === "x" || checkbox === "X" ? "done"
+      : checkbox === "-" || (task?.tags ?? extractMarkdownTags(text)).includes("#dropped")
+        ? "dropped" : null;
+    nodes.set(line, { parent, terminal });
+  }
 
-  if (listItems && listItems.length > 0) {
-    const byLine = new Map<number, ParsedTask>();
-    // Include non-task list items too so we can walk ancestor status / tags for
-    // `inheritsTerminal` propagation through bullet-list section headers.
-    interface AncestorNode {
-      line: number;
-      parentLine: number; // non-negative or -1 for root
-      task: string | undefined; // checkbox char or undefined for bullets
-      tags: string[];
-      content: string;
-    }
-    const allNodes = new Map<number, AncestorNode>();
-    for (const li of listItems) {
-      const lineNum = li.position.start.line;
-      const raw = lines[lineNum];
-      if (raw === undefined) continue;
-      // Extract content after bullet marker (for parsing tags on non-tasks too).
-      const bulletMatch = raw.match(/^\s*[-+*]\s+(?:\[.\]\s*)?(.*)$/);
-      const content = bulletMatch ? bulletMatch[1] : raw;
-      const tags = extractMarkdownTags(content);
-      const parent = li.parent !== undefined && li.parent >= 0 ? li.parent : -1;
-      allNodes.set(lineNum, { line: lineNum, parentLine: parent, task: li.task, tags, content });
-
-      if (li.task !== undefined) {
-        const task = parseTaskFromLine(file.path, lineNum, raw, li, mtime);
-        if (task) {
-          task.parentIndex = li.parent;
-          byLine.set(lineNum, task);
-        }
+  // Structural parents carry section tags. Only parsed tasks can own children.
+  const tasks = [...byLine.values()].sort((a, b) => a.line - b.line);
+  for (const task of tasks) {
+    let cursor = task.parentIndex;
+    while (cursor !== null && cursor >= 0 && cursor < task.line) {
+      const node = nodes.get(cursor);
+      if (!node) break;
+      const parent = byLine.get(cursor);
+      if (parent && task.parentLine === null) {
+        task.parentLine = cursor;
+        parent.childrenLines.push(task.line);
       }
-    }
-    // Resolve parents/children among tasks only (for nested rendering)
-    for (const [lineNum, task] of byLine) {
-      if (task.parentIndex !== null && task.parentIndex !== undefined && task.parentIndex >= 0) {
-        const parentLine = task.parentIndex;
-        task.parentLine = parentLine;
-        const parent = byLine.get(parentLine);
-        if (parent) parent.childrenLines.push(lineNum);
+      if (node.terminal && !task.inheritsTerminal) {
+        task.inheritsTerminal = true;
+        task.inheritedTerminalKind = node.terminal;
       }
+      if ((task.parentLine !== null && task.inheritsTerminal) || node.parent >= cursor) break;
+      cursor = node.parent;
     }
-    // Compute inheritsTerminal by walking ancestor chain through ALL list items.
-    // Also record inheritedTerminalKind so EffectiveTask derivation can use the
-    // correct terminal kind (done/dropped) even when the source is a non-task
-    // bullet or section header.
-    const terminalKind = (node: AncestorNode): TaskStatus | null => {
-      if (node.task === "x" || node.task === "X") return "done";
-      if (node.task === "-") return "dropped";
-      if (node.tags.includes("#dropped")) return "dropped";
-      return null;
-    };
-    for (const [, task] of byLine) {
-      let cursor = task.parentIndex;
-      const visited = new Set<number>();
-      while (cursor !== null && cursor !== undefined && cursor >= 0) {
-        if (visited.has(cursor)) break;
-        visited.add(cursor);
-        const node = allNodes.get(cursor);
-        if (!node) break;
-        const kind = terminalKind(node);
-        if (kind !== null) {
-          task.inheritsTerminal = true;
-          task.inheritedTerminalKind = kind;
-          break;
-        }
-        cursor = node.parentLine >= 0 ? node.parentLine : null;
-      }
-    }
-    tasks.push(...Array.from(byLine.values()).sort((a, b) => a.line - b.line));
-  } else {
-    // Fallback: metadata is not indexed yet, so reconstruct the task tree
-    // from raw Markdown instead of orphaning every indented task.
-    tasks.push(...parseRawFileTasks(file.path, lines, mtime));
   }
   return tasks;
 }

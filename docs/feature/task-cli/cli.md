@@ -8,6 +8,7 @@
 - **快捷动作**：`today`、`tomorrow`、`week`、`inbox`、`overdue`、`next` 可作为独立动作或 `list` 选项。`today`、`overdue`、`inbox` 与 `brief` 共用互斥分组（排期或截止已过归逾期，余下任一日期在今天归今日，其余无排期归收件箱）；仅查截止逾期使用 `past-deadline`；`next` 默认返回前 5 条推荐任务。
 - **筛选参数**：支持 `scheduled=` / `done=`（`today`、`tomorrow`、`yesterday`、`week`、`next-week`、`month`、`next-month`、`unscheduled`、`YYYY-MM-DD`、`FROM..TO`）、`status=open|todo|in_progress|done|dropped|cancelled|custom`、`tag=`、`search=`、`overdue`、`past-deadline`、`has-deadline`、`parent=<ref>`、`limit=<正整数>`。排期按[有效排期](../../concepts.md#effective-scheduled)计算，`week` 范围跟随全局一周起始日。
 - **单条详情**：`task-center:show ref=<ref>` 输出完整原文、状态、各日期、标签、估时与实际耗时、父子任务编号、标题摘要与 `version`。
+- `list` 和 `show` 的 `parent_id` 指向最近的任务祖先，无任务祖先时为 `null`。父任务的 `children_ids` 包含跨普通列表分组的直接子任务。
 - **简报、复盘与统计**：
   - `task-center:brief [today=] [limit=] [format=json]`：按逾期、今日、未排期候选三组输出数量、样例与可直接执行的后续命令，不遗漏排期或截止落在今天及以前的任何未完成任务。
   - `task-center:review [today=] [days=7] [limit=] [format=json]`：输出今天与最近 N 天的完成、放弃、拖期任务及估时与实际耗时对比。
