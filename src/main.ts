@@ -70,15 +70,16 @@ export default class TaskCenterPlugin extends Plugin {
       name: tr("cmd.open"),
       callback: () => { void this.activateView(); },
     });
+    const quickAdd = () => new QuickAddModal(this.app, this.api, () => { void this.refreshOpenViews(); }, this.settings).open();
     this.addCommand({
       id: "practice",
       name: tr("practice.title"),
-      callback: () => new PracticeModal(this.app).open(),
+      callback: () => new PracticeModal(this.app, quickAdd).open(),
     });
     this.addCommand({
       id: "quick-add",
       name: tr("cmd.quickAdd"),
-      callback: () => { new QuickAddModal(this.app, this.api, () => { void this.refreshOpenViews(); }, this.settings).open(); },
+      callback: quickAdd,
     });
     this.addCommand({
       id: "reload-tasks",

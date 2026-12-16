@@ -74,6 +74,7 @@ export function renderWeek(
     // e2e drop-target selector: `[data-date="YYYY-MM-DD"]`. Stable across
     // i18n / weekday labels.
     col.dataset.date = day;
+    if (isToday) col.setAttr("aria-current", "date");
     const head = col.createDiv({ cls: "bt-week-head" });
     const d = fromISO(day);
     const narrow = v.contentEl.dataset.paneLayout === "narrow";
@@ -180,6 +181,7 @@ export function renderMonth(
     });
     // e2e drop-target selector — same contract as the week view.
     cell.dataset.date = day;
+    if (day === today) cell.setAttr("aria-current", "date");
     const dayTasksAll = dayBuckets.get(day) ?? [];
     // Recompute top-level after query filtering so children whose
     // parent was filtered out become top-level cards in the cell.
@@ -234,6 +236,7 @@ function renderDeadlineRisk(
   owner: HTMLElement,
   tasks: EffectiveTask[],
   today: string,
+  fullLabels = false,
 ): void {
   const risk = deadlineRiskStats(tasks, today);
   owner.dataset.overdueCount = `${risk.overdue}`;
@@ -242,19 +245,21 @@ function renderDeadlineRisk(
 
   const badges = parent.createSpan({ cls: "bt-calendar-risk" });
   if (risk.overdue > 0) {
-    const label = tr("calendar.overdueShort", { n: risk.overdue });
+    const label = fullLabels ? tr("meta.overdue") + " " + risk.overdue : tr("calendar.overdueShort", { n: risk.overdue });
     const badge = badges.createSpan({ cls: "bt-calendar-risk-overdue", text: label });
     badge.setAttr("aria-label", label);
     badge.title = label;
   }
   if (risk.nearDeadline > 0) {
-    const label = tr("calendar.nearDeadlineShort", { n: risk.nearDeadline });
+    const label = fullLabels ? tr("meta.soon") + " " + risk.nearDeadline : tr("calendar.nearDeadlineShort", { n: risk.nearDeadline });
     const badge = badges.createSpan({ cls: "bt-calendar-risk-near", text: label });
     badge.setAttr("aria-label", label);
     badge.title = label;
   }
 }
 
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/mobile-plan.md#day
 function renderDayOutline(
   v: TaskCenterView,
   parent: HTMLElement,
@@ -279,6 +284,7 @@ function renderDayOutline(
     text: columnStats(dayTasks),
   });
 
+  renderDeadlineRisk(head, panel, dayTasks, todayISO(), true);
   const list = panel.createDiv({ cls: "bt-month-day-panel-list" });
   if (dayTasks.length === 0) {
     list.createDiv({ cls: "bt-month-day-empty", text: tr("sheet.empty") });

@@ -7,13 +7,25 @@ import { TcBaseModal } from "./tc-modal";
 export class PracticeModal extends TcBaseModal {
   protected readonly modalContentClass = "tc-practice";
 
+  constructor(app: App, private readonly add: () => void) {
+    super(app);
+  }
+
+  // @concord-code
+  // @concord-implements docs/feature/task-board/use-case/mobile-plan.md#start
   protected populate(): void {
     this.titleEl.setText(tr("practice.title"));
     const root = this.contentEl;
     root.createEl("p", { text: tr("practice.local") });
+    const meter = root.createEl("progress", { cls: "tc-practice-meter" });
+    meter.max = 3;
+    meter.setAttr("aria-label", tr("practice.steps"));
+    const hint = root.createDiv({ cls: "tc-practice-hint" });
+    hint.setAttr("role", "status");
     const card = root.createDiv({ cls: "tc-practice-card" });
     const toggle = card.createEl("button", { cls: "tc-practice-toggle" });
     toggle.createSpan({ text: tr("practice.trip") });
+    toggle.createSpan({ cls: "tc-practice-subtasks", text: tr("practice.children") });
     const progress = toggle.createSpan({ cls: "tc-practice-count" });
     const arrow = toggle.createSpan();
     const list = card.createDiv({ cls: "tc-practice-list" });
@@ -29,8 +41,9 @@ export class PracticeModal extends TcBaseModal {
     setIcon(dates.createSpan(), "calendar-days");
     const today = dates.createEl("button", { text: tr("toolbar.today") });
     const tomorrow = dates.createEl("button", { text: tr("sheet.tomorrow") });
-    const hint = root.createDiv({ cls: "tc-practice-hint" });
-    hint.setAttr("role", "status");
+    const create = root.createEl("button", { cls: "mod-cta", text: tr("qa.title") });
+    create.dataset.action = "practice-add";
+    create.onclick = () => { this.close(); this.add(); };
     const close = root.createEl("button", { text: tr("sourceEdit.close") });
     close.onclick = () => this.close();
 
@@ -57,8 +70,9 @@ export class PracticeModal extends TcBaseModal {
       const count = Number(expandedOnce) + Number(checkedOnce) + Number(movedOnce);
       const next = !checkedOnce && list.hidden ? "practice.expand"
         : !checkedOnce ? "practice.check" : !movedOnce ? "practice.move" : "practice.finish";
-      hint.setText(count + "/3 · " + tr(next));
-      close.toggleClass("mod-cta", count === 3);
+      meter.value = count;
+      hint.setText(tr("practice.steps") + " " + count + "/3 · " + tr(next));
+      create.hidden = count !== 3;
     }
     update();
   }
@@ -79,7 +93,7 @@ export function renderOnboarding(parent: HTMLElement, mobile: boolean, app: App,
   const btn = actions.createEl("button", { text: tr("onboarding.cta"), cls: "bt-onboarding-cta mod-cta" });
   const practice = actions.createEl("button", { text: tr("practice.title") });
   practice.dataset.action = "practice";
-  practice.onclick = () => new PracticeModal(app).open();
+  practice.onclick = () => new PracticeModal(app, add).open();
   btn.dataset.mobileAction = "empty-quick-add";
   btn.addEventListener("click", add);
 }

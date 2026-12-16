@@ -70,20 +70,14 @@ export function renderCard(
   if (v.justCompletedIds.has(t.id)) card.dataset.justCompleted = "true";
 
   const info = card.createDiv({ cls: "bt-card-info" });
-  renderTaskTags(info, t.tags, "bt-card-tags");
-
   // Meta row
   const meta = info.createDiv({ cls: "bt-card-meta" });
-  // task #43: route est/act labels through tr() so a CN session reads
-  // "预估 30m / 实际 25m" instead of the raw English literals.
-  if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }), cls: "bt-meta-est" });
   if (t.effectiveDeadline) {
     const due = meta.createSpan({ cls: "bt-meta-deadline" });
     const label = risk === "overdue" ? tr("meta.overdue") : risk === "soon" ? tr("meta.soon") : tr("meta.due");
     setIcon(due.createSpan(), "calendar-clock");
     due.createSpan({ text: `${label} ${t.effectiveDeadline}` });
   }
-  if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }), cls: "bt-meta-actual" });
   // US-150: hide the `⏳ {date}` badge when the card is rendered in a
   // column whose day already implies it. Otherwise (unscheduled pool /
   // completed view / etc.) the badge stays — date isn't implied by
@@ -93,12 +87,17 @@ export function renderCard(
     setIcon(scheduled.createSpan(), "calendar-days");
     scheduled.createSpan({ text: `${tr("meta.scheduled")} ${t.effectiveScheduled}` });
   }
+  // task #43: route est/act labels through tr() so a CN session reads
+  // "预估 30m / 实际 25m" instead of the raw English literals.
+  if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }), cls: "bt-meta-est" });
+  if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }), cls: "bt-meta-actual" });
   const daily = /^Daily\/(\d{4}-\d{2}-\d{2})\.md$/.exec(t.path);
   const source = daily && isQueryDate(daily[1])
     ? dailyFormat().format(new Date(daily[1] + "T12:00:00"))
     : compactPath(t.path);
   const path = meta.createSpan({ text: source, cls: "bt-meta-path" });
   path.title = t.path;
+  renderTaskTags(info, t.tags, "bt-card-tags");
 
   renderBranch({
     tree: v.tree,

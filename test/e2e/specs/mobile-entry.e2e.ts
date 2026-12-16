@@ -42,6 +42,63 @@ describe("Task Center — mobile explicit entry points (US-711)", function () {
     await setMobileMode(false);
   });
 
+  // @use-case docs/feature/task-board/use-case/mobile-plan.md#start
+  it("US-509c: finishing practice opens a blank real task", async function () {
+    await browser.executeObsidianCommand("task-center:practice");
+    const add = $('[data-action="practice-add"]');
+    await expect(add).not.toBeDisplayed();
+    await $(".tc-practice-toggle").click();
+    await $(".tc-practice-list input").click();
+    await $(".tc-practice-dates button:last-child").click();
+    await expect($(".tc-practice-meter")).toHaveAttribute("value", "3");
+    await add.click();
+    await expect($(".tc-practice")).not.toExist();
+    await expect($(".task-center-quick-add-input")).toHaveValue("");
+    await browser.keys("Escape");
+  });
+
+  // @use-case docs/feature/task-board/use-case/mobile-plan.md#add
+  it("US-509a: preview and submit consecutive tasks without duplicating or carrying dates", async function () {
+    await browser.executeObsidian(async ({ app }) => {
+      const dn = (app as any).internalPlugins.plugins["daily-notes"];
+      if (!dn.enabled) await dn.enable();
+      dn.instance.options.folder = "Daily";
+      dn.instance.options.format = "YYYY-MM-DD";
+    });
+    await browser.executeObsidianCommand("task-center:quick-add");
+    const input = $(".task-center-quick-add-input");
+    const tomorrow = $('[data-schedule="tomorrow"]');
+    const save = $(".tc-mobile-submit button");
+    await expect($(".tc-mobile-target")).toHaveText(expect.stringContaining("Daily/"));
+    await input.setValue("Pack bag");
+    await tomorrow.click();
+    await expect(tomorrow).toHaveAttribute("aria-pressed", "true");
+    await tomorrow.click();
+    await expect(tomorrow).toHaveAttribute("aria-pressed", "false");
+    await tomorrow.click();
+    await input.setValue("Pack bag 2030-06-15");
+    await expect(tomorrow).not.toBeEnabled();
+    await expect($(".tc-mobile-preview")).toHaveText(expect.stringContaining("2030-06-15"));
+    await browser.execute(() => {
+      const button = document.querySelector<HTMLButtonElement>(".tc-mobile-submit button")!;
+      button.click();
+      button.click();
+    });
+    await expect(input).toHaveValue("");
+    await expect(tomorrow).toBeEnabled();
+    await expect(tomorrow).toHaveAttribute("aria-pressed", "false");
+    await input.setValue("Check route");
+    await save.click();
+    await expect(input).toHaveValue("");
+    const contents = await browser.executeObsidian(async ({ app }) =>
+      (await Promise.all(app.vault.getMarkdownFiles().filter(file => file.path.startsWith("Daily/"))
+        .map(file => app.vault.read(file)))).join("\n"));
+    expect(contents.split("Pack bag").length).toBe(2);
+    expect(contents.split("Check route").length).toBe(2);
+    expect(contents.split("2030-06-15").length).toBe(2);
+    await browser.keys("Escape");
+  });
+
   // @use-case docs/feature/task-board/use-case/practice.md
   it("US-113a: practice is reversible, repeatable and leaves notes untouched", async function () {
     const notes = () => browser.executeObsidian(async ({ app }) =>
@@ -65,7 +122,7 @@ describe("Task Center — mobile explicit entry points (US-711)", function () {
     await expect(check).toBeSelected();
     await check.click();
     await expect($(".tc-practice-count")).toHaveText("0/2");
-    await $(".tc-practice > button").click();
+    await $(".tc-practice > button:last-child").click();
     await browser.executeObsidianCommand("task-center:practice");
     await expect($(".tc-practice-hint")).toHaveText(expect.stringContaining("0/3"));
     await expect($(".tc-practice-toggle")).toHaveAttribute("aria-expanded", "false");

@@ -638,6 +638,8 @@ GUI 拖拽嵌套与 CLI `nest ref=A under=B` 共用同一函数。（US-125 / US
 
 ### 5.5 Quick Add 写入
 
+US-509a 移动面板和强制移动布局共用同一分支。QuickAddModal 的预览与提交共用 parseQuickAdd，快捷排期仅补充缺省值。每个窗口最多一个在途写入，关闭不重试写入，回调只刷新已保存任务。US-509b 选中日沿用原分桶和风险计算，不改变排序或统计口径。US-509c 练习完成后的新建由入口注入已有 Quick Add 回调，练习窗口先关闭，回调不传示例数据。
+
 Quick Add / CLI add 的默认路径由 Daily Notes 依赖解析：
 
 ```text

@@ -125,7 +125,7 @@ const EN = {
   "practice.expand": "Expand the trip to see its subtasks.",
   "practice.check": "Check off a subtask to see the count change.",
   "practice.move": "Select Tomorrow to reschedule the trip.",
-  "practice.finish": "All done! Close this window or keep practicing.",
+  "practice.finish": "All done! You can now add your own task.",
   "onboarding.cta": "+ Add your first task",
   "completed.total": "total {actual}m",
 
@@ -164,6 +164,10 @@ const EN = {
 
   // Quick add modal
   "qa.title": "Add task",
+  "qa.noSchedule": "Unscheduled",
+  "qa.saving": "Saving…",
+  "practice.steps": "Practice steps",
+  "practice.children": "Subtasks",
   "qa.placeholder":
     "Buy groceries #tag ⏳ tomorrow [estimate:: 25m]",
   "qa.hint":
@@ -712,7 +716,7 @@ const ZH: Partial<typeof EN> = {
   "practice.expand": "展开「准备周末出行」，查看子任务。",
   "practice.check": "勾选一项，看看进度有什么变化。",
   "practice.move": "选择「明天」，给出行任务改期。",
-  "practice.finish": "练习完成。可继续试用或关闭窗口。",
+  "practice.finish": "练习完成。可以新建自己的任务了。",
   "onboarding.cta": "+ 新建第一个任务",
   "completed.total": "总计 {actual}m",
 
@@ -747,6 +751,10 @@ const ZH: Partial<typeof EN> = {
   "ctx.drop": "放弃",
 
   "qa.title": "新建任务",
+  "qa.noSchedule": "未排期",
+  "qa.saving": "保存中…",
+  "practice.steps": "练习步骤",
+  "practice.children": "子任务",
   "qa.placeholder":
     "处理示例任务 #tag ⏳ 周六 [estimate:: 25m]",
   "qa.hint":

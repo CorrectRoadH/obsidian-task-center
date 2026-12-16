@@ -109,6 +109,7 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
     }
   });
 
+  // @use-case docs/feature/task-board/use-case/mobile-plan.md#day
   it("US-514/US-515: compact desktop pane uses date keys and keeps pointer cards draggable", async function () {
     const today = todayISO();
     const yesterday = offsetISO(-1);
@@ -135,6 +136,9 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
     expect((await $$(".bt-week-compact > .bt-week-col[data-date]")).length).toBe(7);
     const weekKey = $(`.bt-week-compact > .bt-week-col[data-date="${today}"]`);
     await expect(weekKey).toHaveAttribute("data-overdue-count", "1");
+    await expect(weekKey).toHaveAttribute("aria-current", "date");
+    await expect($('.bt-month-day-panel[data-source="week"] .bt-calendar-risk-overdue')).toBeDisplayed();
+    await expect($('.bt-month-day-panel[data-source="week"] .bt-calendar-risk-near')).toBeDisplayed();
     await expect(weekKey).toHaveAttribute("data-near-deadline-count", "1");
     await expect(weekKey.$(".bt-calendar-risk-overdue")).toBeDisplayed();
     await expect(weekKey.$(".bt-calendar-risk-near")).toBeDisplayed();
@@ -155,6 +159,9 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
     });
     const monthCell = $(`.bt-month-cell[data-date="${today}"]`);
     await expect(monthCell).toHaveAttribute("data-overdue-count", "1");
+    await expect(monthCell).toHaveAttribute("aria-current", "date");
+    await expect($('.bt-month-day-panel[data-source="month"] .bt-calendar-risk-overdue')).toBeDisplayed();
+    await expect($('.bt-month-day-panel[data-source="month"] .bt-calendar-risk-near')).toBeDisplayed();
     await expect(monthCell).toHaveAttribute("data-near-deadline-count", "1");
     expect((await $$('[data-task-id="Tasks/Inbox.md:L1"]')).length).toBe(1);
     expect((await $$('.bt-month-cell-list [data-task-id="Tasks/Inbox.md:L1"]')).length).toBe(0);

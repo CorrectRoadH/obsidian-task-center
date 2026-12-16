@@ -117,6 +117,11 @@ test("parseQuickAdd — full combo", () => {
 });
 
 // US-31a task #31a — footer/writer SSOT alignment.
+test("US-509a: disabled Daily Notes with a retained folder has no write target", () => {
+  const daily = { enabled: false, instance: { options: { folder: "Daily" } } };
+  assert.equal(computeWriteTarget({ internalPlugins: { plugins: { "daily-notes": daily } } }), null);
+});
+
 test("computeWriteTarget — daily-notes plugin enabled → uses its folder/format", () => {
   const app = {
     internalPlugins: {

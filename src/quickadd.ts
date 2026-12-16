@@ -1,8 +1,9 @@
-import { App, Modal, Platform, TextComponent } from "obsidian";
+import { App, Modal, TextComponent } from "obsidian";
 import { TaskCenterApi } from "./api";
 import { t as tr } from "./i18n";
 import { parseDurationToMinutes } from "./parser";
 import { todayISO, addDays, isValidISO, fromISO } from "./dates";
+import { weekdayLabel } from "./weekday";
 import { isMobileMode } from "./platform";
 import { extractMarkdownTags, stripMarkdownTags } from "./tags";
 import type { TaskCenterSettings } from "./types";
@@ -50,8 +51,9 @@ export class QuickAddModal extends Modal {
   // we can detach in onClose; visualViewport is a singleton so leaks would
   // accumulate across modal reopens.
   private detachKeyboardAvoidance: (() => void) | null = null;
-  // US-167-4 inline error slot. Reused across retries so we don't stack
-  // ⚠ lines on repeated failures. Only created on desktop v2.
+  private pending = false;
+  private mobileDate?: string;
+  private mobileForm?: { input: HTMLInputElement; refresh: () => void; status: HTMLElement };
   private errorEl: HTMLElement | null = null;
 
   constructor(
@@ -72,11 +74,8 @@ export class QuickAddModal extends Modal {
     const { contentEl, modalEl } = this;
     contentEl.empty();
     contentEl.addClass("task-center-quick-add");
-    // task #44: route through `isMobileMode()` so the e2e test can flip
-    // mobile behavior on via `plugin.__setTestForceMobile(true)` in
-    // WDIO desktop Chromium. Default value matches Platform.isMobile so
-    // the production code path is unchanged.
-    if (isMobileMode() || this.settings?.mobileForceLayout) {
+    const mobile = isMobileMode() || !!this.settings?.mobileForceLayout;
+    if (mobile) {
       // US-509: mobile Quick Add is a bottom sheet (not centered modal),
       // and the visualViewport-based keyboard avoidance below shifts the
       // sheet above the soft keyboard when it pops up.
@@ -85,9 +84,7 @@ export class QuickAddModal extends Modal {
       // (styles.css `.task-center-bottom-sheet`).
       modalEl.addClass("task-center-bottom-sheet");
       modalEl.addClass("task-center-quick-add-sheet");
-      // Drag handle for affordance — same as BottomSheet primitive.
-      const handle = contentEl.createDiv({ cls: "bt-sheet-handle" });
-      handle.setAttr("aria-hidden", "true");
+      this.titleEl.setText(tr("qa.title"));
     } else {
       // US-167 v2 (desktop): Spotlight-style compact command palette.
       // Shell only — no h3, no visible X (hidden via CSS), gradient bg,
@@ -97,23 +94,13 @@ export class QuickAddModal extends Modal {
       modalEl.addClass("task-center-quick-add-v2");
       this.containerEl.addClass("task-center-quick-add-v2-container");
     }
-    if (Platform.isMobile) {
-      // Title kept on mobile (separate redesign track per task split).
-      contentEl.createEl("h3", { text: tr("qa.title") });
-    }
-
-    // Desktop v2 wraps input + inline parse hint in a single flex row so
-    // the hint sits to the right of the input on the same baseline.
-    // Mobile keeps the simple inline TextComponent placement (US-509
-    // bottom-sheet styling does the layout there).
-    const inputHost = !Platform.isMobile
-      ? contentEl.createDiv({ cls: "tc-qa-input-row" })
-      : contentEl;
+    const inputHost = mobile ? contentEl : contentEl.createDiv({ cls: "tc-qa-input-row" });
 
     const text = new TextComponent(inputHost);
     text.inputEl.addClass("task-center-quick-add-input");
     text.setPlaceholder(tr("qa.placeholder"));
     text.inputEl.addClass("tc-full-width-input");
+    text.inputEl.setAttr("aria-label", tr("qa.title"));
     text.onChange((v) => (this.input = v));
 
     // Inline parse hint (US-167-2, desktop only). Updates each keystroke;
@@ -121,7 +108,7 @@ export class QuickAddModal extends Modal {
     // Tags and [estimate::] tokens are intentionally NOT echoed — they
     // already appear verbatim in the input, repeating them is noise.
     let inlineHint: HTMLElement | null = null;
-    if (!Platform.isMobile) {
+    if (!mobile) {
       inlineHint = inputHost.createSpan({ cls: "tc-qa-inline-hint" });
     }
 
@@ -158,7 +145,7 @@ export class QuickAddModal extends Modal {
       if (e.key === "Escape") this.close();
     });
 
-    if (!Platform.isMobile) {
+    if (!mobile) {
       // US-167-3: quick chips row replaces the v1 prose hint. Click =
       // append token at cursor (idempotent — already-present tokens are
       // not duplicated). Date chips are fixed; tag chips come from saved
@@ -203,16 +190,75 @@ export class QuickAddModal extends Modal {
       });
       footer.createSpan({ cls: "tc-qa-footer-right", text: "Esc" });
     } else {
-      // Mobile keeps the v1 prose hint (separate redesign track).
-      contentEl.createEl("p", {
-        text: tr("qa.hint"),
-        cls: "task-center-quick-add-hint",
-      });
+      this.renderMobileForm(text.inputEl);
+      this.detachKeyboardAvoidance = installKeyboardAvoidance(modalEl);
     }
 
-    if (Platform.isMobile) this.detachKeyboardAvoidance = installKeyboardAvoidance(modalEl);
+    window.setTimeout(() => { if (text.inputEl.isConnected) text.inputEl.focus(); }, 10);
+  }
 
-    window.setTimeout(() => text.inputEl.focus(), 10);
+  // @concord-code
+  // @concord-implements docs/feature/task-board/use-case/mobile-plan.md#add
+  private renderMobileForm(input: HTMLInputElement) {
+    const root = this.contentEl;
+    const preview = root.createDiv({ cls: "tc-mobile-preview" });
+    preview.setAttr("aria-live", "polite");
+    const choices = root.createDiv({ cls: "tc-mobile-choices" });
+    const dates = [
+      [tr("toolbar.today"), "today"], [tr("sheet.tomorrow"), "tomorrow"],
+      [weekdayLabel(6), "周六"], [tr("sheet.nextWeek"), "next-week"],
+    ].map(([label, word]) => {
+      const button = choices.createEl("button", { text: label });
+      button.dataset.schedule = word;
+      button.onclick = () => {
+        this.mobileDate = this.mobileDate === word ? undefined : word;
+        refresh();
+        input.focus();
+      };
+      return { button, word };
+    });
+    const tagRow = root.createDiv({ cls: "tc-mobile-choices tc-mobile-tags" });
+    const tags = quickChips(this.tagChips.length ? this.tagChips : savedViewTags(this.settings))
+      .filter(c => c.token.startsWith("#")).map(({ token }) => {
+        const button = tagRow.createEl("button", { text: token });
+        button.title = token;
+        button.onclick = () => { this.insertChipToken(input, token); refresh(); };
+        return button;
+      });
+    for (const row of [choices, tagRow]) {
+      row.addEventListener("mousedown", event => event.preventDefault());
+    }
+    const target = root.createDiv({ cls: "tc-mobile-target" });
+    const error = root.createDiv({ cls: "tc-qa-error" });
+    this.errorEl = error;
+    error.setAttr("role", "alert");
+    error.hide();
+    const footer = root.createDiv({ cls: "tc-mobile-submit" });
+    const status = footer.createSpan();
+    status.setAttr("role", "status");
+    const submit = footer.createEl("button", { cls: "mod-cta", text: tr("qa.title") });
+    submit.onmousedown = event => event.preventDefault();
+    submit.onclick = () => { void this.submit(); };
+    const refresh = () => {
+      const typed = parseQuickAdd(input.value);
+      if (typed.scheduled) this.mobileDate = undefined;
+      const scheduled = typed.scheduled ?? resolveRelativeDate(this.mobileDate ?? "", todayISO());
+      preview.setText([scheduled ? tr("meta.scheduled") + " " + scheduled : tr("qa.noSchedule"),
+        typed.deadline ? tr("meta.due") + " " + typed.deadline : ""].filter(Boolean).join(" · "));
+      for (const { button, word } of dates) {
+        button.disabled = this.pending || !!typed.scheduled;
+        button.setAttr("aria-pressed", String(this.mobileDate === word));
+      }
+      for (const tag of tags) tag.disabled = this.pending;
+      input.readOnly = this.pending;
+      target.setText(computeWriteTarget(this.app) ?? tr("qa.noDailyTarget"));
+      submit.disabled = this.pending || !typed.text;
+      status.setText(this.pending ? tr("qa.saving") : "");
+      error.hide();
+    };
+    this.mobileForm = { input, refresh, status };
+    input.addEventListener("input", refresh);
+    refresh();
   }
 
   /**
@@ -223,7 +269,7 @@ export class QuickAddModal extends Modal {
    */
   private insertChipToken(inputEl: HTMLInputElement, token: string): void {
     const current = inputEl.value;
-    if (current.includes(token)) {
+    if (token.startsWith("#") ? extractMarkdownTags(current).includes(token) : current.includes(token)) {
       inputEl.focus();
       return;
     }
@@ -232,7 +278,7 @@ export class QuickAddModal extends Modal {
     const after = current.slice(pos);
     const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
     const insert = (needsLeadingSpace ? " " : "") + token;
-    const next = before + insert + after;
+    const next = before + insert + (after && !/^\s/.test(after) ? " " : "") + after;
     inputEl.value = next;
     this.input = next;
     const newPos = (before + insert).length;
@@ -245,33 +291,48 @@ export class QuickAddModal extends Modal {
     // per modal reopen since visualViewport is a global singleton.
     this.detachKeyboardAvoidance?.();
     this.detachKeyboardAvoidance = null;
+    this.mobileForm = undefined;
+    this.mobileDate = undefined;
     super.onClose();
   }
 
   async submit() {
     const raw = this.input.trim();
-    if (!raw) return;
+    if (this.pending || !raw) return;
+    const form = this.mobileForm;
+    let parsed: QuickAddParsed;
     try {
-      const parsed = parseQuickAdd(raw);
-      await this.api.add({
-        ...parsed,
-        stampCreated: this.settings?.stampCreated ?? true,
-      });
-      this.close();
-      if (this.onDone) this.onDone();
-    } catch (e) {
-      const note = contentErr(e);
-      // Prefer the v2 inline error slot (rendered above the footer) so
-      // failed submits don't stack ⚠ lines. Fall back to the legacy
-      // append-on-failure path on mobile (which still renders v1).
-      if (this.errorEl) {
-        this.errorEl.setText(`⚠ ${note}`);
-        this.errorEl.show();
-      } else {
-        const err = this.contentEl.createDiv({ cls: "task-center-err" });
-        err.setText("error: " + note);
-      }
+      parsed = parseQuickAdd(raw);
+    } catch (error) {
+      this.errorEl?.setText(contentErr(error));
+      this.errorEl?.show();
+      return;
     }
+    if (form && !parsed.text) return;
+    if (form && this.mobileDate && !parsed.scheduled) {
+      parsed.scheduled = resolveRelativeDate(this.mobileDate, todayISO()) ?? undefined;
+    }
+    this.pending = true;
+    form?.refresh();
+    try {
+      await this.api.add({ ...parsed, stampCreated: this.settings?.stampCreated ?? true });
+    } catch (e) {
+      this.pending = false;
+      form?.refresh();
+      this.errorEl?.setText("⚠ " + contentErr(e));
+      this.errorEl?.show();
+      return;
+    }
+    this.pending = false;
+    if (!form) this.close();
+    else if (this.mobileForm === form) {
+      this.input = form.input.value = "";
+      this.mobileDate = undefined;
+      form.refresh();
+      form.status.setText(tr("design.saved"));
+      form.input.focus();
+    }
+    this.onDone?.();
   }
 }
 
@@ -325,14 +386,15 @@ export function computeWriteTarget(
   app: App | null | undefined,
   settings?: TaskCenterSettings,
 ): string | null {
-  const dnOpts = (app as unknown as {
+  const daily = (app as unknown as {
     internalPlugins?: {
       plugins?: Record<
         string,
-        { instance?: { options?: { folder?: string; format?: string } } }
+        { enabled?: boolean; instance?: { options?: { folder?: string; format?: string } } }
       >;
     };
-  })?.internalPlugins?.plugins?.["daily-notes"]?.instance?.options;
+  })?.internalPlugins?.plugins?.["daily-notes"];
+  const dnOpts = daily?.enabled === false ? undefined : daily?.instance?.options;
   void settings;
   if (!dnOpts || !dnOpts.folder) return null;
   return formatDailyFilename(dnOpts.folder, dnOpts.format);
