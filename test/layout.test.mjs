@@ -47,3 +47,9 @@ test("US-806: fractional pane width never pushes the last card beyond the grid",
     else globalThis.ResizeObserver = original;
   }
 });
+
+// @use-case docs/feature/task-board/use-case/customize.md#periods
+test("US-820: grouped outlines fit the pane and stop at three readable columns", async () => {
+  const { outlineColumns } = await import("./.compiled/view/masonry.js");
+  assert.deepEqual([360, 795, 796, 1201, 1202, 1600, 2500].map(outlineColumns), [1, 1, 2, 2, 3, 3, 3]);
+});

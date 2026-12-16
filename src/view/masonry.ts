@@ -13,6 +13,12 @@ export function configureGrid(wrap: HTMLElement, area: GridAreaConfig) {
   wrap.style.gridTemplateColumns = `repeat(auto-fill, minmax(min(100%, ${minColumnWidth}px), 1fr))`;
 }
 
+// Each column leaves room for the disclosure, checkbox and nested titles.
+const outlineGap = 16;
+export function outlineColumns(width: number) {
+  return Math.max(1, Math.min(3, Math.floor((width + outlineGap) / (390 + outlineGap))));
+}
+
 type Point = { x: number; y: number };
 
 // @concord-code
@@ -34,7 +40,7 @@ export class Masonry {
     if (!this.grids.length) return;
     this.observer ??= new ResizeObserver(() => this.refresh());
     for (const grid of this.grids) {
-      const key = JSON.stringify([viewId, grid.closest<HTMLElement>(".bt-area")?.dataset.layoutIndex]);
+      const key = JSON.stringify([viewId, grid.closest<HTMLElement>(".bt-area")?.dataset.layoutIndex, grid.dataset.outlineGroup]);
       grid.dataset.gridKey = key;
       const old = previous.get(key);
       if (old) this.positions.set(key, old);
@@ -51,8 +57,10 @@ export class Masonry {
       const width = grid.getBoundingClientRect().width;
       if (!width) continue;
       const cards = Array.from(grid.children) as HTMLElement[];
-      const gap = parseFloat(grid.style.gap);
-      const columns = Math.max(1, Math.floor((width + gap) / (Number(grid.dataset.minColumnWidth) + gap)));
+      const outline = grid.dataset.outlineGroup !== undefined;
+      const gap = outline ? outlineGap : parseFloat(grid.style.gap);
+      const columns = outline ? outlineColumns(width) : Math.max(1, Math.floor((width + gap) / (Number(grid.dataset.minColumnWidth) + gap)));
+      const rowGap = outline ? (columns === 1 ? 0 : 8) : gap;
       const size = (width - (columns - 1) * gap) / columns;
       const key = grid.dataset.gridKey!;
       const old = this.positions.get(key);
@@ -66,7 +74,7 @@ export class Masonry {
       cards.forEach((card, i) => {
         const col = heights.indexOf(Math.min(...heights));
         const x = col * (size + gap), y = heights[col];
-        heights[col] += measured[i] + gap;
+        heights[col] += measured[i] + rowGap;
         const id = card.dataset.taskId!;
         next.set(id, { x, y });
         card.style.left = x + "px";
@@ -76,7 +84,7 @@ export class Masonry {
           card.animate([{ translate: `${from.x - x}px ${from.y - y}px` }, { translate: "0 0" }], { duration: 160, easing: "ease-out" });
         }
       });
-      grid.style.height = Math.max(0, Math.max(...heights) - gap) + "px";
+      grid.style.height = Math.max(0, Math.max(...heights) - rowGap) + "px";
       this.positions.set(key, next);
     }
   }

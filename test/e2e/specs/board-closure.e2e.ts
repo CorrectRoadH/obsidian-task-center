@@ -182,6 +182,34 @@ describe("Board closure regressions", () => {
   });
 
   // @use-case docs/feature/task-board/use-case/customize.md#periods
+  it("US-820: wide groups keep branches intact and place their controls beside the title", async () => {
+    await fixture([{ type: "list", groupBy: "scheduledPeriod", when: { search: "closure" } }],
+      "- [ ] closure parent\n    - [ ] closure child\n- [ ] closure two\n- [ ] closure three\n");
+    const group = ".tc-group-rows.tc-packed";
+    await $(group).waitForExist();
+    for (const [width, count] of [[1250, 3], [860, 2], [360, 1]]) {
+      await browser.execute((sel, w) => { document.querySelector<HTMLElement>(sel)!.style.width = w + "px"; }, group, width);
+      await browser.waitUntil(() => browser.execute((sel, n) => {
+        const rows = document.querySelector<HTMLElement>(sel)!;
+        const cards = Array.from(rows.children, e => e.getBoundingClientRect());
+        return new Set(cards.map(c => c.left)).size === n && cards.every(c => c.right <= rows.getBoundingClientRect().right + 0.1);
+      }, group, count));
+    }
+    const row = group + " .bt-card-title-row";
+    expect(await browser.execute(sel => {
+      const el = document.querySelector(sel)!;
+      const rect = (q: string) => el.querySelector(q)!.getBoundingClientRect();
+      return rect(".bt-tree-toggle").right <= rect(".bt-check").left &&
+        rect(".bt-tree-progress").left - rect(".bt-title-wrap").right < 12;
+    }, row)).toBe(true);
+    await $(row + " .bt-tree-toggle").click();
+    await expect($(group + " .bt-subcard")).not.toExist();
+    await expect($(".bt-detail-sheet")).not.toExist();
+    await $(row + " .bt-tree-toggle").click();
+    await expect($(group + " .bt-subcard")).toBeDisplayed();
+  });
+
+  // @use-case docs/feature/task-board/use-case/customize.md#periods
   it("US-817/818: collapse a period and inspect grouping from the same property sheet", async () => {
     await fixture([{ type: "list", groupBy: "scheduledPeriod", when: { search: "closure" } }]);
     const toggle = $('[data-list-group="unscheduled"]');

@@ -5,6 +5,7 @@ import { t as tr } from "../../i18n";
 import { formatMinutes } from "../../parser";
 
 interface TaskRows {
+  outline?: boolean;
   app: App;
   tree: TaskTree;
   children: (id: string) => EffectiveTask[];
@@ -39,10 +40,15 @@ export function renderBranch(v: TaskRows, row: HTMLElement, container: HTMLEleme
   const collapsed = v.collapsed.has(key);
   const toggle = row.createEl("button", { cls: "bt-tree-toggle" });
   toggle.type = "button";
-  toggle.toggleClass("tc-branch-done", complete);
+  if (v.outline) {
+    row.prepend(toggle);
+    row.createSpan({ cls: "bt-tree-progress", text: progress }).toggleClass("tc-branch-done", complete);
+  } else {
+    toggle.toggleClass("tc-branch-done", complete);
+    toggle.createSpan({ text: progress });
+  }
   toggle.setAttr("aria-expanded", String(!collapsed));
   toggle.setAttr("aria-label", tr("tree.toggle") + " · " + task.title + " " + progress);
-  toggle.createSpan({ text: progress });
   setIcon(toggle.createSpan(), collapsed ? "chevron-right" : "chevron-down");
   toggle.onclick = event => {
     event.stopPropagation();

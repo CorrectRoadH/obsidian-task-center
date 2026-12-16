@@ -1243,6 +1243,7 @@ export class TaskCenterView extends ItemView {
     this.renderLayoutNode(root, layout);
     if (!isStackNode(layout) && layout.type === "list" && !this.editingLayout) {
       root.addClass("tc-single-list");
+      if (layout.groupBy) root.addClass("tc-grouped-list");
       const name = this.contentEl.querySelector(".bt-toolbar-main .tc-view-name");
       const head = root.querySelector(".bt-area-head");
       if (!layout.title && name && head) {
@@ -1442,6 +1443,10 @@ export class TaskCenterView extends ItemView {
         heading.createSpan({ cls: "tc-group-name", text: label });
         heading.createSpan({ cls: "tc-group-count", text: tr("area.taskCount", { n: countGroupTasks(ids, children) }) });
         const rows = wrap.createDiv({ cls: "tc-group-rows" });
+        if (this.contentEl.dataset.mobileLayout !== "true") {
+          rows.dataset.gridLayout = "masonry";
+          rows.dataset.outlineGroup = heading.dataset.listGroup;
+        }
         const show = (expanded: boolean) => {
           rows.hidden = !expanded;
           heading.setAttr("aria-expanded", String(expanded));

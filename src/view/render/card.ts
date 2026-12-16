@@ -41,7 +41,8 @@ export function renderCard(
   flat = false,
   branch?: { key: string; children: Map<string, EffectiveTask[]> },
 ): void {
-  const key = JSON.stringify([t.id, contextDate, flat, branch?.key, todayISO(), v.state.selectedTaskId, v.justCompletedIds.has(t.id),
+  const outline = !!branch || parent.dataset.view === "list";
+  const key = JSON.stringify([t.id, contextDate, flat, outline, branch?.key, todayISO(), v.state.selectedTaskId, v.justCompletedIds.has(t.id),
     v.contentEl.dataset.mobileLayout, v.collapsedBranches.has(t.id + ":" + t.hash)]);
   const previous = v.cardReuse?.take(key);
   if (previous) {
@@ -121,6 +122,7 @@ export function renderCard(
   renderTaskTags(info, t.tags, "bt-card-tags");
 
   if (!flat) renderBranch({
+    outline,
     app: v.app,
     tree: v.tree,
     children: id => branch ? branch.children.get(id) ?? [] : v.getEffectiveChildren(id),
