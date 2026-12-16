@@ -42,3 +42,15 @@ export function deadlineRisk(status: string, remaining: number): "overdue" | "so
   if (remaining < 0) return "overdue";
   return remaining <= 3 ? "soon" : null;
 }
+
+export function countGroupTasks(roots: readonly string[], children: ReadonlyMap<string, readonly { id: string }[]>): number {
+  const pending = [...roots];
+  const seen = new Set<string>();
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const child of children.get(id) ?? []) pending.push(child.id);
+  }
+  return seen.size;
+}

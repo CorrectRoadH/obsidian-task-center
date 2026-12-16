@@ -14,7 +14,7 @@ import { TabDwellTracker } from "./view/dnd";
 import { UndoStack, UndoEntry, UndoOp, buildLineUndoOps } from "./view/undo";
 import { shouldCloseFilterPopoverOnPointerDown, isClickInsideFilterControls } from "./view/filter-popover";
 import { isMobileMode } from "./platform";
-import { classifyPaneLayout, summarizeAreaTasks } from "./view/presentation";
+import { classifyPaneLayout, countGroupTasks, summarizeAreaTasks } from "./view/presentation";
 
 import { mapAreaAt } from "./layout-ops";
 import { TitleOverflow } from "./view/render/title";
@@ -686,7 +686,7 @@ export class TaskCenterView extends ItemView {
     const retained = new Map<number, HTMLElement>();
     if (this.renderedTasks === this.tasks && previousBand === el.dataset.paneLayout && this.editingDraft && previous === current && el.dataset.mobileLayout !== "true") {
       oldBody?.querySelectorAll<HTMLElement>(".bt-area[data-layout-index]").forEach(node => {
-        retained.set(Number(node.dataset.layoutIndex), node);
+        if (!node.closest(".tc-single-list")) retained.set(Number(node.dataset.layoutIndex), node);
       });
     }
     this.renderedTasks = this.tasks;
@@ -1241,8 +1241,16 @@ export class TaskCenterView extends ItemView {
     // Reset the per-pass "first content area" guard before walking the layout.
     this.firstContentPlaced = false;
     this.renderLayoutNode(root, layout);
-    if (!isStackNode(layout) && layout.type === "list" && !layout.title && this.usesRail) {
+    if (!isStackNode(layout) && layout.type === "list" && !this.editingLayout) {
       root.addClass("tc-single-list");
+      const name = this.contentEl.querySelector(".bt-toolbar-main .tc-view-name");
+      const head = root.querySelector(".bt-area-head");
+      if (!layout.title && name && head) {
+        const title = name.ownerDocument.createElement("div");
+        title.className = "tc-list-heading";
+        name.before(title);
+        title.append(name, head);
+      }
     }
     const areas = root.querySelectorAll(".bt-area");
     if (!this.editingLayout && areas.length && !root.querySelector(".bt-area:not(.tc-empty-list)")) {
@@ -1432,7 +1440,7 @@ export class TaskCenterView extends ItemView {
         heading.dataset.listGroup = group.period ?? group.date ?? "missing";
         setIcon(heading.createSpan({ cls: "tc-fold" }), "chevron-down");
         heading.createSpan({ cls: "tc-group-name", text: label });
-        heading.createSpan({ cls: "tc-group-count", text: tr("area.taskCount", { n: ids.length }) });
+        heading.createSpan({ cls: "tc-group-count", text: tr("area.taskCount", { n: countGroupTasks(ids, children) }) });
         const rows = wrap.createDiv({ cls: "tc-group-rows" });
         const show = (expanded: boolean) => {
           rows.hidden = !expanded;

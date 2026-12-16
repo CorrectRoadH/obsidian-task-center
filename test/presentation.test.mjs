@@ -85,3 +85,10 @@ test("US-810 search spans title, source and tags and bounds the preview", async 
   assert.equal(matchTasks(tasks,"Review").length, 5);
   assert.deepEqual(matchTasks(tasks,"  "), []);
 });
+
+test("US-819: grouped counts include descendants without counting another root's branch", async () => {
+  const { countGroupTasks } = await mod();
+  const children = new Map([["a", [{ id: "b" }]], ["b", [{ id: "c" }]], ["d", [{ id: "e" }]]]);
+  assert.equal(countGroupTasks(["a"], children), 3);
+  assert.equal(countGroupTasks(["a", "d"], children), 5);
+});

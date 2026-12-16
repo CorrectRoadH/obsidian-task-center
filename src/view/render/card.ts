@@ -25,6 +25,12 @@ function dailyFormat() {
   return format;
 }
 
+function displayDate(day: string): string {
+  return day.slice(0, 4) === todayISO().slice(0, 4) && isQueryDate(day)
+    ? dailyFormat().format(new Date(day + "T12:00:00"))
+    : day;
+}
+
 // @concord-code
 // @concord-implements docs/feature/task-board/README.md
 export function renderCard(
@@ -87,7 +93,8 @@ export function renderCard(
     const due = meta.createSpan({ cls: "bt-meta-deadline" });
     const label = risk === "overdue" ? tr("meta.overdue") : risk === "soon" ? tr("meta.soon") : tr("meta.due");
     setIcon(due.createSpan(), "calendar-clock");
-    due.createSpan({ text: `${label} ${t.effectiveDeadline}` });
+    due.title = t.effectiveDeadline;
+    due.createSpan({ text: `${label} ${displayDate(t.effectiveDeadline)}` });
   }
   // US-150: hide the `⏳ {date}` badge when the card is rendered in a
   // column whose day already implies it. Otherwise (unscheduled pool /
@@ -96,7 +103,8 @@ export function renderCard(
   if (t.effectiveScheduled && t.effectiveScheduled !== contextDate) {
     const scheduled = meta.createSpan({ cls: "bt-meta-sched" });
     setIcon(scheduled.createSpan(), "calendar-days");
-    scheduled.createSpan({ text: `${tr("meta.scheduled")} ${t.effectiveScheduled}` });
+    scheduled.title = t.effectiveScheduled;
+    scheduled.createSpan({ text: `${tr("meta.scheduled")} ${displayDate(t.effectiveScheduled)}` });
   }
   // task #43: route est/act labels through tr() so a CN session reads
   // "预估 30m / 实际 25m" instead of the raw English literals.

@@ -185,6 +185,12 @@ describe("Board closure regressions", () => {
   it("US-817/818: collapse a period and inspect grouping from the same property sheet", async () => {
     await fixture([{ type: "list", groupBy: "scheduledPeriod", when: { search: "closure" } }]);
     const toggle = $('[data-list-group="unscheduled"]');
+    const offset = await browser.execute(() => {
+      const label = document.querySelector('[data-list-group="unscheduled"] .tc-group-name')!;
+      const task = document.querySelector(".tc-group-rows .bt-title-wrap")!;
+      return Math.abs(label.getBoundingClientRect().left - task.getBoundingClientRect().left);
+    });
+    expect(offset).toBeLessThanOrEqual(4);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect($(".tc-group-rows")).not.toBeDisplayed();
