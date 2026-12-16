@@ -4,6 +4,7 @@
 export class TFile {}
 export class App {}
 export class Modal {}
+export function setIcon() {}
 export class PluginSettingTab {}
 export class Setting {}
 export class TextComponent {}
