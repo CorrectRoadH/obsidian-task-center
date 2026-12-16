@@ -62,6 +62,30 @@ describe("Task Center — 看板基础 (US-101/107/115)", function () {
     await obsidianPage.resetVault(VAULT);
   });
 
+  // @use-case docs/feature/task-board/use-case/read-title.md
+  it("US-805: folds a formatted title and edits its original Markdown", async function () {
+    const source = "**Review** [guide](https://example.org/guide) [[Notes|reference]] " + "more text ".repeat(100).trim();
+    await writeAndWait("Tasks/Inbox.md", `- [ ] ${source} ⏳ ${todayISO()}\n`);
+    await browser.executeObsidianCommand("task-center:open");
+    await forFlush();
+    const card = $('.task-center-view .bt-card[data-task-id="Tasks/Inbox.md:L1"]');
+    await card.waitForDisplayed();
+    await expect(card.$(".bt-card-title strong")).toHaveText("Review");
+    await expect(card.$(".bt-card-title a")).toHaveAttribute("href", "https://example.org/guide");
+    await expect(card.$(".bt-meta-path")).toHaveAttribute("title", "Tasks/Inbox.md");
+    const toggle = card.$(".bt-title-toggle");
+    await toggle.waitForDisplayed();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect($(".bt-detail-sheet")).not.toExist();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await card.$(".bt-card-title strong").click();
+    await $(".bt-detail-sheet .bt-detail-title strong").click();
+    await expect($(".bt-detail-sheet .bt-tree-form input")).toHaveValue(source);
+    await browser.keys("Escape");
+  });
+
   // US-101: board opens
   it("opens the board view via command", async function () {
     await browser.executeObsidianCommand("task-center:open");

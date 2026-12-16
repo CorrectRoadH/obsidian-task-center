@@ -17,6 +17,7 @@ import { classifyPaneLayout, summarizeAreaTasks } from "./view/presentation";
 import { weekMinHeightFromViewHeightPx } from "./view/layout";
 
 import { mapAreaAt } from "./layout-ops";
+import { TitleOverflow } from "./view/render/title";
 import { Masonry, configureGrid } from "./view/masonry";
 import { decorateLayout, attachScheduleStrip } from "./view/direct-layout";
 import { QueryEditorView, type QueryEditorScope, type QueryEditorAreaTab } from "./view/query-editor";
@@ -242,6 +243,7 @@ export class TaskCenterView extends ItemView {
   areaTagPopoverOpen = false;
   private dateCalendarAnchorISO = startOfMonth(todayISO());
   private pendingDateRangeStart: string | null = null;
+  private readonly titleOverflow = new TitleOverflow();
   readonly masonry = new Masonry();
   private viewResizeObserver: ResizeObserver | null = null;
   tabDrafts = new Map<string, QueryPreset>();
@@ -393,6 +395,7 @@ export class TaskCenterView extends ItemView {
       this.cacheUnsub();
       this.cacheUnsub = null;
     }
+    this.titleOverflow.disconnect();
     this.masonry.disconnect();
     this.viewResizeObserver?.disconnect();
     this.viewResizeObserver = null;
@@ -651,6 +654,7 @@ export class TaskCenterView extends ItemView {
     }
     const railTop = el.querySelector(".tc-rail")?.scrollTop ?? 0;
 
+    this.titleOverflow.disconnect();
     this.masonry.disconnect();
     el.empty();
     el.addClass("task-center-view");
@@ -700,6 +704,7 @@ export class TaskCenterView extends ItemView {
     }
     this.updateViewLayoutMetrics();
 
+    this.titleOverflow.attach(body);
     this.masonry.attach(body, current);
 
     // Restore scroll after layout settles

@@ -114,14 +114,10 @@
   flex: 1;
   font: inherit;
   padding-inline: 0;
-  max-height: 5.4em;
-  overflow: hidden;
-}
-.bt-detail-sheet .bt-detail-title span {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  display: block;
+  font-weight: normal;
+  max-height: 30vh;
+  overflow-y: auto;
 }
 .bt-detail-sheet .bt-subcard {
   display: flex;

@@ -294,7 +294,7 @@ export function attachCardGestures(
   };
 
   const onDown = (e: PointerEvent) => {
-    if (e.target instanceof Element && (e.target.closest("button") ||
+    if (e.target instanceof Element && (e.target.closest("button, a") ||
         e.target.closest("[data-task-id]") !== el)) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (phase !== "idle") return; // re-entry guard

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const result = spawnSync("npx", [
-  "esbuild", "src/view/presentation.ts", "--bundle=true", "--format=esm",
+  "esbuild", "src/view/presentation.ts", "src/view/task-title.ts", "--bundle=true", "--format=esm",
   "--platform=node", "--outdir=test/.compiled", "--loader:.ts=ts",
 ], { cwd: process.cwd(), stdio: "pipe", encoding: "utf8" });
 if (result.status !== 0) throw new Error(`esbuild compile failed:\n${result.stderr}`);
@@ -40,4 +40,25 @@ test("US-416: only open tasks carry deadline warnings through day three", async 
     assert.equal(deadlineRisk(status, -1), null);
     assert.equal(deadlineRisk(status, 0), null);
   }
+});
+
+// @use-case docs/feature/task-board/use-case/read-title.md#read
+test("US-805: inline formatting, labels and literal code survive compact display", async () => {
+  const { titleText, titleParts } = await import("./.compiled/task-title.js");
+  const title = "**核对。** *说明* ~~旧~~ ==新== `[[代码]]` [文档](https://example.org/a(b)) [[项目#章节|计划]]";
+  assert.equal(titleText(title), "核对。 说明 旧 新 [[代码]] 文档 计划");
+  assert.deepEqual(titleParts(title).filter(p => p.tag).map(p => p.tag), ["strong", "em", "del", "mark", "code", "a", "a"]);
+  assert.equal(titleText("![示例](https://example.org/img) ![[图片.png]]"), "示例 图片.png");
+  assert.equal(titleText("**未结束 [文档]("), "**未结束 [文档](");
+});
+
+// @use-case docs/feature/task-board/use-case/read-title.md#open
+test("US-805: only web and note references become links, never executable markup", async () => {
+  const { titleParts } = await import("./.compiled/task-title.js");
+  const parts = titleParts("<img src=x> [a](javascript:alert(1)) [b](data:text/html,x) [[项目|笔记]] [c](https://example.org)");
+  assert.deepEqual(parts.filter(p => p.tag === "a"), [
+    { tag: "a", target: "项目", external: false, children: ["笔记"] },
+    { tag: "a", target: "https://example.org", external: true, children: ["c"] },
+  ]);
+  assert.equal(parts[0], "<img src=x>");
 });

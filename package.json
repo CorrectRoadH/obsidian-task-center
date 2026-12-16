@@ -41,6 +41,7 @@
     "eslint": "^10.2.1",
     "eslint-plugin-obsidianmd": "^0.3.0",
     "globals": "^17.5.0",
+    "marked": "^18.4.2",
     "mocha": "^11.7.5",
     "obsidian": "^1.5.7",
     "obsidian-launcher": "^3.0.2",

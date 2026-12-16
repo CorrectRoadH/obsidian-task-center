@@ -1,3 +1,4 @@
+import { titleText } from "../task-title";
 // 周/月日历渲染（按分栏宽度排版），从 TaskCenterView god class 抽出
 // （ARCHITECTURE §7.7 CalendarRenderPort / §7.14 step9）。收 v: TaskCenterView——
 // 网格数学走纯函数 calendar-grid，卡片走 card.ts，区域头/导航/空态/drop zone 仍
@@ -206,7 +207,7 @@ export function renderMonth(
         chip.dataset.taskStatus = t.effectiveStatus;
         chip.addClass(`bt-mini-card-${t.effectiveStatus}`);
         chip.draggable = v.contentEl.dataset.mobileLayout !== "true";
-        chip.setText(t.title);
+        chip.setText(titleText(t.title));
         if (t.effectiveDeadline && t.effectiveStatus === "todo") {
           const deadlineDays = daysBetween(today, t.effectiveDeadline);
           if (deadlineDays < 0) chip.addClass("overdue");

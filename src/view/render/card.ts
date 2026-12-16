@@ -9,7 +9,7 @@ import { formatMinutes } from "../../parser";
 import { attachCardGestures } from "../touch";
 
 import { isQueryDate } from "../../query/schema";
-import { compactPath } from "../paths";
+import { cardTitle, renderTitle } from "./title";
 import { renderTaskTags } from "./card-bits";
 import { renderBranch, statusIcon } from "./task-row";
 
@@ -60,8 +60,8 @@ export function renderCard(
     })();
   });
 
-  const title = titleRow.createDiv({ cls: "bt-card-title", text: t.title });
-  title.title = t.title; // tooltip for long titles
+  const title = cardTitle(titleRow, "bt-card-title");
+  renderTitle(title, t, v.app);
   if (t.effectiveStatus === "done") card.addClass("done");
   // US-153: mark cards that are only still here because they were just
   // completed in this session, so the in-place re-render keeps them and e2e
@@ -94,12 +94,13 @@ export function renderCard(
   const daily = /^Daily\/(\d{4}-\d{2}-\d{2})\.md$/.exec(t.path);
   const source = daily && isQueryDate(daily[1])
     ? dailyFormat().format(new Date(daily[1] + "T12:00:00"))
-    : compactPath(t.path);
+    : t.path.split("/").pop()!.replace(/\.md$/i, "");
   const path = meta.createSpan({ text: source, cls: "bt-meta-path" });
   path.title = t.path;
   renderTaskTags(info, t.tags, "bt-card-tags");
 
   renderBranch({
+    app: v.app,
     tree: v.tree,
     children: id => v.getEffectiveChildren(id),
     collapsed: v.collapsedBranches,
@@ -246,10 +247,8 @@ export function wireCardEvents(
   wireTouch(v, el, t);
   const title = el.querySelector<HTMLElement>(".bt-card-title, .bt-subcard-title");
   if (title) {
-    title.tabIndex = 0;
-    title.setAttr("role", "button");
     title.onkeydown = event => {
-      if (event.key !== "Enter" && event.key !== " ") return;
+      if (event.target !== title || (event.key !== "Enter" && event.key !== " ")) return;
       event.preventDefault();
       event.stopPropagation();
       v.detail.open(t, event.shiftKey);

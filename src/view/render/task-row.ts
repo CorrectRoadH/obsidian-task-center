@@ -1,9 +1,11 @@
-import { setIcon } from "obsidian";
+import { cardTitle, renderTitle } from "./title";
+import { type App, setIcon } from "obsidian";
 import type { EffectiveTask, TaskTree } from "../../task-tree";
 import { t as tr } from "../../i18n";
 import { formatMinutes } from "../../parser";
 
 interface TaskRows {
+  app: App;
   tree: TaskTree;
   children: (id: string) => EffectiveTask[];
   collapsed: Set<string>;
@@ -77,9 +79,9 @@ function renderSubcard(
     v.toggle(c);
   });
 
-  const title = subCard.createEl(v.open ? "button" : "div", { cls: "bt-subcard-title", text: c.title });
+  const title = v.open ? subCard.createDiv({ cls: "bt-subcard-title" }) : cardTitle(subCard, "bt-subcard-title");
+  renderTitle(title, c, v.app);
   title.dataset.cardAction = "open";
-  title.title = c.title;
 
   if (v.open) {
     title.dataset.relatedTask = c.id;

@@ -11,6 +11,8 @@ import { openParentPickerForTask } from "./parent-picker";
 import { openSourceEditShell } from "./source-actions";
 import { DetailEditor, type DetailField } from "./detail-editor";
 import type { UndoEntry } from "./undo";
+import { renderTitle } from "./render/title";
+import { titleText } from "./task-title";
 import { renderRows } from "./render/task-row";
 
 export class TaskDetail {
@@ -187,13 +189,14 @@ class DetailSession {
       sheet.close();
       await v.toggleDone(t);
     });
-    const title = action(heading, "rename", t.title);
-    title.addClass("bt-detail-title");
+    const title = heading.createDiv({ cls: "bt-detail-title" });
+    title.dataset.mobileDetailAction = "rename";
+    renderTitle(title, t, v.app);
     title.title = tr("tree.rename");
 
     if (parent) {
       const trail = detail.createDiv({ cls: "bt-tree-path" });
-      const up = trail.createEl("button", { text: parent.title, cls: "bt-tree-link" });
+      const up = trail.createEl("button", { text: titleText(parent.title), cls: "bt-tree-link" });
       up.dataset.relatedTask = parent.id;
       up.onclick = () => jump(parent);
     }
@@ -283,7 +286,7 @@ class DetailSession {
       const redraw = () => {
         group.empty();
         renderRows({
-          tree, children: id => tree.direct(id), collapsed: this.collapsed, redraw, open: jump,
+          app: v.app, tree, children: id => tree.direct(id), collapsed: this.collapsed, redraw, open: jump,
           toggle: child => void this.run(async () => {
             this.assertCurrent(child);
             await v.toggleDone(child);
