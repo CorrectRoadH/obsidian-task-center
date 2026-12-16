@@ -565,3 +565,40 @@
   align-self: flex-start;
   margin: 8px 0;
 }
+
+/* US-806: keep a quiet seven-day scaffold behind the tasks. */
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col {
+  background: color-mix(in srgb, var(--background-secondary) 48%, var(--background-primary));
+  border-radius: 10px;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col.today {
+  background: var(--tc-tint);
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-head {
+  min-height: 32px;
+  align-items: center;
+  border: 0;
+  padding: 2px 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-date {
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .today .bt-week-date,
+.task-center-view[data-pane-layout="wide"] .bt-month-cell.today .bt-month-cell-date {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-weight: var(--font-semibold);
+}
+.task-center-view[data-pane-layout="wide"] .bt-month-cell.today .bt-month-cell-date {
+  padding-inline: 5px;
+  border-radius: 5px;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-list { gap: 7px; }
+.task-center-view .bt-area-count {
+  color: var(--text-muted);
+  background: transparent;
+  padding-inline: 0;
+  font-variant-numeric: tabular-nums;
+}

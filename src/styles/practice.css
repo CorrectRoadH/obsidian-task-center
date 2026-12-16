@@ -124,3 +124,15 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+.task-center-view .bt-onboarding,
+.tc-practice .tc-practice-card {
+  border-color: var(--tc-hairline);
+  background: var(--tc-paper);
+  border-radius: 12px;
+}
+.task-center-view .bt-onboarding code {
+  background: var(--tc-tint);
+  color: var(--text-normal);
+}
+.tc-practice .tc-practice-count { color: var(--text-accent); }

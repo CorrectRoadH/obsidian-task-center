@@ -12,6 +12,14 @@
   --tc-panel: color-mix(in srgb, var(--background-secondary) 68%, var(--background-primary));
   --tc-caption: var(--font-ui-smaller, 12px);
 }
+:is(.task-center-view, .bt-detail-sheet, .task-center-quick-add-v2, .tc-practice) {
+  --tc-paper: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+  --tc-hairline: color-mix(in srgb, var(--text-normal) 10%, transparent);
+  --tc-tint: color-mix(in srgb, var(--interactive-accent) 13%, var(--background-primary));
+}
+.theme-light .task-center-view {
+  --tc-paper: var(--background-primary);
+}
 
 /* src/styles/base.css */
 .task-center-modal .modal-title,
@@ -2499,11 +2507,48 @@
   align-self: flex-start;
   margin: 8px 0;
 }
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col {
+  background: color-mix(in srgb, var(--background-secondary) 48%, var(--background-primary));
+  border-radius: 10px;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-col.today {
+  background: var(--tc-tint);
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-head {
+  min-height: 32px;
+  align-items: center;
+  border: 0;
+  padding: 2px 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-date {
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .today .bt-week-date,
+.task-center-view[data-pane-layout=wide] .bt-month-cell.today .bt-month-cell-date {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-weight: var(--font-semibold);
+}
+.task-center-view[data-pane-layout=wide] .bt-month-cell.today .bt-month-cell-date {
+  padding-inline: 5px;
+  border-radius: 5px;
+}
+.task-center-view .bt-week:not(.bt-week-compact) .bt-week-list {
+  gap: 7px;
+}
+.task-center-view .bt-area-count {
+  color: var(--text-muted);
+  background: transparent;
+  padding-inline: 0;
+  font-variant-numeric: tabular-nums;
+}
 
 /* src/styles/cards.css */
 .task-center-view .bt-card {
-  background: var(--background-primary);
-  border: 1px solid var(--background-modifier-border);
+  background: var(--tc-paper);
+  border: 1px solid var(--tc-hairline);
   border-radius: var(--tc-surface-radius);
   padding: 9px 11px;
   font-size: 12px;
@@ -2530,7 +2575,8 @@
   opacity: 0.4;
 }
 .task-center-view .bt-card.selected {
-  background: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-primary));
+  background: var(--tc-tint);
+  border-color: var(--interactive-accent);
 }
 .task-center-view .bt-card.bt-overdue {
   border-color: color-mix(in srgb, var(--color-red) 30%, var(--background-modifier-border));
@@ -2609,9 +2655,7 @@
 }
 .task-center-view .bt-task-tag {
   max-width: 100%;
-  padding: 1px 5px;
-  border-radius: var(--radius-s);
-  background: var(--background-secondary);
+  padding-block: 1px;
   color: var(--text-muted);
   font-size: var(--tc-caption);
   line-height: 1.35;
@@ -2683,8 +2727,7 @@
   display: inline;
 }
 .task-center-view .bt-card-children {
-  margin-top: 0;
-  margin-left: 14px;
+  margin: 5px 0 0 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2854,6 +2897,30 @@
 }
 .task-center-view[data-mobile-layout=true] button.bt-title-toggle {
   min-height: 36px;
+}
+.task-center-view[data-mobile-layout] :is(.bt-check-todo, .bt-sub-check-todo) {
+  font-size: 0;
+}
+.task-center-view[data-mobile-layout] :is(.bt-check-todo, .bt-sub-check-todo)::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.task-center-view[data-mobile-layout] .bt-sub-check-todo::after {
+  width: 11px;
+  height: 11px;
+}
+.task-center-view .bt-card-children:not(.bt-deep-branch) {
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--tc-hairline);
+}
+.task-center-view :is(.bt-tree-toggle, .bt-tree-progress) {
+  font-size: var(--tc-caption);
+  font-weight: normal;
 }
 
 /* src/styles/drop-zones.css */
@@ -3883,6 +3950,8 @@
 }
 .task-center-quick-add-v2 .tc-qa-input-row:focus-within {
   box-shadow: inset 0 -2px var(--interactive-accent);
+  background: var(--tc-tint);
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
 }
 .task-center-quick-add-v2 .tc-qa-input-row {
   padding-bottom: 8px;
@@ -5151,6 +5220,41 @@
   background: var(--background-primary);
   padding-block: 6px;
 }
+.task-center-view.tc-with-rail .tc-rail .bt-tab.active {
+  color: var(--text-normal);
+  background: var(--tc-tint);
+  font-weight: var(--font-semibold);
+}
+.task-center-view .tc-rail .bt-tab.active .tc-nav-icon {
+  color: var(--text-accent);
+}
+.task-center-view .tc-rail .bt-tab {
+  gap: 8px;
+}
+.task-center-view .tc-capture {
+  border-color: var(--tc-hairline);
+  background: var(--tc-paper);
+  border-radius: 9px;
+}
+.task-center-view .bt-footer {
+  border-color: var(--tc-hairline);
+}
+.task-center-view.tc-with-rail .bt-toolbar-main .tc-view-name {
+  flex: 1 1 8em;
+  min-width: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.task-center-view.tc-with-rail .bt-toolbar-main .bt-saved-views {
+  flex: 0 1 auto;
+}
+.task-center-view.tc-with-rail .bt-toolbar-main .bt-toolbar-utility {
+  margin-inline-start: 0;
+}
+.task-center-view .bt-toolbar-main .tc-rail-toggle:not(:hover) {
+  background: transparent;
+  box-shadow: none;
+}
 
 /* src/styles/direct-layout.css */
 .task-center-view .tc-layout-code,
@@ -5743,6 +5847,16 @@
     background: var(--background-modifier-hover);
   }
 }
+.bt-detail-sheet .bt-detail-dates {
+  padding: 3px;
+  gap: 2px;
+  background: var(--tc-paper);
+  box-shadow: inset 0 0 0 1px var(--tc-hairline);
+}
+.bt-detail-sheet .bt-mobile-task-detail .bt-detail-dates button.active,
+.bt-detail-sheet .bt-mobile-task-detail .bt-detail-tools button[aria-expanded=true] {
+  background: var(--tc-tint);
+}
 
 /* src/styles/practice.css */
 .task-center-view .bt-onboarding {
@@ -5872,6 +5986,19 @@
   color: var(--text-success, var(--text-accent));
   font-weight: 600;
   white-space: nowrap;
+}
+.task-center-view .bt-onboarding,
+.tc-practice .tc-practice-card {
+  border-color: var(--tc-hairline);
+  background: var(--tc-paper);
+  border-radius: 12px;
+}
+.task-center-view .bt-onboarding code {
+  background: var(--tc-tint);
+  color: var(--text-normal);
+}
+.tc-practice .tc-practice-count {
+  color: var(--text-accent);
 }
 
 /* src/styles/index.css */

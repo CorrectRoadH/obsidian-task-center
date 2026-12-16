@@ -61,6 +61,8 @@
 /* Keep the focus cue around the full input row, including the parse hint. */
 .task-center-quick-add-v2 .tc-qa-input-row:focus-within {
   box-shadow: inset 0 -2px var(--interactive-accent);
+  background: var(--tc-tint);
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
 }
 .task-center-quick-add-v2 .tc-qa-input-row {
   padding-bottom: 8px;

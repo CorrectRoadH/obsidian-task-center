@@ -47,7 +47,8 @@ export class Masonry {
   refresh() {
     for (const grid of this.grids) {
       if (!grid.isConnected || grid.closest(".dragging-active")) continue;
-      const width = grid.clientWidth;
+      // clientWidth rounds fractional panes up and can add a half-pixel scrollbar.
+      const width = grid.getBoundingClientRect().width;
       if (!width) continue;
       const cards = Array.from(grid.children) as HTMLElement[];
       const gap = parseFloat(grid.style.gap);

@@ -1,10 +1,10 @@
 /* Cards */
 .task-center-view .bt-card {
-  background: var(--background-primary);
+  background: var(--tc-paper);
   /* No coloured left spine: a uniform 1px border reads cleaner. Risk states
      (overdue / near-deadline) carry their colour via a soft background tint +
      the deadline pill text instead of a left bar (UX.md §「颜色不是唯一信号」). */
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--tc-hairline);
   border-radius: var(--tc-surface-radius);
   padding: 9px 11px;
   font-size: 12px;
@@ -43,7 +43,8 @@
 }
 /* D6: selection feedback (US-168c) uses a soft background mix. */
 .task-center-view .bt-card.selected {
-  background: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-primary));
+  background: var(--tc-tint);
+  border-color: var(--interactive-accent);
 }
 .task-center-view .bt-card.bt-overdue {
   border-color: color-mix(in srgb, var(--color-red) 30%, var(--background-modifier-border));
@@ -125,9 +126,7 @@
 }
 .task-center-view .bt-task-tag {
   max-width: 100%;
-  padding: 1px 5px;
-  border-radius: var(--radius-s);
-  background: var(--background-secondary);
+  padding-block: 1px;
   color: var(--text-muted);
   font-size: var(--tc-caption);
   line-height: 1.35;
@@ -188,8 +187,7 @@
 }
 
 .task-center-view .bt-card-children {
-  margin-top: 0;
-  margin-left: 14px;
+  margin: 5px 0 0 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -340,3 +338,29 @@
 }
 .task-center-view button.bt-title-toggle[hidden] { display: none; }
 .task-center-view[data-mobile-layout="true"] button.bt-title-toggle { min-height: 36px; }
+
+/* US-806. Keep the hit box and the visible circle independent. */
+.task-center-view[data-mobile-layout] :is(.bt-check-todo, .bt-sub-check-todo) {
+  font-size: 0;
+}
+.task-center-view[data-mobile-layout] :is(.bt-check-todo, .bt-sub-check-todo)::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.task-center-view[data-mobile-layout] .bt-sub-check-todo::after {
+  width: 11px;
+  height: 11px;
+}
+.task-center-view .bt-card-children:not(.bt-deep-branch) {
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--tc-hairline);
+}
+.task-center-view :is(.bt-tree-toggle, .bt-tree-progress) {
+  font-size: var(--tc-caption);
+  font-weight: normal;
+}

@@ -118,6 +118,14 @@ describe("Board closure regressions", () => {
       "- [ ] closure " + "long title ".repeat(18) + "\n- [ ] closure two\n- [ ] closure three\n- [ ] closure four");
     const grid = ".bt-list-grid.tc-packed";
     await $(grid).waitForExist();
+    // US-806: integer scrollWidth can conceal a half-pixel overflow on Retina.
+    await browser.execute(selector => { document.querySelector<HTMLElement>(selector)!.style.width = "500.5625px"; }, grid);
+    await browser.waitUntil(() => browser.execute(selector => {
+      const wrap = document.querySelector<HTMLElement>(selector)!;
+      const edge = wrap.getBoundingClientRect().right;
+      const second = wrap.children[1].getBoundingClientRect();
+      return Math.abs(second.right - edge) < 0.05;
+    }, grid), { timeoutMsg: "The second masonry column must end at the fractional grid edge" });
     await browser.execute(selector => { document.querySelector<HTMLElement>(selector)!.style.width = "500px"; }, grid);
     await browser.waitUntil(() => browser.execute(selector => {
       const [a,b,c] = Array.from(document.querySelectorAll<HTMLElement>(selector + " > .bt-card"));

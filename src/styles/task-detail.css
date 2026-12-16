@@ -176,3 +176,14 @@
 @media (hover: hover) {
   .bt-detail-sheet .bt-mobile-task-detail button:hover { background: var(--background-modifier-hover); }
 }
+
+.bt-detail-sheet .bt-detail-dates {
+  padding: 3px;
+  gap: 2px;
+  background: var(--tc-paper);
+  box-shadow: inset 0 0 0 1px var(--tc-hairline);
+}
+.bt-detail-sheet .bt-mobile-task-detail .bt-detail-dates button.active,
+.bt-detail-sheet .bt-mobile-task-detail .bt-detail-tools button[aria-expanded="true"] {
+  background: var(--tc-tint);
+}
