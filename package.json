@@ -15,7 +15,7 @@
     "test:e2e:ci": "pnpm run build && (pnpm run e2e:prefetch || pnpm run e2e:prefetch || pnpm run e2e:prefetch) && wdio run ./wdio.conf.mts",
     "e2e": "pnpm run test:e2e",
     "lint": "eslint src",
-    "version": "node version-bump.mjs && git add manifest.json versions.json"
+    "preversion": "echo 'Push a semver tag on main instead. Release publishes versions after download verification.' >&2 && exit 1"
   },
   "keywords": [
     "obsidian",

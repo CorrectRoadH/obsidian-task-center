@@ -1,24 +1,15 @@
-/**
- * US-601 + US-603: keep `manifest.json` and `versions.json` in lockstep
- * with `package.json`. Wired into the `version` npm lifecycle so
- * `pnpm version patch|minor|major` automatically updates all three
- * files in the version-bump commit (right before the tag commit).
- *
- * Reads:
- *   - package.json          (the canonical version after `pnpm version`)
- *   - manifest.json         (existing minAppVersion)
- *   - versions.json         (the running plugin → Obsidian version map)
- *
- * Writes:
- *   - manifest.json.version = package.json.version
- *   - versions.json[<new version>] = manifest.json.minAppVersion
- *
- * The `version` script in package.json then `git add`s these files so
- * npm folds them into the same commit as the version bump.
- */
+// US-605a: stage the tag version in the release runner only. The workflow
+// publishes these files to main after verifying all public downloads.
 import { readFileSync, writeFileSync } from "node:fs";
 
-const targetVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+const targetVersion = process.argv[2];
+if (!/^\d+\.\d+\.\d+$/.test(targetVersion) ||
+    targetVersion.localeCompare(pkg.version, "en", { numeric: true }) <= 0) {
+  throw new Error("Expected a new semver tag above " + pkg.version);
+}
+pkg.version = targetVersion;
+writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
 
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
 manifest.version = targetVersion;

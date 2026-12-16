@@ -1,8 +1,8 @@
 # US-601 ~ US-605 — auto release on strict semver tag push.
 # Maintainer flow:
-#   pnpm version minor   # bumps package.json + (via the `version` script)
-#                        # syncs manifest.json + versions.json, creates the tag
-#   git push origin main --follow-tags
+#   Push main with the previous published version intact, then tag that commit.
+#   git tag -a 1.7.2 -m 'Release 1.7.2'
+#   git push origin refs/tags/1.7.2
 #
 # This workflow then runs the pre-flight gate (US-602) and only on full
 # pass builds + uploads the three Obsidian-standard assets to a fresh
@@ -49,33 +49,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Auto-sync: if the tag version doesn't match manifest.json (e.g. someone
-      # pushed the tag directly without running `pnpm version`), update
-      # package.json / manifest.json / versions.json to match the tag, then
-      # commit the fix back to main so the repo stays consistent.
-      - name: Auto-sync version files to tag
+      # US-605a: the store reads main before downloading tagged assets.
+      # Keep the new version local to this runner until all downloads work.
+      - name: Prepare tagged version locally
         run: |
           set -euo pipefail
-          TAG_VERSION="${GITHUB_REF#refs/tags/}"
-          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
-          if [ "$TAG_VERSION" = "$MANIFEST_VERSION" ]; then
-            echo "Version OK: $TAG_VERSION — no sync needed."
-          else
-            echo "Auto-syncing $MANIFEST_VERSION → $TAG_VERSION"
-            node -e "
-              const fs = require('fs');
-              const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-              pkg.version = process.argv[1];
-              fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
-            " "$TAG_VERSION"
-            node version-bump.mjs
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add package.json manifest.json versions.json
-            git commit -m "chore(release): bump version files to ${TAG_VERSION} [skip ci]"
-            git push origin HEAD:main
-            echo "Pushed version-sync commit to main."
-          fi
+          node version-bump.mjs "$GITHUB_REF_NAME"
+          node --test test/release-metadata.test.mjs
 
       - name: Build (produces main.js)
         run: pnpm run build
@@ -148,7 +128,32 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG_VERSION="${GITHUB_REF#refs/tags/}"
+          # A retry after a temporary download failure must verify the same assets.
+          if gh release view "$TAG_VERSION" >/dev/null 2>&1; then
+            echo "Release exists, continuing to public download verification."
+            exit 0
+          fi
           gh release create "$TAG_VERSION" \
             --title "$TAG_VERSION" \
             --notes-file release-notes.md \
             main.js manifest.json styles.css
+
+      - name: Verify public Obsidian downloads
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY,,}"
+          for asset in manifest.json main.js styles.css; do
+            url="https://github.com/$repo/releases/download/$GITHUB_REF_NAME/$asset"
+            curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+              --max-time 30 --output "$RUNNER_TEMP/$asset" "$url"
+            cmp "$asset" "$RUNNER_TEMP/$asset"
+          done
+
+      - name: Publish verified version to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json manifest.json versions.json
+          git commit -m "chore(release): 同步已验证的安装版本 $GITHUB_REF_NAME"
+          git push origin HEAD:main

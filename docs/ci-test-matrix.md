@@ -147,3 +147,7 @@ cheap mitigation that removes the common week-boundary flake.
   screenshot path, Obsidian version, and retry instructions.
 - Add a date-fixture helper audit for specs that depend on "today" or week
   navigation, so tag releases do not fail because stale dates crossed a week.
+
+## 商店安装（US-605a）
+
+`test/github-workflows.test.mjs` 检查版本公布顺序。Release 使用匿名请求下载三个附件，与构建产物逐字节比较。任何文件不可用或不一致均阻止更新 main 的版本号。

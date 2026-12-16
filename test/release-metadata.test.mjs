@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 async function readJson(path) {
   return JSON.parse(await readFile(path, "utf8"));
@@ -54,4 +56,28 @@ test("local lint gate mirrors Obsidian review bot required rules", async () => {
 
   assert.equal(srcOverride?.rules?.["@typescript-eslint/require-await"], "error");
   assert.equal(srcOverride?.rules?.["obsidianmd/ui/sentence-case"], undefined);
+});
+
+test("US-605a: prepare only a newer tag and keep the version map in sync", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "task-center-version-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  for (const file of ["package.json", "manifest.json", "versions.json"]) {
+    await copyFile(file, join(dir, file));
+  }
+  const prepare = version => execFileSync(process.execPath, [resolve("version-bump.mjs"), version], {
+    cwd: dir, stdio: "pipe",
+  });
+  const pkg = await readJson("package.json");
+  const next = pkg.version.replace(/\d+$/, n => String(Number(n) + 1));
+  for (const invalid of ["0.0.0", pkg.version, "v" + next, next + "-beta"]) {
+    assert.throws(() => prepare(invalid));
+  }
+  assert.deepEqual(await readJson(join(dir, "package.json")), pkg);
+  prepare(next);
+  const manifest = await readJson(join(dir, "manifest.json"));
+  assert.equal(manifest.version, next);
+  assert.equal((await readJson(join(dir, "package.json"))).version, next);
+  assert.deepEqual(await readJson(join(dir, "versions.json")), {
+    ...await readJson("versions.json"), [next]: manifest.minAppVersion,
+  });
 });

@@ -151,3 +151,15 @@ test("release notes diff from the previous strict semver tag only", async () => 
     "release notes must ignore non-release tags such as test-upload-delete-me when choosing the previous tag",
   );
 });
+
+test("US-605a: the store sees a version only after all public assets match", async () => {
+  const workflow = await readWorkflow("release.yml");
+  const prepare = workflow.indexOf('node version-bump.mjs "$GITHUB_REF_NAME"');
+  const publish = workflow.indexOf("gh release create");
+  const verify = workflow.indexOf("for asset in manifest.json main.js styles.css");
+  const compare = workflow.indexOf('cmp "$asset" "$RUNNER_TEMP/$asset"');
+  const update = workflow.indexOf("git push origin HEAD:main");
+  assert.ok(prepare >= 0 && prepare < publish && publish < verify && verify < compare && compare < update);
+  assert.ok(workflow.slice(verify, compare).includes("https://github.com/$repo/releases/download/$GITHUB_REF_NAME/$asset"));
+  assert.doesNotMatch(workflow.slice(0, compare), /^\s+git push /m);
+});
