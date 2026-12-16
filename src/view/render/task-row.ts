@@ -20,19 +20,24 @@ export function statusIcon(s: string): string {
   return "○";
 }
 
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/practice.md#branch
 export function renderBranch(v: TaskRows, row: HTMLElement, container: HTMLElement, task: EffectiveTask, depth: number) {
   const inline = v.children(task.id);
   const children = v.tree.direct(task.id);
   if (!children.length) return;
-  const progress = children.filter(c => c.effectiveStatus === "done").length + "/" + children.length;
+  const done = children.filter(c => c.effectiveStatus === "done").length;
+  const complete = done === children.length;
+  const progress = (complete ? "✓ " : "") + done + "/" + children.length;
   if (!inline.length) {
-    row.createSpan({ cls: "bt-tree-progress", text: progress });
+    row.createSpan({ cls: "bt-tree-progress", text: progress }).toggleClass("tc-branch-done", complete);
     return;
   }
   const key = task.id + ":" + task.hash;
   const collapsed = v.collapsed.has(key);
   const toggle = row.createEl("button", { cls: "bt-tree-toggle" });
   toggle.type = "button";
+  toggle.toggleClass("tc-branch-done", complete);
   toggle.setAttr("aria-expanded", String(!collapsed));
   toggle.setAttr("aria-label", tr("tree.toggle") + " · " + task.title + " " + progress);
   toggle.createSpan({ text: progress });

@@ -1,3 +1,4 @@
+import { PracticeModal } from "./view/practice";
 import { TaskCli } from "./cli-handlers";
 import { Plugin, WorkspaceLeaf, Notice } from "obsidian";
 import { TaskCenterSettings, DEFAULT_SETTINGS, VIEW_TYPE_TASK_CENTER } from "./types";
@@ -68,6 +69,11 @@ export default class TaskCenterPlugin extends Plugin {
       id: "open",
       name: tr("cmd.open"),
       callback: () => { void this.activateView(); },
+    });
+    this.addCommand({
+      id: "practice",
+      name: tr("practice.title"),
+      callback: () => new PracticeModal(this.app).open(),
     });
     this.addCommand({
       id: "quick-add",

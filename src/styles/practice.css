@@ -1,0 +1,113 @@
+.task-center-view .bt-onboarding {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  margin: clamp(16px, 6vh, 48px) auto;
+  padding: clamp(14px, 4vw, 28px);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--tc-surface-radius);
+  background: var(--background-primary);
+  overflow-wrap: anywhere;
+}
+.task-center-view .bt-onboarding h2 {
+  margin: 0;
+  font-size: var(--font-ui-large);
+}
+.task-center-view .bt-onboarding p,
+.tc-practice p {
+  margin: 8px 0 12px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+}
+.task-center-view .bt-onboarding code {
+  display: block;
+  padding: 10px 12px;
+  background: var(--tc-panel);
+  border-radius: var(--radius-s);
+  white-space: pre-wrap;
+}
+.tc-welcome-actions,
+.tc-practice-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tc-welcome-actions {
+  margin-top: 20px;
+}
+.tc-welcome-actions button,
+.tc-practice button {
+  height: auto;
+  min-height: 40px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tc-welcome-actions button {
+  flex: 1 1 auto;
+}
+.tc-practice-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--tc-surface-radius);
+  padding: 4px 12px;
+}
+.tc-practice-card button {
+  box-shadow: none;
+  background: transparent;
+}
+.tc-practice-card .tc-practice-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  text-align: start;
+  font-weight: 600;
+}
+.tc-practice-count {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.tc-practice-list label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  padding-inline-start: 12px;
+  cursor: pointer;
+}
+.tc-practice-list input:checked + span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.tc-practice-dates {
+  border-top: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  padding: 8px 0 4px;
+}
+.tc-practice-dates button[aria-pressed="true"] {
+  background: var(--tc-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+  color: var(--text-accent);
+  font-weight: 600;
+}
+.tc-practice-hint {
+  margin: 16px 0;
+  line-height: 1.5;
+  font-size: var(--font-ui-small);
+}
+.tc-practice > button {
+  width: 100%;
+}
+:is(.tc-practice, .tc-welcome-actions) :is(button, input):focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.task-center-view :is(.bt-tree-progress, .bt-tree-toggle).tc-branch-done {
+  color: var(--text-success, var(--text-accent));
+  font-weight: 600;
+  white-space: nowrap;
+}

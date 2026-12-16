@@ -282,6 +282,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await $(list + " .bt-tree-toggle").click();
     await $(leaf + " .bt-sub-check").click();
     await $(leaf + ".done").waitForExist({ timeout: 5000 });
+    await expect($(list + " .bt-tree-toggle")).toHaveText(expect.stringContaining("✓ 1/1"));
     await expect(action("rename")).toHaveText("Updated");
     const body = await readFile(path);
     expect(body).toContain("Updated");
@@ -291,6 +292,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     await $(".bt-notice-undo").click();
     await $(leaf + ".done").waitForExist({ reverse: true, timeout: 5000 });
     await expect($(leaf)).toExist();
+    await expect($(list + " .bt-tree-toggle")).toHaveText(expect.stringContaining("0/1"));
     expect(await readFile(path)).toContain("[ ] Leaf");
     expect(await browser.execute(() => getComputedStyle(document.querySelector(".bt-tree-list")!).overflowY)).toBe("visible");
   });

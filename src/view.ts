@@ -1,3 +1,4 @@
+import { renderOnboarding } from "./view/practice";
 import { BoardActions } from "./view/board-actions";
 import { TaskDetail } from "./view/task-detail";
 import { resolveScheduledDropDate } from "./areas";
@@ -688,7 +689,7 @@ export class TaskCenterView extends ItemView {
     }
     el.toggleClass("tc-arranging", this.editingLayout);
     if (this.tasks.length === 0 && !this.editingLayout) {
-      this.renderOnboarding(body);
+      renderOnboarding(body, el.dataset.mobileLayout === "true", this.app, () => openQuickAdd(this));
     } else {
       this.retainedAreas = retained;
       try { this.renderViewLayout(body); } finally { this.retainedAreas = undefined; }
@@ -736,24 +737,6 @@ export class TaskCenterView extends ItemView {
     const parts = [tr("status.today", { n: todayCount })];
     if (overdue > 0) parts.push(tr("status.overdue", { n: overdue }));
     row.setText(parts.join(" · "));
-  }
-
-  // US-113: empty-state onboarding card — "no tasks yet, press + to add" —
-  // shown when the vault has zero parsed tasks. Beats a blank board: the
-  // CTA also opens Quick Add so the first task is one click away.
-  // see USER_STORIES.md
-  private renderOnboarding(parent: HTMLElement) {
-    const wrap = parent.createDiv({ cls: "bt-onboarding" });
-    wrap.dataset.emptyState = "first-use";
-    if (this.contentEl.dataset.mobileLayout === "true") {
-      wrap.dataset.mobileEmptyState = "true";
-    }
-    wrap.createEl("h2", { text: tr("onboarding.title") });
-    // UX-mobile §10: mobile body avoids desktop keyboard language.
-    wrap.createEl("p", { text: tr(isMobileMode() ? "onboarding.mobileBody" : "onboarding.body") });
-    const btn = wrap.createEl("button", { text: tr("onboarding.cta"), cls: "bt-onboarding-cta" });
-    btn.dataset.mobileAction = "empty-quick-add";
-    btn.addEventListener("click", () => openQuickAdd(this));
   }
 
   // ---------- Header ----------

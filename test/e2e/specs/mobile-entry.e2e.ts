@@ -42,6 +42,41 @@ describe("Task Center — mobile explicit entry points (US-711)", function () {
     await setMobileMode(false);
   });
 
+  // @use-case docs/feature/task-board/use-case/practice.md
+  it("US-113a: practice is reversible, repeatable and leaves notes untouched", async function () {
+    const notes = () => browser.executeObsidian(async ({ app }) =>
+      Promise.all(app.vault.getMarkdownFiles().sort((a, b) => a.path.localeCompare(b.path))
+        .map(async file => [file.path, await app.vault.read(file)])));
+    await browser.executeObsidianCommand("task-center:open");
+    await forFlush();
+    const before = await notes();
+    await $('.bt-onboarding [data-action="practice"]').click();
+    const toggle = $(".tc-practice-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await $(".tc-practice-dates button:last-child").click();
+    await expect($(".tc-practice-dates button:last-child")).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    const check = $(".tc-practice-list input");
+    await check.click();
+    await expect($(".tc-practice-count")).toHaveText("1/2");
+    await expect($(".tc-practice-hint")).toHaveText(expect.stringContaining("3/3"));
+    await toggle.click();
+    await toggle.click();
+    await expect(check).toBeSelected();
+    await check.click();
+    await expect($(".tc-practice-count")).toHaveText("0/2");
+    await $(".tc-practice > button").click();
+    await browser.executeObsidianCommand("task-center:practice");
+    await expect($(".tc-practice-hint")).toHaveText(expect.stringContaining("0/3"));
+    await expect($(".tc-practice-toggle")).toHaveAttribute("aria-expanded", "false");
+    await browser.keys("Escape");
+    await $(".tc-practice").waitForExist({ reverse: true });
+    expect(await notes()).toEqual(before);
+    await $('[data-mobile-action="empty-quick-add"]').click();
+    await $(".task-center-bottom-sheet").waitForExist();
+    await browser.keys("Escape");
+  });
+
   it("US-711/US-512: mobile exposes Quick Add via the toolbar +, a first-use empty state, and no bottom action bar", async function () {
     await browser.executeObsidianCommand("task-center:open");
     await forFlush();

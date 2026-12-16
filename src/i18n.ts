@@ -116,10 +116,16 @@ const EN = {
   // Empty vault onboarding
   "loading": "Loading tasks…",
   "onboarding.title": "No tasks yet",
-  "onboarding.body":
-    "Create your first task: click + Add, or add a checkbox line in any note: `- [ ] My task #tag ⏳ tomorrow [estimate:: 30m]`.",
-  "onboarding.mobileBody":
-    "Create your first task: tap + Add below, or write `- [ ] My task #tag ⏳ tomorrow [estimate:: 30m]` in any note.",
+  "onboarding.body": "Add a task to today’s daily note, or type this in any note:",
+  "practice.trip": "Plan a weekend trip",
+  "practice.title": "Try sample tasks",
+  "practice.local": "Practice here without changing your notes. Your progress resets when you close this window.",
+  "practice.route": "Check the route",
+  "practice.pack": "Pack a bag",
+  "practice.expand": "Expand the trip to see its subtasks.",
+  "practice.check": "Check off a subtask to see the count change.",
+  "practice.move": "Select Tomorrow to reschedule the trip.",
+  "practice.finish": "All done! Close this window or keep practicing.",
   "onboarding.cta": "+ Add your first task",
   "completed.total": "total {actual}m",
 
@@ -697,10 +703,16 @@ const ZH: Partial<typeof EN> = {
 
   "loading": "加载任务中…",
   "onboarding.title": "还没有任务",
-  "onboarding.body":
-    "创建第一条任务：点击 + 新建，或在任意笔记里写：`- [ ] 第一个任务 #tag ⏳ 明天 [estimate:: 30m]`。",
-  "onboarding.mobileBody":
-    "创建第一条任务：点击下方 + 新建，或在任意笔记里写：`- [ ] 第一个任务 #tag ⏳ 明天 [estimate:: 30m]`。",
+  "onboarding.body": "新建任务会写入今天的日记。也可以在任意笔记中输入：",
+  "practice.trip": "准备周末出行",
+  "practice.title": "试用示例任务",
+  "practice.local": "练习不会修改笔记，关闭窗口后进度清零。",
+  "practice.route": "查看路线",
+  "practice.pack": "收拾行李",
+  "practice.expand": "展开「准备周末出行」，查看子任务。",
+  "practice.check": "勾选一项，看看进度有什么变化。",
+  "practice.move": "选择「明天」，给出行任务改期。",
+  "practice.finish": "练习完成。可继续试用或关闭窗口。",
   "onboarding.cta": "+ 新建第一个任务",
   "completed.total": "总计 {actual}m",
 

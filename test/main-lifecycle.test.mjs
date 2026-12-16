@@ -37,6 +37,11 @@ async function compile() {
             switch (args.path) {
               case "obsidian":
                 return stubModule(`
+                  export function setIcon() {}
+                  export class Modal {
+                    constructor(app) { this.app = app; }
+                    open() { this.app.openModal = this; }
+                  }
                   export class Plugin {
                     constructor(app) {
                       this.app = app;
@@ -212,6 +217,19 @@ function withDeterministicSavedViewId(fn) {
       Math.random = originalRandom;
     });
 }
+
+// @use-case docs/feature/task-board/use-case/practice.md#open
+test("US-113a: practice command opens a fresh modal without saving settings", async () => {
+  const { plugin, calls } = await createPluginForQueryCli();
+  await plugin.onload();
+  const command = plugin._commands.find(c => c.id === "practice");
+  command.callback();
+  const first = plugin.app.openModal;
+  assert.equal(first.modalContentClass, "tc-practice");
+  command.callback();
+  assert.notEqual(plugin.app.openModal, first);
+  assert.equal(calls.save, 0);
+});
 
 test("plugin onload rejects duplicate view registration in the production path", async () => {
   await compile();

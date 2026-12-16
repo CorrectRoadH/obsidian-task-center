@@ -1441,6 +1441,7 @@ E2E 覆盖 UX 主路径：
 - Query Tab CRUD、更多、隐藏、恢复、默认 tab。
 - Query 编辑器可视化 / DSL 往返。
 - 今日三组、改到明天、空状态。
+- US-113a 练习复用 TcBaseModal，状态由每次打开的窗口独占。渲染仅依赖本地 DOM 和翻译，不接入任务缓存、写入器、设置或撤销栈。空库和命令面板打开同一个窗口，真实新建仍走原 Quick Add。US-113b 完成标记从现有直接子任务 effectiveStatus 推导，展开和独立排期分支使用同一计数。
 - Week / Month 未排期 tray 改期与清空。
 - List / Grid 配置渲染。
 - 源 Markdown 编辑层定位、编辑、保存、刷新。
