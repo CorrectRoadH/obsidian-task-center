@@ -37,6 +37,18 @@ Task Center does not lock you into GTD, Kanban columns, or a fixed quadrant syst
 - **Native mobile ergonomics**: tap for a task detail sheet, swipe left to complete, swipe right to drop, long-press for actions, and schedule or nest with touch pickers instead of tiny drag targets.
 - **AI-agent ready via Obsidian CLI**: instead of letting agents edit raw Markdown files blindly, Task Center exposes safe, structured commands to Obsidian's built-in CLI so humans and agents (like Claude Code) operate on the exact same tasks.
 
+## An Obsidian Alternative to OmniFocus, Things 3, Todoist, TickTick, and Sunsama
+
+Looking for a local-first, plain-Markdown **Obsidian alternative to OmniFocus, Things 3, Todoist, TickTick, Sunsama, or Akiflow**? Task Center brings the best workflow patterns from these task managers directly into your Obsidian vault—without leaving Markdown or locking your data in a proprietary database:
+
+| Inspired by | What feels familiar in Task Center |
+| --- | --- |
+| **Things 3** | Calm workflow views (**Inbox**, **Today**, **Scheduled**, **Anytime**, **Future**, **Completed**), clean scannable cards, and effortless Quick Add |
+| **OmniFocus** | Nested **task trees** with parent/child date inheritance, parent-path navigation, and custom saved views like **Perspectives** |
+| **Sunsama / Akiflow / TickTick** | Visual **Week & Month calendar drag-and-drop planning** from an unscheduled tray, plus estimated vs. actual time tracking |
+| **Todoist** | One-line **natural-language Quick Add** (`tomorrow`, `Saturday`, `next week`, `明天`, `周六`) and flexible tag/filter expressions |
+| **Obsidian Tasks & Dataview** | 100% plain Markdown syntax compatibility—no separate database, no lock-in, and full AI-agent CLI access |
+
 ## Install
 
 <a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="Install in Obsidian" height="52"></a>

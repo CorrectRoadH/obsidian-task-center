@@ -37,6 +37,18 @@
 - **手机端原生触屏体验**：单击打开任务详情面板、左滑完成、右滑放弃、长按弹操作菜单，改期与设父任务全部用点选面板完成，不拿桌面小按钮硬凑。
 - **AI Agent 原生就绪**：不让 AI 直接盲改你的 Markdown 文件，而是把完整的查询、排期、完成、复盘和视图管理注册到 Obsidian 自带命令行，让 Claude Code 等 Agent 和你操作同一份任务数据。
 
+## 留在 Obsidian 里的 OmniFocus / Things 3 / Todoist / 滴答清单替代方案
+
+如果你在寻找一个本地优先、纯 Markdown 的 **OmniFocus、Things 3、Todoist、TickTick（滴答清单）、Sunsama 或 Akiflow 的 Obsidian 替代方案（Alternative）**，Task Center 把这些成熟任务管理工具最顺手的工作流直接带进你的 Obsidian 仓库——无需离开 Markdown，也不把数据锁进私有数据库：
+
+| 参考灵感 | 在 Task Center 里你会感到熟悉的能力 |
+| --- | --- |
+| **Things 3** | 克制清爽的工作流分组（**收件箱、今天、计划、随时、未来、已完成**）、易扫读的任务卡片与流畅的快速新建 |
+| **OmniFocus** | 多层**父子任务树**、子任务日期继承、沿父级路径导航，以及类似 **Perspectives（透视）** 的自定义保存视图 |
+| **Sunsama / Akiflow / 滴答清单（TickTick）** | 从未排期托盘直接拖进**周历 / 月历可视化排期**，配合估时与实际耗时复盘工作量 |
+| **Todoist** | 一行中英文**自然语言快速新建**（`明天`、`周六`、`下周`、`tomorrow`）与灵活的标签布尔筛选表达式 |
+| **Obsidian Tasks & Dataview** | 100% 兼容原生纯 Markdown 任务语法——不建数据库、零锁定，并补齐了 AI Agent 原生命令行 |
+
 ## 安装
 
 <a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="在 Obsidian 中安装" height="52"></a>
