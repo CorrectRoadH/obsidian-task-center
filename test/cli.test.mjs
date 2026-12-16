@@ -806,6 +806,11 @@ await esbuild.build({
   }}],
 });
 const runtime = await import('./.compiled/cli-handlers.bundle.js');
+
+test("Daily Notes owns the write folder", () => {
+  assert.ok(!("dailyFolder" in runtime.DEFAULT_SETTINGS));
+});
+
 function cliFixture(initial = '- [ ] Task') {
   const files = new Map();
   const content = new Map();

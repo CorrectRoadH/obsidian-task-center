@@ -222,3 +222,13 @@ test("task #108 — toolbar, Today, and saved-view control labels are localized"
     }
   }
 });
+
+test("Daily Notes folder has no duplicate plugin setting in either locale", async () => {
+  const { t } = await import("./.compiled/i18n.bundle.js");
+  for (const language of ["en", "zh"]) {
+    mockStorage.set("language", language);
+    for (const key of ["settings.dailyFolder.name", "settings.dailyFolder.desc"]) {
+      assert.equal(t(key), key);
+    }
+  }
+});

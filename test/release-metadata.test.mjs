@@ -78,3 +78,9 @@ test("US-605a: prepare only a newer tag and keep the version map in sync", async
     ...await readJson("versions.json"), [next]: manifest.minAppVersion,
   });
 });
+
+test("README omits the obsolete dailyFolder migration note", async () => {
+  const readme = await readFile("README.md", "utf8");
+  assert.doesNotMatch(readme, /settings\.dailyFolder/);
+  assert.doesNotMatch(readme, /^##\s+Migration\b/im);
+});
