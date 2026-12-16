@@ -5,50 +5,12 @@ import { attachTaskSearch } from "./task-search";
 // 派发到壳的变更引擎」（v.toggleDone / v.runWithRemoveAnim / v.scheduleRefresh /
 // v.api …），引擎本身仍留壳。后续一步可把签名收窄为 TaskActionsPort。
 
-import { Notice, Menu, TFile } from "obsidian";
+import { Menu } from "obsidian";
 import type { TaskCenterView } from "../view";
-import type { ParsedTask } from "../types";
 import type { EffectiveTask } from "../task-tree";
 import { t as tr } from "../i18n";
 import { todayISO, addDays } from "../dates";
-import { isMobileMode } from "../platform";
 import { QuickAddModal, parseQuickAdd } from "../quickadd";
-import { focusTaskLineInMarkdownView, openTaskSourceEditShell } from "./source-dialog";
-import { markdownSourceOpenState } from "./source-open-state";
-
-export async function openSourceEditShell(v: TaskCenterView, task: ParsedTask): Promise<void> {
-  v.state.selectedTaskId = task.id;
-  v.contentEl.focus();
-  if (isMobileMode()) {
-    await openNativeSourceEditor(v, task);
-    return;
-  }
-  await openTaskSourceEditShell(v.app, v.leaf, task, {
-    wide: v.contentEl.dataset.paneLayout === "wide",
-    onSave: async () => {
-      await v.waitForCacheUpdate([task.path], 2000);
-      await v.reloadTasks();
-      v.bumpCacheVersion();
-      v.render();
-    },
-  });
-}
-
-async function openNativeSourceEditor(v: TaskCenterView, task: ParsedTask): Promise<void> {
-  const file = v.app.vault.getAbstractFileByPath(task.path);
-  if (!(file instanceof TFile)) {
-    new Notice(tr("notice.fileNotFound", { path: task.path }));
-    return;
-  }
-  try {
-    const leaf = v.app.workspace.getLeaf("tab");
-    await leaf.openFile(file, markdownSourceOpenState(task.line, true));
-    await focusTaskLineInMarkdownView(leaf, task);
-  } catch (err) {
-    new Notice(tr("sourceEdit.nativeFailed"));
-    console.error(err);
-  }
-}
 
 // Wired from `wireCardEvents`'s `contextmenu` listener.
 // see USER_STORIES.md

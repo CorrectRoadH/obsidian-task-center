@@ -405,7 +405,7 @@ export class TaskCenterView extends ItemView {
 
   onClose(): Promise<void> {
     this.dismissUndo?.();
-    this.detail.close();
+    const closing = this.detail.close();
     if (this.refreshTimer !== null) {
       window.clearTimeout(this.refreshTimer);
     }
@@ -426,7 +426,7 @@ export class TaskCenterView extends ItemView {
     this.editingId = undefined;
     this.tabDrafts.clear();
     this.expandedListAreas.clear();
-    return Promise.resolve();
+    return closing;
   }
 
   scheduleRefresh(cacheOnly = false) {
@@ -448,6 +448,7 @@ export class TaskCenterView extends ItemView {
         }
         await this.reloadTasks();
         this.bumpCacheVersion();
+        this.detail.syncSource();
         if (incremental) this.refreshCards();
         else this.render();
       })();
@@ -1977,6 +1978,7 @@ export class TaskCenterView extends ItemView {
   // see USER_STORIES.md
   handleKey(e: KeyboardEvent): void {
     if (Platform.isMobile) return;
+    if (e.target instanceof HTMLElement && e.target.closest(".tc-source-editor")) return;
     if (e.key === "Escape" && this.detail.dismissDock()) return;
     const focused = activeDocument.activeElement;
     if (focused instanceof HTMLElement && (focused.isContentEditable || focused.matches("input, textarea, select"))) return;

@@ -96,12 +96,3 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .task-center-source-edit-overlay.tc-located .cm-active.cm-line {
-    animation: tc-locate 900ms ease-out;
-  }
-  @keyframes tc-locate {
-    from { background-color: color-mix(in srgb, var(--interactive-accent) 22%, transparent); }
-  }
-}

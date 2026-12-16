@@ -42,3 +42,8 @@ export function moment() {
     return pattern.replace(/YYYY|YY|MM|DD|ddd|HH|mm|D/g, token => tokens[token]);
   }};
 }
+
+export class MarkdownView {}
+export class WorkspaceSplit {
+  containerEl = {};
+}

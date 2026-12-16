@@ -706,7 +706,6 @@
 .is-mobile .task-center-bottom-sheet input[type="date"],
 .is-mobile .task-center-bottom-sheet input:not([type]),
 .is-mobile .task-center-bottom-sheet textarea,
-.is-mobile .task-center-source-edit-textarea,
 .is-mobile textarea[data-query-dsl-input] {
   font-size: 16px;
 }

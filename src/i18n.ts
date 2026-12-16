@@ -592,7 +592,7 @@ const EN = {
   "savedViews.backToTab": "Edit whole tab",
 
   // US-168: in-place source Markdown edit overlay.
-  "sourceEdit.title": "Edit in Obsidian",
+  "sourceEdit.title": "Source",
   "sourceEdit.openInNewTab": "Open (new tab)",
   "sourceEdit.save": "Save",
   "sourceEdit.close": "Close",
@@ -1196,7 +1196,7 @@ const ZH: Partial<typeof EN> = {
   "savedViews.goEditBaseSet": "去改基础集",
   "savedViews.backToTab": "编辑整个 Tab",
 
-  "sourceEdit.title": "在 Obsidian 中编辑",
+  "sourceEdit.title": "原文",
   "sourceEdit.openInNewTab": "打开（新标签页）",
   "sourceEdit.save": "保存",
   "sourceEdit.close": "关闭",

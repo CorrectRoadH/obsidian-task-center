@@ -9,7 +9,7 @@ import { taskDisplayTags } from "../tags";
 import { BottomSheet } from "./bottom-sheet";
 import { openMobileDatePicker, openMobileTagEditor } from "./mobile-task-sheet";
 import { openParentPickerForTask } from "./parent-picker";
-import { openSourceEditShell } from "./source-actions";
+import { InlineSource, openNativeSourceEditor } from "./source-editor";
 import { DetailEditor, type DetailField } from "./detail-editor";
 import type { UndoEntry } from "./undo";
 import { renderTitle } from "./render/title";
@@ -23,15 +23,40 @@ export class TaskDetail {
   private session?: DetailSession;
   private docked = false;
 
+  private transition = 0;
+
+  private async leave(next?: () => void) {
+    const token = ++this.transition;
+    const session = this.session;
+    if (session?.source) {
+      try {
+        await session.source.save();
+      } catch (error) {
+        if (token === this.transition) new Notice(tr("notice.error", { msg: (error as Error).message }));
+        return;
+      }
+      if (token !== this.transition) return;
+      session.source.detach();
+      session.source = undefined;
+    }
+    if (this.docked) {
+      this.sheet?.modalEl.remove();
+      this.markCurrent();
+      if (session) this.end(session);
+    } else this.sheet?.close();
+    next?.();
+  }
+
   alignDock() {
     if (!this.docked || !this.sheet) return;
     if (!this.canDock() && this.session) {
       const session = this.session;
-      this.session = undefined;
-      this.sheet.close();
-      this.docked = false;
-      this.session = session;
-      this.mountSheet(session, false);
+      void this.leave(() => {
+        session.closed = false;
+        this.session = session;
+        if (this.canDock()) this.mountDock(session, false);
+        else this.mountSheet(session, false);
+      });
       return;
     }
     const body = this.view.contentEl.querySelector(".bt-body");
@@ -52,9 +77,11 @@ export class TaskDetail {
     if (this.docked) this.session?.afterToggle(task, after);
   }
 
+  syncSource() { this.session?.syncSource(); }
+
   afterUndo(entry: UndoEntry) { this.session?.afterUndo(entry); }
   constructor(private readonly view: TaskCenterView) {}
-  close() { this.sheet?.close(); }
+  close() { return this.leave(); }
   dismissDock() {
     if (!this.docked) return false;
     this.close();
@@ -63,14 +90,16 @@ export class TaskDetail {
 
   open(task: EffectiveTask, focusChild = false, quick = false) {
     if (this.docked && this.session?.current.id === task.id && this.session.current.rawLine === task.rawLine) {
+      this.transition++;
       if (focusChild) this.sheet?.contentEl.querySelector<HTMLButtonElement>('[data-mobile-detail-action="add-child"]')?.click();
       return;
     }
-    this.close();
-    const session = new DetailSession(this.view, task, target => this.open(target), quick);
-    this.session = session;
-    if (this.canDock()) return this.mountDock(session, focusChild);
-    this.mountSheet(session, focusChild);
+    void this.leave(() => {
+      const session = new DetailSession(this.view, task, target => this.open(target), quick);
+      this.session = session;
+      if (this.canDock()) this.mountDock(session, focusChild);
+      else this.mountSheet(session, focusChild);
+    });
   }
 
   private mountSheet(session: DetailSession, focusChild: boolean) {
@@ -105,16 +134,13 @@ export class TaskDetail {
     const header = modalEl.createDiv({ cls: "modal-header" });
     const titleEl = header.createDiv({ cls: "modal-title" });
     const contentEl = modalEl.createDiv({ cls: "bt-sheet-content modal-content" });
-    const close = () => {
-      modalEl.remove();
-      this.markCurrent();
-      if (this.session === session) this.end(session);
-    };
+    const close = () => { if (this.session === session) void this.close(); };
     const button = header.createEl("button", { cls: "tc-dock-close" });
     button.setAttr("aria-label", tr("detail.close"));
     setIcon(button, "x");
     button.onclick = close;
     modalEl.onkeydown = event => {
+      if ((event.target as HTMLElement).closest(".tc-source-editor")) return;
       if (event.key === "Escape" && !event.isComposing) {
         event.stopPropagation();
         close();
@@ -123,6 +149,7 @@ export class TaskDetail {
     };
     this.docked = true;
     this.sheet = { modalEl, titleEl, contentEl, close };
+    session.source = new InlineSource(this.view.app, this.view.leaf, modalEl, session.current);
     this.alignDock();
     session.render(this.sheet, focusChild);
     if (!focusChild) button.focus();
@@ -134,6 +161,7 @@ type LineResult = { after: string; unchanged: boolean };
 // US-804: a session ends on navigation or dismissal. Only line-preserving
 // edits and appending a child can safely stay on the same task after a write.
 class DetailSession {
+  source?: InlineSource;
   closed = false;
   private busy = false;
   private expanded = false;
@@ -175,6 +203,7 @@ class DetailSession {
     modal.inert = true;
     modal.setAttr("aria-busy", "true");
     try {
+      if (this.source) await this.source.save();
       if (checkCurrent) this.assertCurrent();
       await operation();
     } catch (error) {
@@ -213,6 +242,15 @@ class DetailSession {
       await this.view.reloadTasks();
       if (!this.closed) this.refresh(expected);
     }, false);
+  }
+
+  syncSource() {
+    if (!this.source || this.busy || this.closed || this.editor.active) return;
+    const latest = this.view.tree.byId.get(this.task.id);
+    if (!latest || latest.mtime === this.task.mtime) return;
+    if (latest.rawLine !== this.task.rawLine && !this.source.matchesEdit(latest)) return;
+    this.task = latest;
+    this.render(this.sheet);
   }
 
   private refresh(expected: string) {
@@ -446,13 +484,15 @@ class DetailSession {
       sheet.close();
     });
 
-    const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
-    source.title = t.path + ":L" + (t.line + 1);
-    source.createSpan({ cls: "bt-detail-path", text: t.path.slice(t.path.lastIndexOf("/") + 1) + ":L" + (t.line + 1) });
-    source.onclick = () => void this.run(async () => {
-      sheet.close();
-      await openSourceEditShell(v, t);
-    });
+    if (!this.source) {
+      const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
+      source.title = t.path + ":L" + (t.line + 1);
+      source.createSpan({ cls: "bt-detail-path", text: t.path.split("/").pop() + ":L" + (t.line + 1) });
+      source.onclick = () => void this.run(async () => {
+        await openNativeSourceEditor(v.app, t);
+        sheet.close();
+      }, false);
+    }
     el.scrollTop = scroll;
   }
 }
