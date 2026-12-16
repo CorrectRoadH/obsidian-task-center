@@ -68,17 +68,17 @@ If `obsidian task-center` works but a specific verb is missing, the vault is run
 
 ### `task-center:list [filters]`
 
-Read-only. Plain text defaults to the first 20 pending tasks including in-progress items. Use `list all` for history or `list done` for completed tasks. Explicit filters and JSON keep their original scope. Use `today`, `tomorrow`, `week`, `inbox` and `overdue` as list flags or standalone Task Center verbs for pending tasks. Overdue checks deadlines. `task-center:next` returns the first five brief recommendations by default. Check for an `error` line even on exit code zero. Every row starts with `<path>:L<line>` as the id — safe to pipe.
+Read-only. All formats default to 20 open tasks. Use `list all format=json` to export every raw task including children under closed parents. Explicit filters default to open tasks without truncation. `status=open` includes actionable pending and in-progress tasks. Other statuses match the exact checkbox. Choose `today`, `tomorrow`, `week`, `inbox` or `overdue` as a list flag or standalone verb. Today, overdue and inbox match the brief groups. Use `past-deadline` for overdue deadlines alone. `task-center:next` returns the first five recommendations. Check for an error line even on exit code zero.
 
 ```
 obsidian task-center:today format=compact
 obsidian task-center:next limit=3
-obsidian task-center:list all
+obsidian task-center:list all format=json
 obsidian task-center:list scheduled=today
 obsidian task-center:list scheduled=unscheduled tag='#2象限'
 obsidian task-center:list done=2026-04-01..2026-04-30
 obsidian task-center:list overdue
-obsidian task-center:list status=todo search=示例
+obsidian task-center:list status=open search=示例
 ```
 
 `scheduled=` / `done=` vocabulary:
@@ -89,7 +89,7 @@ obsidian task-center:list status=todo search=示例
 - ISO `YYYY-MM-DD`
 - range `YYYY-MM-DD..YYYY-MM-DD`
 
-Other flags: `overdue`, `has-deadline`, `status=todo|done|dropped|in_progress`, `tag=<comma-sep>` (supports `#*象限`), `parent=<id>`, `search=<text>`, `limit=N`, `format=text|compact|json` (JSON gives a structured array with every field — prefer it when you plan to parse).
+Other flags: `overdue`, `has-deadline`, `status=open|todo|done|dropped|in_progress|cancelled|custom`, `tag=<comma-sep>` (supports `#*象限`), `parent=<id>`, `search=<text>`, `limit=N`, `format=text|compact|json` (JSON gives a structured array with every field — prefer it when you plan to parse).
 
 Scheduling filters use effective scheduled dates (inherit from parents when absent); `week` follows the configured first day of week. `list parent=<id>` includes all descendants (US-207 / US-212 / US-144).
 
@@ -112,7 +112,7 @@ Use historical ratios as context when the user asks for planning advice; do not 
 
 Agent brief for near-term planning. Shows overdue / today / unscheduled candidate counts, sample tasks, and executable next-action commands such as `done`, `abandon`, `schedule_today`, `schedule_tomorrow`, and `actual +15m`.
 
-`brief` overdue includes unfinished tasks with past scheduled dates or deadlines; today includes either date falling today. No unfinished task with a scheduled date or deadline on/before today may be omitted. This differs from the GUI Today view's deadline-only overdue area, whose unscheduled recommendations exclude overdue tasks (US-723 / US-720b).
+`brief` overdue includes unfinished tasks with past scheduled dates or deadlines; today includes remaining tasks with either date falling today. No unfinished task with a scheduled date or deadline on/before today may be omitted. This differs from the GUI Today view's deadline-only overdue area, whose unscheduled recommendations exclude overdue tasks (US-723 / US-720b).
 
 Use this when the user asks what to do next or wants a compact status overview before planning.
 
@@ -180,7 +180,6 @@ obsidian task-center:actual   ref=… minutes=-15m        # subtract, floor at z
 obsidian task-center:done   ref=… [at=YYYY-MM-DD]       # [x] + ✅
 obsidian task-center:undone ref=…                        # reverse a done
 obsidian task-center:abandon ref=…                       # [-] + ❌, cascades to todo children
-obsidian task-center:drop   ref=…                        # deprecated alias for abandon
 
 obsidian task-center:tag    ref=… tag='#基建'            # add
 obsidian task-center:tag    ref=… tag='#基建' remove     # remove

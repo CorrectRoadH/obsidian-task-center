@@ -90,11 +90,13 @@ Task Center 把你写在 Obsidian 各处的 `- [ ]` 任务收拢到一个看板�
 
 Task Center 把命令注册到 Obsidian 自带的命令行（需要 Obsidian 桌面版开启 CLI）：
 
+**2.0 迁移**  所有格式默认只列前 20 条可执行任务。全量导出请显式加 `all`。用 `status=open` 包含进行中任务，`status=todo` 仅匹配未开始。逾期含已错过的排期，仅查截止日请用 `past-deadline`。放弃任务使用 `abandon`。
+
 ```bash
 obsidian task-center                                   # 查看全部命令
 obsidian task-center:today format=compact
 obsidian task-center:next limit=3
-obsidian task-center:list all
+obsidian task-center:list all format=json
 obsidian task-center:list scheduled=today
 obsidian task-center:show ref=Tasks/Inbox.md:L42
 obsidian task-center:add text="检查发布清单" tag='#work' scheduled=2026-05-15

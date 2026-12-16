@@ -1,8 +1,16 @@
 import type { CliData, CliFlags } from "obsidian";
+import type { ListFilters } from "./query/reports";
 import { TaskWriterError } from "./writer";
 
-const scheduledModes = ["today", "tomorrow", "week", "inbox"] as const;
-export const shortcuts = [...scheduledModes, "overdue"] as const;
+export const shortcutDescriptions = {
+  today: "Due or scheduled today, excluding overdue tasks",
+  tomorrow: "Open tasks scheduled tomorrow",
+  week: "Open tasks scheduled this week",
+  inbox: "Unscheduled tasks outside today's and overdue groups",
+  overdue: "Past scheduled date or deadline",
+};
+export const shortcuts = Object.keys(shortcutDescriptions) as (keyof typeof shortcutDescriptions)[];
+export const listStatuses = ["open", "todo", "in_progress", "done", "dropped", "cancelled", "custom"] as const;
 export const outputFlags = {
   limit: { value: "<n>", description: "Maximum results (positive integer)" },
   format: { value: "text|compact|json", description: "Output format (default: text)" },
@@ -37,38 +45,40 @@ export function validateOptions(command: string, flags: CliFlags, args: CliData)
 
 // @concord-code
 // @concord-implements docs/feature/task-cli/use-case/daily.md
-export function listOptions(input: CliData) {
-  const args = { ...input };
+export function listOptions(args: CliData) {
   for (const [key, value] of Object.entries(args)) {
     if (!value.trim() || (key === "tag" && !value.replace(/[,\s]/g, ""))) invalid(`Missing value for ${key}`);
   }
-  const modes = [...scheduledModes, "all"].filter(key => args[key] !== undefined);
-  for (const mode of modes) {
-    if (args[mode] !== "true") invalid(`Use ${mode} without a value`);
-    delete args[mode];
-  }
-  if (args.done === "true") {
-    modes.push("done");
-    delete args.done;
+  const bare = Object.keys(args).every(key => key === "format" || key === "limit");
+  const modes = shortcuts.filter(key => args[key] !== undefined && !(key === "overdue" && args[key] === "false"));
+  for (const key of modes) {
+    if (args[key] !== "true") invalid(`Use ${key} without a value`);
   }
   if (modes.length > 1) invalid("Choose one list shortcut");
   const mode = modes[0];
-  const bare = !mode && args.format !== "json" && Object.keys(args).every(key => key === "format" || key === "limit");
-  if (mode === "all" && args.status !== undefined) invalid("Choose all or status");
-  if (mode && mode !== "done" && mode !== "all") {
-    const when = mode === "inbox" ? "unscheduled" : mode;
-    if (args.scheduled !== undefined && args.scheduled !== when) invalid(`${mode} conflicts with scheduled`);
-    args.scheduled = when;
+  const filters: ListFilters = {};
+  if (mode === "tomorrow" || mode === "week") {
+    if (args.scheduled && args.scheduled !== mode) invalid(`${mode} conflicts with scheduled`);
+    filters.scheduled = mode;
+  } else {
+    if (mode && args.scheduled) invalid("Choose a daily group or scheduled=<when>");
+    if (mode) filters.bucket = mode;
+    if (args.scheduled) filters.scheduled = args.scheduled;
   }
-  if (bare || (mode && mode !== "all") || args.overdue === "true") {
-    const status = mode === "done" ? "done" : "todo";
-    if (status === "todo" && args.done !== undefined) invalid("Choose pending tasks or done=<when>");
-    if (status === "done" && args.overdue === "true") invalid("Choose done or overdue");
-    if (args.status && args.status !== status && !(status === "todo" && args.status === "in_progress")) {
-      invalid(`Conflicting status, expected ${status}`);
+  if (args.all !== undefined && args.all !== "true") invalid("Use all without a value");
+  if (args.all && (args.status || mode || args.done)) invalid("Choose all or a status or group");
+  if (args.done && args.status && args.status !== "done") invalid("done requires completed tasks");
+  if (args.done === "unscheduled") invalid("Use scheduled=unscheduled");
+  if (args.done && args.done !== "true") filters.done = args.done;
+  const status = args.status ?? (args.done ? "done" : "open");
+  const scope = listStatuses.find(value => value === status);
+  if (!scope) invalid(`status=${listStatuses.join("|")}`);
+  if (mode || args["past-deadline"] === "true") {
+    if (args.all || (scope !== "open" && scope !== "todo" && scope !== "in_progress")) {
+      invalid("Daily groups and past-deadline require open tasks");
     }
-    args.status ??= status;
+    filters.openOnly = true;
   }
-  if (bare) args.limit ??= "20";
-  return args;
+  filters.scope = args.all ? "all" : scope;
+  return { filters, limit: args.limit ?? (bare ? "20" : undefined) };
 }

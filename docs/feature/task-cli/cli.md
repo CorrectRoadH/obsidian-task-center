@@ -1,9 +1,14 @@
-# 桌面查询命令
+# 桌面查询与 2.0 迁移
 
-运行 `obsidian task-center:list` 查看前 20 条待办（含进行中）。仅传 limit 或文本格式仍查待办。显式筛选沿用原范围，不自动截断。加 all 查看所有状态，done 查看已完成，done=日期 按完成日期查询。limit 为正整数，截断时显示总数。
+用 `obsidian task-center` 查看帮助，动作遵循 Obsidian 的插件命名空间，如 `obsidian task-center:today`。用 `task-center:list done` 查完成记录，用 `task-center:done ref=...` 完成任务。放弃统一用 abandon，移除旧别名 drop。
 
-`obsidian task-center:today` 等同于 `obsidian task-center:list today`。today、tomorrow、week 按有效排期，inbox 按未排期，overdue 按截止日早于今天，均限待办。快捷条件可搭配标签、搜索和条数，不能与矛盾的排期或状态混用。`obsidian task-center:next` 返回 brief 的 nextActions，默认 5 条，可传 limit 和 format。
+## 范围和条数
 
-text 展示树和详情，compact 每行一条，均保留完整编号。format=json 返回数组，普通 list 保留原筛选语义和字段，无筛选时包含历史状态。next 的 JSON 元素与简报一致。
+- `task-center:list` 默认展示前 20 条可执行任务，包括进行中。只传 format 或 limit 不改变范围。显式筛选默认不截断，未指定状态时查可执行任务，按完成日期筛选时查完成记录。limit 是正整数。
+- 旧脚本要导出全部记录请改用 `task-center:list all format=json`。all 包含所有原始任务行，包括祖先已终结的任务。六种原始状态（未开始、进行中、已完成、已放弃、已取消、自定义）按 status 精确匹配，英文取值见命令帮助。status=open 表示可执行任务，排除继承终态的子项。all 可与日期、标签等筛选组合。
+- today、overdue、inbox 与 brief 共用互斥分组。排期或截止日已过的优先归逾期，余下任一日期是今天的归今日，其余无排期的归收件箱。只看排期用 scheduled=today 或 scheduled=unscheduled，只看截止日逾期用 past-deadline。week 和 tomorrow 按有效排期。快捷词可作独立动作或 list 的选项。next 按 brief 的 nextActions 排序，默认 5 条。
+- text、compact、json 选择相同记录。text 截断时给出总数，compact 每行一个完整编号，JSON 成功时为数组。未知选项、冲突条件和歧义动作返回两行错误，首行为 error invalid_arg。脚本应检查输出，宿主退出码可能为零。
 
-宿主传入的未知参数、非法格式和冲突条件返回两行错误，首行为 `error invalid_arg`，日期错误为 `error invalid_date`。脚本需检查输出，宿主退出码可能为零。
+## 迁移范围
+
+只变更桌面 CLI。看板、已保存视图、任务原文、持久化配置与写入级联规则保持原状。回退插件版本即可恢复原命令，调用方需要同步切回旧语法。

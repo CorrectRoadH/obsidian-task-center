@@ -844,6 +844,8 @@ CLI 注册到 Obsidian CLI，不提供独立二进制。（US-201）
 
 `obsidian task-center` 是帮助入口，输出可直接复制的命令索引，包含任务读写、Query Tab 管理和 `npx skills add CorrectRoadH/obsidian-task-center`。（US-201a / US-215）
 
+`obsidian task-center` 显示帮助，动作使用 `obsidian task-center:<动作>`。列表查询只读，三种格式共用同一批编号。详见 [2.0 迁移](docs/feature/task-cli/cli.md)（US-205b）。
+
 快捷查询和列表遵循[命令说明](docs/feature/task-cli/cli.md)（US-205a）。截断时标题显示已展示条数、匹配总数和扩大范围的命令。子任务行也以完整编号开头，层级标记放在编号之后。
 
 ### 16.1 任务读写输出

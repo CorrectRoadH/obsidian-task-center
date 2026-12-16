@@ -90,11 +90,13 @@ Fields and tags the plugin doesn't know are left exactly as they are.
 
 Task Center registers commands with Obsidian's built-in CLI (desktop only, CLI must be enabled in Obsidian):
 
+**Migrating to 2.0**  All formats default to 20 open tasks. Add `all` for a full export. Use `status=open` to include in-progress work. `status=todo` now matches only unchecked tasks. Overdue includes missed schedules. Use `past-deadline` for deadlines alone and `abandon` to drop a task.
+
 ```bash
 obsidian task-center                                   # list all commands
 obsidian task-center:today format=compact
 obsidian task-center:next limit=3
-obsidian task-center:list all
+obsidian task-center:list all format=json
 obsidian task-center:list scheduled=today
 obsidian task-center:show ref=Tasks/Inbox.md:L42
 obsidian task-center:add text="Review launch checklist" tag='#work' scheduled=2026-05-15

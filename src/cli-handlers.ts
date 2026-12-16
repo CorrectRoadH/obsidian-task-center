@@ -1,4 +1,4 @@
-import { listOptions, outputFlags, shortcuts, validateOptions } from "./cli-options";
+import { listOptions, listStatuses, outputFlags, shortcuts, shortcutDescriptions, validateOptions } from "./cli-options";
 import type TaskCenterPlugin from "./main";
 import { Plugin, CliData } from "obsidian";
 import { QueryPreset } from "./types";
@@ -35,13 +35,6 @@ import {
 // CliData has an index signature of `string | 'true'` — boolean flags arrive
 // as the literal string "true".
 type CliArgs = CliData;
-const shortcutsHelp = {
-  today: "Pending tasks scheduled today",
-  tomorrow: "Pending tasks scheduled tomorrow",
-  week: "Pending tasks scheduled this week",
-  overdue: "Pending tasks past their deadline",
-  inbox: "Unscheduled pending tasks",
-};
 
 export class TaskCli {
   constructor(private readonly host: TaskCenterPlugin) {}
@@ -53,7 +46,16 @@ export class TaskCli {
   // no `eval` hacks, the CLI is the same surface Obsidian itself ships.
   // see USER_STORIES.md
   registerAllCliHandlers() {
-    const register: Plugin["registerCliHandler"] = (command, description, flags, handler) =>
+    const help: string[] = [];
+    const register: Plugin["registerCliHandler"] = (command, description, flags, handler) => {
+      if (command !== "task-center") {
+        const params = Object.entries(flags ?? {}).map(([key, flag]) => {
+          const usage = !flag.value && ["all", "today", "tomorrow", "week", "inbox"].includes(key)
+            ? key : `${key}=${flag.value ?? "true|false"}`;
+          return flag.required ? usage : `[${usage}]`;
+        });
+        help.push(`  ${command} ${params.join(" ")}\n    ${description}`);
+      }
       this.host.registerCliHandler(command, description, flags, async (args) => {
         try {
           validateOptions(command, flags ?? {}, args);
@@ -67,23 +69,25 @@ export class TaskCli {
           return formatError(known.includes(code) ? code : "invalid_arg", e.hint ?? e.message ?? String(error));
         }
       });
+    };
     register(
       "task-center",
       "Show Task Center CLI help",
       {},
-      () => this.cliHelp(),
+      () => [
+        "Task Center CLI",
+        "Use task-center:today, task-center:list done or task-center:list all format=json.",
+        "scheduled=today|tomorrow|yesterday|unscheduled|week|next-week|month|next-month|YYYY-MM-DD|FROM..TO",
+        "add creates a task on each run. actual +/- applies the delta each time. Check show/list before retrying.",
+        ...help,
+        "Companion AI skill: npx skills add CorrectRoadH/obsidian-task-center",
+      ].join("\n"),
     );
 
     const filters = {
-      scheduled: {
-        value: "<when>",
-        description:
-          "today | tomorrow | yesterday | unscheduled | week | next-week | month | next-month | YYYY-MM-DD | FROM..TO",
-      },
-      done: { value: "<when>", description: "Completed tasks, optionally in this range" },
-      overdue: { description: "Only todo tasks past their 📅" },
+      "past-deadline": { description: "Open tasks past their deadline" },
       "has-deadline": { description: "Only tasks with a deadline" },
-      status: { value: "todo|done|dropped|in_progress", description: "Filter by status" },
+      status: { value: listStatuses.join("|"), description: "open (actionable) or exact raw status" },
       tag: {
         value: "<tag,tag>",
         description: "Tag filter (comma-separated; supports '#*象限')",
@@ -94,20 +98,25 @@ export class TaskCli {
     };
     register(
       "task-center:list",
-      "First 20 pending by default. Use all for history. JSON preserves the full query.",
+      "First 20 open tasks by default in every format. Use all for history.",
       {
         ...filters,
-        today: { description: "Pending today" },
-        tomorrow: { description: "Pending tomorrow" },
-        week: { description: "Pending this week" },
-        inbox: { description: "Unscheduled pending tasks" },
+        scheduled: {
+          value: "<when>",
+          description:
+            "today | tomorrow | yesterday | unscheduled | week | next-week | month | next-month | YYYY-MM-DD | FROM..TO",
+        },
+        done: { value: "<when>", description: "Completed tasks, optionally in this range" },
+        ...Object.fromEntries(shortcuts.map(mode => [mode, { description: shortcutDescriptions[mode] }])),
         all: { description: "Include historical statuses" },
       },
       (args) => this.cliList(args),
     );
     for (const mode of shortcuts) {
-      register(`task-center:${mode}`, shortcutsHelp[mode], filters, (args) => {
-        if (args[mode] !== undefined && args[mode] !== "true") throw new TaskWriterError("invalid_arg", mode);
+      register(`task-center:${mode}`, shortcutDescriptions[mode], {
+        ...filters,
+        status: { value: "open|todo|in_progress", description: "Restrict open tasks by status" },
+      }, (args) => {
         return this.cliList({ ...args, [mode]: "true" });
       });
     }
@@ -170,7 +179,7 @@ export class TaskCli {
       "Set or clear ⏳ scheduled date on a task",
       {
         ref: { value: "<id>", description: "Task id", required: true },
-        date: { value: "<YYYY-MM-DD|null>", description: "'null' clears the date" },
+        date: { value: "<YYYY-MM-DD|null>", required: true, description: "'null' clears the date" },
       },
       (args) => this.cliSchedule(args),
     );
@@ -180,7 +189,7 @@ export class TaskCli {
       "Set or clear 📅 deadline on a task",
       {
         ref: { value: "<id>", description: "Task id", required: true },
-        date: { value: "<YYYY-MM-DD|null>", description: "'null' clears the date" },
+        date: { value: "<YYYY-MM-DD|null>", required: true, description: "'null' clears the date" },
       },
       (args) => this.cliDeadline(args),
     );
@@ -190,7 +199,7 @@ export class TaskCli {
       "Set or add actual minutes ([actual:: Nm]) on a task",
       {
         ref: { value: "<id>", description: "Task id", required: true },
-        minutes: { value: "<Nm|+Nm>", description: "30m, 1h, +15m (additive)" },
+        minutes: { value: "<Nm|+Nm|-Nm>", required: true, description: "30m, 1h, +15m (additive)" },
       },
       (args) => this.cliActual(args),
     );
@@ -200,7 +209,7 @@ export class TaskCli {
       "Set or clear [estimate:: Nm] on a task",
       {
         ref: { value: "<id>", description: "Task id", required: true },
-        minutes: { value: "<Nm|null>", description: "'null' clears" },
+        minutes: { value: "<Nm|null>", required: true, description: "'null' clears" },
       },
       (args) => this.cliEstimate(args),
     );
@@ -230,18 +239,7 @@ export class TaskCli {
       {
         ref: { value: "<id>", description: "Task id", required: true },
       },
-      (args) => this.cliAbandon(args, "abandoned"),
-    );
-
-    // Deprecated alias kept for backward compatibility — `abandon` is the
-    // preferred verb (matches README's `[-] ❌` = "Abandoned" terminology).
-    register(
-      "task-center:drop",
-      "Alias for task-center:abandon (deprecated)",
-      {
-        ref: { value: "<id>", description: "Task id", required: true },
-      },
-      (args) => this.cliAbandon(args, "dropped"),
+      (args) => this.cliAbandon(args),
     );
 
     register(
@@ -409,74 +407,14 @@ export class TaskCli {
   // Each handler converts native Obsidian CLI args → TaskCenterApi call →
   // returns human-readable text (greppable, first column always an id).
 
-  private cliHelp(): string {
-    return [
-      "Task Center CLI",
-      "",
-      "Task verbs:",
-      "  add creates a new task on each run; actual +/- applies the delta on each run. Check show/list before retrying.",
-      "  list defaults to 20 pending tasks. Use list all for history. JSON keeps the full query.",
-      ...shortcuts.map(mode => `  task-center:${mode} [list filters] — ${shortcutsHelp[mode]}`),
-      "  task-center:next [limit=<positive integer>] [format=text|compact|json]",
-      "  task-center:list [today|tomorrow|week|inbox|all|done] [scheduled=today|tomorrow|yesterday|unscheduled|week|next-week|month|next-month|YYYY-MM-DD|FROM..TO] [done=<date|range>] [overdue=true|false] [has-deadline=true|false] [parent=<task-id>] [search=<text>] [limit=<positive integer>] [status=todo|done|dropped|in_progress] [tag=#work] [format=text|compact|json]",
-      "  task-center:show ref=<task-id> [format=json]",
-      "  task-center:add text=<text> [to=<path>] [tag=#work,#home] [scheduled=YYYY-MM-DD] [deadline=YYYY-MM-DD] [estimate=30m] [parent=<task-id>] [stamp-created=true|false]",
-      "  task-center:schedule ref=<task-id> date=<YYYY-MM-DD|null>",
-      "  task-center:deadline ref=<task-id> date=<YYYY-MM-DD|null>",
-      "  task-center:done ref=<task-id> [at=YYYY-MM-DD]",
-      "  task-center:undone ref=<task-id>",
-      "  task-center:abandon ref=<task-id>",
-      "  task-center:drop ref=<task-id> (alias of abandon)",
-      "  task-center:actual ref=<task-id> minutes=<30m|1h30m|+15m|-15m>",
-      "  task-center:estimate ref=<task-id> minutes=<30m|null>",
-      "  task-center:tag ref=<task-id> tag=<#tag> [remove=true|false]",
-      "  task-center:nest ref=<task-id> under=<parent-task-id>",
-      "  task-center:rename ref=<task-id> title=<new-title>",
-      "  task-center:stats [from=<date>] [to=<date>] [days=7] [group=象限] [format=json]",
-      "  task-center:brief [today=<date>] [limit=<positive integer>] [format=json]",
-      "  task-center:review [today=<date>] [limit=<positive integer>] [days=7] [format=json]",
-      "",
-      "Query Tab verbs:",
-      "  task-center:query-list [hidden=true] [format=json]",
-      "  task-center:query-show id=<tab-id>",
-      "  task-center:query-run id=<tab-id> [view=list|week|month] [anchor=YYYY-MM-DD] [format=json]",
-      "  task-center:query-create dsl=<json>",
-      "  task-center:query-save dsl=<json>",
-      "  task-center:query-update id=<tab-id> dsl=<json>",
-      "    Replaces the layout. Start with query-show and edit the full DSL.",
-      "    Grid options: layout=regular|masonry, minColumnWidth (px), gap (px).",
-      "    These affect the board only. query-run keeps the configured sort order.",
-      "  task-center:query-rename id=<tab-id> name=<name>",
-      "  task-center:query-copy id=<tab-id> [name=<name>]",
-      "  task-center:query-hide id=<tab-id> hidden=true|false",
-      "  task-center:query-delete id=<tab-id>",
-      "  task-center:query-set-default id=<tab-id|null>",
-      "",
-      "Companion AI skill:",
-      "  npx skills add CorrectRoadH/obsidian-task-center",
-    ].join("\n");
-  }
-
-  // US-205: `list` defaults to human-readable text — `format=json` is opt-in,
-  //          never the default. Same convention applies to `stats` below.
-  // US-202: text rows always start with the stable id (`path:Lnnn`) at
-  //          column 0 so `grep`, `awk`, `cut` work without parsing further.
-  // US-212: `parent=<id>` filter surfaces the children of one parent
-  //          (filterTasks branch in cli.ts handles the actual narrowing).
-  // see USER_STORIES.md
-  private async cliList(input: CliArgs): Promise<string> {
-    const args = listOptions(input);
-    const filters: Parameters<TaskCenterApi["list"]>[0] = {};
-    if (args.scheduled) filters.scheduled = args.scheduled;
-    if (args.done) filters.done = args.done;
-    filters.overdue = booleanArg(args.overdue);
+  private async cliList(args: CliArgs): Promise<string> {
+    const { filters, limit: requestedLimit } = listOptions(args);
+    filters.overdue = booleanArg(args["past-deadline"]);
     filters.hasDeadline = booleanArg(args["has-deadline"]);
-    if (args.status && !["todo", "done", "dropped", "in_progress"].includes(args.status)) throw new TaskWriterError("invalid_arg", "status=todo|done|dropped|in_progress");
-    if (args.status) filters.status = args.status as "todo" | "done" | "dropped" | "in_progress";
     if (args.tag) filters.tag = splitList(args.tag);
     if (args.parent) filters.parent = args.parent;
     if (args.search) filters.search = args.search;
-    const limit = args.limit === undefined ? undefined : positiveInteger(args.limit);
+    const limit = requestedLimit === undefined ? undefined : positiveInteger(requestedLimit);
     const matches = await this.host.api.list(filters);
     const all = limit === undefined ? matches : matches.slice(0, limit);
     if (args.format === "compact") {
@@ -631,10 +569,10 @@ export class TaskCli {
     return formatOkWrite(t, null, null, r.before, r.after, false, "undone");
   }
 
-  private async cliAbandon(args: CliArgs, label: "abandoned" | "dropped"): Promise<string> {
+  private async cliAbandon(args: CliArgs): Promise<string> {
     const ref = requireArg(args.ref, "ref");
     const r = await this.host.api.drop(ref);
-    return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, label)).join("\n");
+    return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, "abandoned")).join("\n");
   }
 
   // US-213: `add stamp-created=true|false` lets the caller override the
@@ -983,8 +921,9 @@ function describeFilters(f: Parameters<TaskCenterApi["list"]>[0]): string {
   const parts: string[] = [];
   if (f.scheduled) parts.push(`scheduled ${f.scheduled}`);
   if (f.done) parts.push(`done ${f.done}`);
-  if (f.overdue) parts.push("overdue");
-  if (f.status) parts.push(`status ${f.status}`);
+  if (f.bucket) parts.push(f.bucket);
+  if (f.overdue) parts.push("past-deadline");
+  if (f.scope && f.scope !== "all") parts.push(`status ${f.scope}`);
   if (f.tag) parts.push(`tag ${f.tag.join(",")}`);
   if (f.search) parts.push(`search "${f.search}"`);
   if (f.hasDeadline) parts.push("has-deadline");

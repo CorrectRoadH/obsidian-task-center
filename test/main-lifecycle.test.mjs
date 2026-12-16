@@ -1218,7 +1218,6 @@ const EXPECTED_CLI_HANDLERS = [
   "task-center:done",
   "task-center:undone",
   "task-center:abandon",
-  "task-center:drop",
   "task-center:add",
   "task-center:tag",
   "task-center:nest",

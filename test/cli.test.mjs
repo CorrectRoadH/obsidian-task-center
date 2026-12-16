@@ -1033,8 +1033,9 @@ test("US-205a default text is bounded, full history and explicit filters stay ac
   assert.doesNotMatch(text, /History|Item 20/);
   assert.match(await f.run("list", {all:"true"}), /^23 tasks.*\n\n.*History/);
   assert.match(await f.run("list", {done:"true"}), /^1 task .*\n\n.*History/);
-  assert.equal(JSON.parse(await f.run("list", {format:"json"})).length, 23);
-  assert.equal(JSON.parse(await f.run("list", {format:"json",limit:"1"}))[0].title, "History");
+  assert.equal(JSON.parse(await f.run("list", {format:"json"})).length, 20);
+  assert.equal(JSON.parse(await f.run("list", {all:"true",format:"json"})).length, 23);
+  assert.equal(JSON.parse(await f.run("list", {format:"json",limit:"1"}))[0].title, "Item 0");
   assert.match(await f.run("list", {status:"todo"}), /^22 tasks/);
   assert.equal((await f.run("list", {format:"compact"})).split("\n").length, 20);
 });
@@ -1044,9 +1045,9 @@ test("US-205a native shortcuts share filters, references and brief ordering", as
   const today = todayLocal();
   const f = cliFixture(`- [ ] Parent ⏳ ${today}\n    - [/] Child\n- [x] History ⏳ ${today}\n- [ ] Inbox\n- [ ] Late 📅 2020-01-01`);
   for (const mode of ["today","tomorrow","week","inbox","overdue"]) {
-    const expected = mode === "overdue" ? {overdue:"true"} : {scheduled:mode === "inbox" ? "unscheduled" : mode};
+    const expected = mode === "tomorrow" || mode === "week" ? {scheduled:mode} : {[mode]:"true"};
     const result = await f.run(mode, {format:"json"});
-    assert.deepEqual(JSON.parse(result), JSON.parse(await f.run("list", {...expected,status:"todo",format:"json"})));
+    assert.deepEqual(JSON.parse(result), JSON.parse(await f.run("list", {...expected,status:"open",format:"json"})));
     assert.equal(result, await f.run("list", {[mode]:"true",format:"json"}));
   }
   assert.deepEqual(JSON.parse(await f.run("today", {format:"json"})).map(t => t.title), ["Parent","Child"]);
@@ -1069,4 +1070,44 @@ test("US-205a malformed options fail before reading broadly or writing", async (
   assert.equal(f.content.get("tasks.md"), "- [ ] Task");
   const help = await f.run("");
   for (const name of ["today","tomorrow","week","inbox","overdue","next"]) assert.ok(help.includes("task-center:" + name));
+});
+
+// @use-case docs/feature/task-cli/use-case/daily.md
+test("US-205b JSON, compact and text agree, even when history sorts first", async () => {
+  const f = cliFixture("- [x] Old\n    - [ ] Hidden\n- [/] Active\n- [ ] Pending\n- [-] Dropped\n- [>] Cancelled\n- [?] Custom");
+  const rows = async args => JSON.parse(await f.run("list", {...args,format:"json"}));
+  const ids = items => items.map(t => t.id);
+  const all = await rows({all:"true"});
+  assert.equal(all.length, 7);
+  const byStatus = await Promise.all(["todo","in_progress","done","dropped","cancelled","custom"].map(status => rows({status})));
+  assert.deepEqual(ids(byStatus.flat()).sort(), ids(all).sort());
+  assert.deepEqual(ids(await rows({})), ["tasks.md:L3","tasks.md:L4"]);
+  assert.deepEqual(ids(await rows({status:"todo"})), ["tasks.md:L2","tasks.md:L4"]);
+  for (const opts of [{limit:"1"},{all:"true"},{status:"open"},{search:"Active"}]) {
+    const expected = ids(await rows(opts));
+    for (const format of ["text","compact"]) {
+      const text = await f.run("list", {...opts,format});
+      assert.deepEqual(text.match(/^tasks\.md:L\d+/gm), expected);
+    }
+  }
+});
+
+// @use-case docs/feature/task-cli/use-case/daily.md
+test("US-205b shortcuts and brief share a partition, deadline-only stays available", async () => {
+  const today = todayLocal();
+  const f = cliFixture(`- [ ] Late ⏳ 2000-01-01 📅 ${today}\n- [ ] Due 📅 ${today}\n- [ ] Both ⏳ ${today} 📅 2000-01-01\n- [ ] Inbox\n- [x] Past 📅 2000-01-01`);
+  const read = async (verb,args={}) => JSON.parse(await f.run(verb,{...args,format:"json"}));
+  const brief = await read("brief");
+  assert.deepEqual(brief.counts,{overdue:2,today:1,unscheduled:1});
+  for (const [name,section] of [["overdue","overdue"],["today","today"],["inbox","unscheduled"]]) {
+    const ids = items => items.map(t => t.id);
+    assert.deepEqual(ids(await read(name)), ids(brief.sections[section]));
+    assert.deepEqual(ids(await read("list",{[name]:"true"})), ids(brief.sections[section]));
+  }
+  assert.deepEqual((await read("list",{"past-deadline":"true"})).map(t=>t.title),["Both"]);
+  assert.deepEqual((await read("list",{scheduled:"today"})).map(t=>t.title),["Both"]);
+  for (const args of [{all:"true",status:"done"},{overdue:"true",today:"true"},{done:"true",ref:"tasks.md:L1"},{status:"custom",week:"true"}]) {
+    assert.match(await f.run("list",args),/^error invalid_arg/);
+  }
+  assert.match(f.content.get("tasks.md"),/^- \[ \] Late/);
 });

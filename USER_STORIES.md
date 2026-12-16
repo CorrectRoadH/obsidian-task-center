@@ -64,7 +64,7 @@ Task Center 必须兼容这些 Obsidian Tasks 约定：
 `US-111` 有的用户用 Tasks 的 emoji 写日期，有的用 Dataview 的 `[due:: ...]` 写法，还有人两种混着用。
 
 - 读取：两种写法都认。`⏳/📅/🛫/➕/✅/❌/🔁/优先级 emoji` 分别对应 `[scheduled::]`、`[due::]`、`[start::]`、`[created::]`、`[completion::]`、`[cancelled::]`、`[repeat::]`、`[priority::]`。同一行同一字段两种都写了，以 emoji 为准。
-- 写入：设置页“任务格式风味”让用户选写哪一种。拖拽改期、选日期、完成、放弃、Quick Add、CLI 的 add / schedule / deadline / done / drop 全都按这个选项写。
+- 写入：设置页“任务格式风味”让用户选写哪一种。拖拽改期、选日期、完成、放弃、Quick Add、CLI 的 add / schedule / deadline / done / abandon 全都按这个选项写。
 - 写入某字段时，同时清掉该字段另一种写法，避免旧值仍然生效。
 
 ### 1.3 字节级保留
@@ -888,7 +888,9 @@ CLI 是给 AI agent 和脚本用的主入口，和看板读写的是同一批任
 
 `US-205` 默认输出是人和 AI 都容易读的纯文本，每行一条，适合 grep；加 `format=json` 输出结构化数据。
 
-`US-205a` 在终端开始一天时，我能直接查看今天、明天、本周、已逾期或未排期的待办，并查看简报建议的下一步。直接列任务先看 20 条待办，知道总数并能取回全部。自动化仍能读取完整 JSON，也能选择每行一个带编号的紧凑结果。参数拼错或条件冲突时提示修正，避免误查全库或误写。
+`US-205b` 我能用 `obsidian task-center:today` 和 `obsidian task-center:list done` 快速查询，切换格式只改变呈现。查看全部时能按状态对账，今日、逾期和未排期建议与简报一致。冲突参数不触发写入。
+
+`US-205a` 在终端开始一天时，我能直接查看今天、明天、本周、已逾期或未排期的待办，并查看简报建议的下一步。直接列任务先看 20 条待办，知道总数并能取回全部。自动化能显式选择全部记录并读取 JSON，也能选择每行一个带编号的紧凑结果。参数拼错或条件冲突时提示修正，避免误查全库或误写。
 
 `US-211` 出错时输出两行：第一行 `error <code>`，第二行一句人话说明怎么办。`code` 是固定的英文短码，含义不重叠：
 
@@ -915,7 +917,7 @@ CLI 是给 AI agent 和脚本用的主入口，和看板读写的是同一批任
 `US-207` `list` 按条件列任务：
 
 - `scheduled=` / `done=`：`today`、`tomorrow`、`yesterday`、`week`、`next-week`、`month`、`next-month`、`YYYY-MM-DD`、`FROM..TO`，以及 `unscheduled`（没有有效排期）。
-- `status=todo|done|dropped`，`tag=`，`search=`（标题包含，不分大小写），`overdue`，`has-deadline`，`parent=<id>`，`limit=`。
+- `status=open|todo|in_progress|done|dropped|cancelled|custom`，`tag=`，`search=`（标题包含，不分大小写），`overdue`，`past-deadline`，`has-deadline`，`parent=<id>`，`limit=`。
 - 排期按有效排期算：子任务没写 `⏳` 就跟父任务，和看板一致（US-144）。
 - `week` 的范围跟随设置里“一周从哪天开始”（US-112）。
 
@@ -931,7 +933,7 @@ CLI 是给 AI agent 和脚本用的主入口，和看板读写的是同一批任
 
 `US-221` `schedule ref= date=` 改排期，`date=null` 清空排期；`deadline ref= date=` 改截止，`date=null` 清空。缺 `date=` 报 `missing_arg`，不能当成清空。
 
-`US-222` `done ref= [at=]` 标成完成；`undone ref=` 改回未完成；`abandon ref=` 标成放弃（`drop` 是旧名字，效果一样）。
+`US-222` `done ref= [at=]` 标成完成；`undone ref=` 改回未完成；`abandon ref=` 标成放弃。
 
 - 完成 / 放弃父任务时，未完成的子任务跟着完成 / 放弃，已完成的子任务不动（US-145 / US-124）。
 - 状态之间来回切时清掉旧状态的日期：改回未完成时去掉 `✅` 和 `❌`；放弃改成完成时去掉 `❌`。

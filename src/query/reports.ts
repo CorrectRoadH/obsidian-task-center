@@ -5,6 +5,9 @@ import { deriveEffectiveTasks, type EffectiveTask } from "../task-tree";
 import { formatMinutes } from "../parser";
 
 export interface ListFilters {
+  openOnly?: boolean;
+  scope?: "all" | "open" | TaskStatus;
+  bucket?: "today" | "overdue" | "inbox";
   scheduled?: string;
   done?: string;
   overdue?: boolean;
@@ -118,18 +121,32 @@ export interface ReviewResult {
   week: ReviewRangeSummary;
 }
 
+function isOpen(task: EffectiveTask) {
+  return !task.inheritsTerminal && task.terminalInheritedFrom === null && (task.status === "todo" || task.status === "in_progress");
+}
+
+function dailyBucket(task: EffectiveTask, today: string): ListFilters["bucket"] {
+  if (!isOpen(task)) return undefined;
+  if ((task.deadline && task.deadline < today) || (task.scheduled && task.scheduled < today)) return "overdue";
+  if (task.scheduled === today || task.deadline === today) return "today";
+  return task.scheduled ? undefined : "inbox";
+}
+
 export function filterTasks(all: ParsedTask[], filters: ListFilters, weekStart: 0 | 1 = 1): ParsedTask[] {
   let filtered = effectiveDates(all);
-  // By default, hide tasks whose ancestor is done / dropped. Only keep them
-  // when the caller explicitly asks for inherited-terminal context (e.g. status=done
-  // lookups) — the terminal status filter below overrides this where needed.
-  if (!filters.status || filters.status === "todo") {
-    filtered = filtered.filter((t) => !t.inheritsTerminal);
+  const today = todayISO();
+  // CLI scopes are explicit. API callers without a scope retain their original status semantics.
+  if (filters.scope === "open") filtered = filtered.filter(isOpen);
+  else if (filters.scope && filters.scope !== "all") filtered = filtered.filter(t => t.status === filters.scope);
+  else if (!filters.scope && (!filters.status || filters.status === "todo")) {
+    filtered = filtered.filter(t => !t.inheritsTerminal);
   }
+  if (filters.openOnly && filters.scope !== "open") filtered = filtered.filter(isOpen);
+  if (filters.bucket) filtered = filtered.filter(t => dailyBucket(t, today) === filters.bucket);
   if (filters.scheduled) {
-    const r = resolveWhen(filters.scheduled, todayISO(), weekStart);
+    const r = resolveWhen(filters.scheduled, today, weekStart);
     if (r.unscheduled) {
-      filtered = filtered.filter((t) => !t.scheduled && (t.status === "todo" || t.status === "in_progress"));
+      filtered = filtered.filter((t) => !t.scheduled && (filters.scope !== undefined || t.status === "todo" || t.status === "in_progress"));
     } else if (r.exact) {
       filtered = filtered.filter((t) => t.scheduled === r.exact);
     } else if (r.from && r.to) {
@@ -139,7 +156,7 @@ export function filterTasks(all: ParsedTask[], filters: ListFilters, weekStart: 
     }
   }
   if (filters.done) {
-    const r = resolveWhen(filters.done, todayISO(), weekStart);
+    const r = resolveWhen(filters.done, today, weekStart);
     if (r.exact) filtered = filtered.filter((t) => t.completed === r.exact);
     else if (r.from && r.to) {
       filtered = filtered.filter(
@@ -148,7 +165,6 @@ export function filterTasks(all: ParsedTask[], filters: ListFilters, weekStart: 
     }
   }
   if (filters.overdue) {
-    const today = todayISO();
     filtered = filtered.filter(
       (t) => (t.status === "todo" || t.status === "in_progress") && t.deadline && t.deadline < today,
     );
@@ -289,22 +305,15 @@ export function computeStats(all: EffectiveTask[], opts: StatsOpts): StatsResult
 // can execute the next step without screen scraping.
 // see USER_STORIES.md
 export function buildAgentBrief(all: ParsedTask[], opts: AgentBriefOpts = {}): AgentBriefResult {
-  all = effectiveDates(all);
   const today = opts.today ?? todayISO();
   const limit = opts.limit && opts.limit > 0 ? opts.limit : 5;
   const tomorrow = addDaysISO(today, 1);
-  const actionable = all.filter((t) => (t.status === "todo" || t.status === "in_progress") && !t.inheritsTerminal);
-  const overdueRaw = actionable.filter(
-    (t) => (!!t.deadline && t.deadline < today) || (!!t.scheduled && t.scheduled < today),
-  );
-  const overdueIds = new Set(overdueRaw.map((t) => t.id));
-  const todayRaw = actionable.filter(
-    (t) => !overdueIds.has(t.id) && (t.scheduled === today || t.deadline === today),
-  );
-  const todayIds = new Set(todayRaw.map((t) => t.id));
-  const unscheduledRaw = actionable.filter(
-    (t) => !overdueIds.has(t.id) && !todayIds.has(t.id) && !t.scheduled,
-  );
+  const groups: Record<NonNullable<ListFilters["bucket"]>, ParsedTask[]> = { overdue: [], today: [], inbox: [] };
+  for (const task of effectiveDates(all)) {
+    const bucket = dailyBucket(task, today);
+    if (bucket) groups[bucket].push(task);
+  }
+  const { overdue: overdueRaw, today: todayRaw, inbox: unscheduledRaw } = groups;
 
   const overdue = overdueRaw.slice(0, limit).map((t) => briefTask(t, `overdue ${t.deadline && t.deadline < today ? `deadline ${t.deadline}` : `scheduled ${t.scheduled}`}`, today, tomorrow));
   const todayTasks = todayRaw.slice(0, limit).map((t) => {
@@ -513,6 +522,6 @@ export function shortEst(mins: number | null): string {
   return mins ? formatMinutes(mins) : "—";
 }
 
-function effectiveDates(all: ParsedTask[]): ParsedTask[] {
+function effectiveDates(all: ParsedTask[]): EffectiveTask[] {
   return deriveEffectiveTasks(all).map(task => ({ ...task, scheduled: task.effectiveScheduled, deadline: task.effectiveDeadline }));
 }

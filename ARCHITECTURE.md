@@ -1230,6 +1230,8 @@ CLI 注册到 Obsidian CLI 命名空间，不提供独立二进制。（US-201�
 
 根命令 `task-center` 输出命令及全部参数，必须与实际支持一致，不多不少；同时提供 AI skill 安装指引。（US-201a / US-215）
 
+US-205b 从原生命令注册表生成帮助，遵守插件命名空间。命令校验先于写入。列表解析与输出格式解耦，共用简报日期分组，按原始状态对历史记录分组，活动范围排除继承终态的子项。
+
 US-205a 在原生注册入口按声明校验参数。快捷命令与列表共用筛选和渲染，先统计匹配总数再截取展示范围，不改变 API 的默认筛选。下一步直接使用简报的 nextActions。树形输出按父编号建立索引。
 
 ### 8.1 Task 动词
@@ -1239,7 +1241,7 @@ Task 动词薄封装 `TaskCenterApi`：
 - `list` / `stats` / `brief` / `review`：显式 ensureAll；`list` 排期过滤使用有效排期，周范围跟随一周第一天设置。（US-207 / US-112 / US-144）
 - `show ref=`：原文、状态、各日期、标签、估时 / 实际、父子编号及 hash。（US-216a / US-202）
 - `schedule ref= date=` / `deadline ref= date=`：`null` 清除；缺参数报 `missing_arg`，不能视作清除。（US-221）
-- `done ref= [at=]` / `undone ref=` / `abandon ref=`（旧别名 `drop`）：按真实目标状态幂等；重复完成不改历史日期。完成 / 放弃向未完成子孙级联，已完成子孙保留历史；取消终态清掉完成和放弃日期，放弃转完成清掉放弃日期。（US-222 / US-203）
+- `done ref= [at=]` / `undone ref=` / `abandon ref=`：按真实目标状态幂等；重复完成不改历史日期。完成 / 放弃向未完成子孙级联，已完成子孙保留历史；取消终态清掉完成和放弃日期，放弃转完成清掉放弃日期。（US-222 / US-203）
 - `actual ref= minutes=` 支持设值和 `+30m` / `-15m` 增减，下限 0，增减从写入时文件值算；`estimate ref= minutes=` 设值，`null` 清除。非法时长报 `invalid_arg`。（US-209）
 - `tag ref= tag= [remove]`：完整标签匹配，支持中文和层级标签，删 `#work` 不影响 `#work/sub`，重复添加返回 unchanged。（US-223）
 - `rename ref= title=` 仅改标题、保留其它 token；空标题报 `missing_arg`。`nest ref= under=` 与看板共用移动子树语义。（US-227 / US-228）
