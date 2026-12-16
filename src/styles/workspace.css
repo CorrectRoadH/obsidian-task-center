@@ -209,7 +209,7 @@
 }
 @media (hover: hover) {
   .task-center-view .bt-list-view[data-view="list"] .bt-list-date:hover,
-  .task-center-view .bt-list-view[data-view="list"] .bt-card:not(.selected, .drop-hover, .bt-overdue):has(> :is(.bt-card-title-row, .bt-card-info):hover) > :is(.bt-card-title-row, .bt-card-info) {
+  .task-center-view .bt-list-view[data-view="list"] .bt-card:not(.selected, .drop-hover, .bt-overdue) > .tc-card-body:hover {
     background: var(--background-modifier-hover);
     border-radius: var(--radius-s);
   }

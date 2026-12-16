@@ -63,7 +63,8 @@ export function renderCard(
     card.dataset.nearDeadline = "true";
   }
 
-  const titleRow = card.createDiv({ cls: "bt-card-title-row" });
+  const body = card.createDiv({ cls: "tc-card-body" });
+  const titleRow = body.createDiv({ cls: "bt-card-title-row" });
   const check = titleRow.createEl("button", { cls: "bt-check" });
   check.type = "button";
   check.addClass(`bt-check-${t.effectiveStatus}`);
@@ -86,7 +87,7 @@ export function renderCard(
   // are not flagged.
   if (v.justCompletedIds.has(t.id)) card.dataset.justCompleted = "true";
 
-  const info = card.createDiv({ cls: "bt-card-info" });
+  const info = body.createDiv({ cls: "bt-card-info" });
   // Meta row
   const meta = info.createDiv({ cls: "bt-card-meta" });
   if (t.effectiveDeadline) {
