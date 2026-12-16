@@ -30,7 +30,8 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 
-.task-center-view[data-obsidian-mobile="true"] {
+.task-center-view[data-obsidian-mobile="true"],
+.task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal {
   /* Clearance for Obsidian Mobile's bottom toolbar (US-117c). The bar floats as a
      rounded pill on newer builds and ran taller than the old 72px guess, clipping
      the last card — bumped to a conservative 88px so the list always clears it. */
@@ -192,6 +193,12 @@
      from the handle's swipe-down gesture (sheet follows the finger before
      dismissing). */
   transform: translateY(calc(var(--tc-sheet-drag, 0px) - var(--tc-vv-offset, 0px)));
+}
+/* The shared transform already lifts sheets by the keyboard offset. */
+.is-mobile .task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal {
+  --tc-sheet-bottom: max(var(--tc-obsidian-mobile-toolbar-height), var(--tc-vv-offset, 0px));
+  margin-bottom: calc(var(--tc-sheet-bottom) - var(--tc-vv-offset, 0px));
+  max-height: min(70vh, calc(100dvh - var(--tc-sheet-bottom) - env(safe-area-inset-top, 0px) - 12px));
 }
 /* Grab surfaces (handle + title) own their vertical pans — without this the
    browser claims the pointer for scrolling and pointermove never fires. */

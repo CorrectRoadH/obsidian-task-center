@@ -11,6 +11,7 @@ export class BoardActions {
     const v = this.view;
     const result = await v.api.editTags(task.id, edit);
     v.recordUndoableWrite("edit tags", task, result, tr("notice.tagsUpdated"));
+    return result;
   }
 
   async addChild(parent: EffectiveTask, text: string) {

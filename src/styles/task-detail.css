@@ -5,13 +5,6 @@
   width: min(440px, 100%);
   --tc-detail-hit: 44px;
 }
-/* The shared transform already lifts the sheet by the keyboard offset.
-   Reserve only the part of the host toolbar still above the keyboard. */
-.is-mobile .modal.bt-detail-sheet.task-center-obsidian-mobile-sheet {
-  --tc-detail-bottom: max(72px, var(--tc-vv-offset, 0px));
-  margin-bottom: calc(var(--tc-detail-bottom) - var(--tc-vv-offset, 0px));
-  max-height: min(70vh, calc(100dvh - var(--tc-detail-bottom) - env(safe-area-inset-top, 0px) - 12px));
-}
 .bt-detail-sheet .modal-header {
   margin: 0;
   padding-block: 0;
@@ -34,6 +27,7 @@
   margin: 6px auto 2px;
   flex-shrink: 0;
 }
+.bt-detail-sheet .bt-detail-title,
 .bt-detail-sheet .bt-detail-check,
 .bt-detail-sheet .bt-mobile-task-detail button:not(:where(.bt-tree-form button)) {
   display: inline-flex;
@@ -114,10 +108,52 @@
   border-top: 1px solid var(--background-modifier-border);
 }
 .bt-detail-sheet .bt-tree-list {
-  max-height: 24vh;
-  overflow-y: auto;
+  min-width: 0;
 }
-.bt-detail-sheet .bt-tree-list button { flex-shrink: 0; }
+.bt-detail-sheet .modal-title .bt-detail-title {
+  flex: 1;
+  font: inherit;
+  padding-inline: 0;
+  max-height: 5.4em;
+  overflow: hidden;
+}
+.bt-detail-sheet .bt-detail-title span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.bt-detail-sheet .bt-subcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.bt-detail-sheet .bt-tree-list .bt-subcard-title {
+  flex: 1;
+  align-items: flex-start;
+  padding: 12px 0;
+  line-height: 20px;
+}
+.bt-detail-sheet .bt-tree-list :is(.bt-sub-check, .bt-tree-toggle) {
+  justify-content: center;
+  min-width: var(--tc-detail-hit);
+  flex: none;
+  color: var(--text-muted);
+}
+.bt-detail-sheet .bt-tree-list .bt-sub-check { font-size: 17px; }
+.bt-detail-sheet .bt-tree-list .bt-sub-check-done { color: var(--color-green); }
+.bt-detail-sheet .bt-tree-list .done .bt-subcard-title,
+.bt-detail-sheet .bt-tree-list .bt-sub-est { color: var(--text-muted); }
+.bt-detail-sheet .bt-sub-est {
+  line-height: var(--tc-detail-hit);
+  font-size: var(--font-ui-smaller);
+}
+.bt-detail-sheet .bt-tree-toggle { font-variant-numeric: tabular-nums; }
+.bt-detail-sheet .bt-card-children {
+  margin-inline-start: 14px;
+  box-shadow: inset 1px 0 var(--background-modifier-border);
+}
+.bt-detail-sheet .bt-deep-branch { margin-inline-start: 0; }
 .bt-detail-sheet .bt-tree-form { padding-block: 4px 8px; }
 .bt-detail-sheet .bt-tree-form input {
   flex: 1 1 0;

@@ -2541,7 +2541,6 @@
   background: color-mix(in srgb, var(--color-orange) 5%, var(--background-primary));
 }
 .task-center-view .bt-card.done {
-  opacity: 0.7;
   color: var(--text-muted);
 }
 .task-center-view .bt-card.done .bt-card-title {
@@ -2769,7 +2768,6 @@
   font-size: 10px;
 }
 .task-center-view .bt-subcard.done {
-  opacity: 0.7;
   color: var(--text-muted);
 }
 .task-center-view .bt-subcard.done .bt-subcard-title {
@@ -2777,6 +2775,7 @@
 }
 .task-center-view .bt-deep-branch {
   margin-left: 0;
+  box-shadow: inset 1px 0 var(--background-modifier-border);
 }
 .task-center-view .bt-tree-toggle,
 .task-center-view .bt-tree-progress {
@@ -3025,7 +3024,8 @@
   min-width: 0;
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
-.task-center-view[data-obsidian-mobile=true] {
+.task-center-view[data-obsidian-mobile=true],
+.task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal {
   --tc-obsidian-mobile-toolbar-height: 88px;
 }
 .task-center-view[data-mobile-layout=true][data-obsidian-mobile=true] .bt-body {
@@ -3149,6 +3149,11 @@
   max-height: min(70vh, calc(100dvh - var(--tc-vv-offset, 0px) - env(safe-area-inset-top) - 12px));
   border-radius: 14px 14px 0 0;
   transform: translateY(calc(var(--tc-sheet-drag, 0px) - var(--tc-vv-offset, 0px)));
+}
+.is-mobile .task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal {
+  --tc-sheet-bottom: max(var(--tc-obsidian-mobile-toolbar-height), var(--tc-vv-offset, 0px));
+  margin-bottom: calc(var(--tc-sheet-bottom) - var(--tc-vv-offset, 0px));
+  max-height: min(70vh, calc(100dvh - var(--tc-sheet-bottom) - env(safe-area-inset-top, 0px) - 12px));
 }
 .is-mobile .task-center-bottom-sheet .bt-sheet-grab,
 .is-mobile .task-center-bottom-sheet .modal-title {
@@ -3937,10 +3942,6 @@
 }
 .task-center-bottom-sheet.task-center-parent-picker-sheet.modal .modal-content {
   width: min(620px, 100%);
-}
-.task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal {
-  margin-bottom: 72px;
-  max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - 8px);
 }
 .task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal .modal-content {
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
@@ -5438,11 +5439,6 @@
   width: min(440px, 100%);
   --tc-detail-hit: 44px;
 }
-.is-mobile .modal.bt-detail-sheet.task-center-obsidian-mobile-sheet {
-  --tc-detail-bottom: max(72px, var(--tc-vv-offset, 0px));
-  margin-bottom: calc(var(--tc-detail-bottom) - var(--tc-vv-offset, 0px));
-  max-height: min(70vh, calc(100dvh - var(--tc-detail-bottom) - env(safe-area-inset-top, 0px) - 12px));
-}
 .bt-detail-sheet .modal-header {
   margin: 0;
   padding-block: 0;
@@ -5465,6 +5461,7 @@
   margin: 6px auto 2px;
   flex-shrink: 0;
 }
+.bt-detail-sheet .bt-detail-title,
 .bt-detail-sheet .bt-detail-check,
 .bt-detail-sheet .bt-mobile-task-detail button:not(:where(.bt-tree-form button)) {
   display: inline-flex;
@@ -5553,11 +5550,61 @@
   border-top: 1px solid var(--background-modifier-border);
 }
 .bt-detail-sheet .bt-tree-list {
-  max-height: 24vh;
-  overflow-y: auto;
+  min-width: 0;
 }
-.bt-detail-sheet .bt-tree-list button {
-  flex-shrink: 0;
+.bt-detail-sheet .modal-title .bt-detail-title {
+  flex: 1;
+  font: inherit;
+  padding-inline: 0;
+  max-height: 5.4em;
+  overflow: hidden;
+}
+.bt-detail-sheet .bt-detail-title span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.bt-detail-sheet .bt-subcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.bt-detail-sheet .bt-tree-list .bt-subcard-title {
+  flex: 1;
+  align-items: flex-start;
+  padding: 12px 0;
+  line-height: 20px;
+}
+.bt-detail-sheet .bt-tree-list :is(.bt-sub-check, .bt-tree-toggle) {
+  justify-content: center;
+  min-width: var(--tc-detail-hit);
+  flex: none;
+  color: var(--text-muted);
+}
+.bt-detail-sheet .bt-tree-list .bt-sub-check {
+  font-size: 17px;
+}
+.bt-detail-sheet .bt-tree-list .bt-sub-check-done {
+  color: var(--color-green);
+}
+.bt-detail-sheet .bt-tree-list .done .bt-subcard-title,
+.bt-detail-sheet .bt-tree-list .bt-sub-est {
+  color: var(--text-muted);
+}
+.bt-detail-sheet .bt-sub-est {
+  line-height: var(--tc-detail-hit);
+  font-size: var(--font-ui-smaller);
+}
+.bt-detail-sheet .bt-tree-toggle {
+  font-variant-numeric: tabular-nums;
+}
+.bt-detail-sheet .bt-card-children {
+  margin-inline-start: 14px;
+  box-shadow: inset 1px 0 var(--background-modifier-border);
+}
+.bt-detail-sheet .bt-deep-branch {
+  margin-inline-start: 0;
 }
 .bt-detail-sheet .bt-tree-form {
   padding-block: 4px 8px;

@@ -241,6 +241,55 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
     }
   });
 
+  it("US-804: drafts survive field switches, writes refresh in place and child actions stay local", async function () {
+    await setTestForceMobile(true);
+    const path = "Tasks/Inbox.md";
+    await writeAndWait(path, [
+      "- [ ] Outline ⏳ " + todayISO(), "    - [ ] Branch", "        - [ ] Leaf", "",
+    ].join("\n"));
+    await openMobileBoardWeek();
+    const card = '.task-center-view [data-task-id="Tasks/Inbox.md:L1"]';
+    await ensureCardVisible(card);
+    await $(card + " .bt-card-title").click();
+    const detail = ".bt-detail-sheet";
+    const action = (id: string) => $(detail + ' [data-mobile-detail-action="' + id + '"]');
+    const editor = detail + " .bt-tree-form";
+    await action("add-child").click();
+    await $(editor + " input").setValue("Draft child");
+    await action("more").click();
+    await action("estimate").click();
+    await $(editor + " input").setValue("35");
+    await action("add-child").click();
+    await expect($(editor + " input")).toHaveValue("Draft child");
+    await action("estimate").click();
+    await expect($(editor + " input")).toHaveValue("35");
+    await $(editor + " .mod-cta").click();
+    await $(editor).waitForExist({ reverse: true, timeout: 5000 });
+    await expect($(detail + " .bt-detail-meta")).toHaveText(expect.stringContaining("35"));
+    await action("rename").click();
+    await $(editor + " input").setValue("Updated");
+    await $(editor + " .mod-cta").click();
+    await expect(action("rename")).toHaveText("Updated");
+    await action("more").click();
+    await action("add-child").click();
+    await expect($(editor + " input")).toHaveValue("Draft child");
+    await $(editor + " .mod-cta").click();
+    await $(detail + ' [data-related-task="Tasks/Inbox.md:L4"]').waitForExist({ timeout: 5000 });
+    const list = detail + " .bt-tree-list";
+    const leaf = list + ' [data-task-id="Tasks/Inbox.md:L3"]';
+    await $(list + " .bt-tree-toggle").click();
+    await expect($(leaf)).not.toExist();
+    await $(list + " .bt-tree-toggle").click();
+    await $(leaf + " .bt-sub-check").click();
+    await $(leaf + ".done").waitForExist({ timeout: 5000 });
+    await expect(action("rename")).toHaveText("Updated");
+    const body = await readFile(path);
+    expect(body).toContain("Updated");
+    expect(body).toContain("Draft child");
+    expect(body).toContain("[x] Leaf");
+    expect(await browser.execute(() => getComputedStyle(document.querySelector(".bt-tree-list")!).overflowY)).toBe("visible");
+  });
+
   it("US-801/802: touch outline expands inline, navigates up, and promotes the whole branch", async function () {
     await setTestForceMobile(true);
     const path = "Tasks/Inbox.md";
@@ -404,6 +453,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
         timeoutMsg: "US-507a: tapping a date choice did not write scheduled date",
       },
     );
+    await expect($(".bt-detail-sheet .bt-detail-meta")).toHaveText(expect.stringContaining(target));
   });
 
   it("US-168g/US-506: mobile source action opens Obsidian's native Markdown editor at the task line", async function () {
@@ -500,6 +550,7 @@ describe("Task Center — mobile coverage gap-fill (task #44)", function () {
         timeoutMsg: "US-506b: saving tag sheet did not apply add/remove tag diff",
       },
     );
+    await expect($(".bt-detail-sheet .bt-detail-meta")).toHaveText(expect.stringContaining("#newtag"));
   });
 
   it("US-507b: mobile parent picker shows context, requires confirmation, and nests with undoable writer semantics", async function () {

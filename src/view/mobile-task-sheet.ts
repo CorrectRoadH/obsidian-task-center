@@ -141,11 +141,11 @@ export function openMobileDatePicker(
  */
 export function openMobileTagEditor(
   app: App,
-  opts: { initialTags: string[]; suggestions: string[] },
+  opts: { initialTags: string[]; suggestions: string[]; draft?: string[] },
 ): Promise<TagEditResult | null> {
   return new Promise((resolve) => {
     const initialSet = new Set(opts.initialTags);
-    const current = new Set(opts.initialTags);
+    const current = new Set(opts.draft ?? opts.initialTags);
     const suggestions = opts.suggestions;
     let sheet: BottomSheet | null = null;
     let settled = false;
@@ -253,6 +253,7 @@ export function openMobileTagEditor(
 
         cancel.addEventListener("click", () => finish(null));
         save.addEventListener("click", () => {
+          addInputTags();
           const next = new Set(current);
           const add = Array.from(next).filter((tag) => !initialSet.has(tag));
           const remove = Array.from(initialSet).filter((tag) => !next.has(tag));

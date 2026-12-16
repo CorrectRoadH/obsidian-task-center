@@ -55,10 +55,8 @@
 }
 /* US-152: a done card is expressed by muted text + the ✔ status icon, not a
    strike-through. Keep title / date / meta legible (the user may still want to
-   undo it or read it), so use a muted color and a light opacity rather than a
-   line crossing the whole card. */
+   undo it or read it), so mute the text without fading its descendants. */
 .task-center-view .bt-card.done {
-  opacity: 0.7;
   color: var(--text-muted);
 }
 .task-center-view .bt-card.done .bt-card-title {
@@ -268,11 +266,12 @@
 .task-center-view .bt-sub-est { color: var(--text-faint); font-size: 10px; }
 .task-center-view .bt-sub-sched { color: var(--color-blue); font-size: 10px; }
 /* US-152: completed subcards match the main card — muted, no strike-through. */
-.task-center-view .bt-subcard.done { opacity: 0.7; color: var(--text-muted); }
+.task-center-view .bt-subcard.done { color: var(--text-muted); }
 .task-center-view .bt-subcard.done .bt-subcard-title { color: var(--text-muted); }
 
 .task-center-view .bt-deep-branch {
   margin-left: 0;
+  box-shadow: inset 1px 0 var(--background-modifier-border);
 }
 .task-center-view .bt-tree-toggle,
 .task-center-view .bt-tree-progress {

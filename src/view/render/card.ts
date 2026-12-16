@@ -6,21 +6,12 @@ import type { EffectiveTask } from "../../task-tree";
 import { t as tr } from "../../i18n";
 import { todayISO, daysBetween } from "../../dates";
 import { formatMinutes } from "../../parser";
-
-
 import { attachCardGestures } from "../touch";
 
 import { isQueryDate } from "../../query/schema";
 import { compactPath } from "../paths";
 import { renderTaskTags } from "./card-bits";
-
-
-function statusIcon(s: string): string {
-  if (s === "done") return "✔";
-  if (s === "dropped") return "✕";
-  if (s === "in_progress") return "◐";
-  return "○";
-}
+import { renderBranch, statusIcon } from "./task-row";
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 function dailyFormat() {
@@ -109,37 +100,19 @@ export function renderCard(
   const path = meta.createSpan({ text: source, cls: "bt-meta-path" });
   path.title = t.path;
 
-  renderBranch(v, titleRow, card, t, 0);
+  renderBranch({
+    tree: v.tree,
+    children: id => v.getEffectiveChildren(id),
+    collapsed: v.collapsedBranches,
+    redraw: () => v.render(),
+    toggle: task => void v.toggleDone(task),
+    bind: (el, task) => {
+      if (v.contentEl.dataset.mobileLayout !== "true") el.draggable = true;
+      if (v.state.selectedTaskId === task.id) el.addClass("selected");
+      wireCardEvents(v, el, task, { acceptNestDrop: false });
+    },
+  }, titleRow, card, t, 0);
   wireCardEvents(v, card, t);
-}
-
-function renderBranch(v: TaskCenterView, row: HTMLElement, container: HTMLElement, task: EffectiveTask, depth: number) {
-  const inline = v.getEffectiveChildren(task.id);
-  const children = v.tree.direct(task.id);
-  if (!children.length) return;
-  const progress = children.filter(c => c.effectiveStatus === "done").length + "/" + children.length;
-  if (!inline.length) {
-    row.createSpan({ cls: "bt-tree-progress", text: progress });
-    return;
-  }
-  const key = task.id + ":" + task.hash;
-  const collapsed = v.collapsedBranches.has(key);
-  const toggle = row.createEl("button", { cls: "bt-tree-toggle" });
-  toggle.type = "button";
-  toggle.setAttr("aria-expanded", String(!collapsed));
-  toggle.setAttr("aria-label", tr("tree.toggle") + " · " + task.title + " " + progress);
-  toggle.createSpan({ text: progress });
-  setIcon(toggle.createSpan(), collapsed ? "chevron-right" : "chevron-down");
-  toggle.onclick = event => {
-    event.stopPropagation();
-    if (collapsed) v.collapsedBranches.delete(key);
-    else v.collapsedBranches.add(key);
-    v.render();
-  };
-  if (collapsed) return;
-  const group = container.createDiv({ cls: "bt-card-children" });
-  if (depth >= 3) group.addClass("bt-deep-branch");
-  for (const child of inline) renderSubcard(v, group, child, depth + 1);
 }
 
 function wireTouch(v: TaskCenterView, card: HTMLElement, t: EffectiveTask) {
@@ -197,52 +170,6 @@ async function swipeDrop(v: TaskCenterView, t: EffectiveTask): Promise<void> {
     new Notice(tr("notice.error", { msg: (err as Error).message }), 4000);
   }
   v.scheduleRefresh();
-}
-
-function renderSubcard(
-  v: TaskCenterView,
-  container: HTMLElement,
-  c: EffectiveTask,
-  depth: number,
-): void {
-  const subCard = container.createDiv({ cls: "bt-subcard" });
-  subCard.dataset.taskId = c.id;
-  if (v.contentEl.dataset.mobileLayout !== "true") subCard.draggable = true;
-  if (v.state.selectedTaskId === c.id) subCard.addClass("selected");
-
-  const check = subCard.createEl("button", { cls: "bt-sub-check", text: statusIcon(c.effectiveStatus) });
-  check.type = "button";
-  check.addClass(`bt-sub-check-${c.effectiveStatus}`);
-  check.dataset.cardAction = "done";
-  check.title = c.effectiveStatus === "done" ? tr("ctx.markTodo") : tr("ctx.markDone");
-  check.setAttr("aria-label", `${check.title} · ${c.title}`);
-  check.addEventListener("click", e => {
-    e.stopPropagation();
-    void v.toggleDone(c);
-  });
-
-  const title = subCard.createDiv({ cls: "bt-subcard-title", text: c.title });
-  title.dataset.cardAction = "open";
-  title.title = c.title;
-
-  // (Previous `bt-sub-sched` badge for cross-day subtasks removed —
-  //  US-148 now surfaces such subtasks as standalone top-level cards
-  //  on their own day, so the inline badge can never trigger. Subcards
-  //  reaching this branch always share their parent's `⏳` or have
-  //  none of their own; no badge needed in either case.)
-  if (c.estimate) subCard.createDiv({ cls: "bt-sub-est", text: formatMinutes(c.estimate) });
-  if (c.effectiveStatus === "done") subCard.addClass("done");
-  // task #37: subcards are drag SOURCES but not nest drop targets. The
-  // browser's hit-test lands on the deepest DOM node under the cursor, so
-  // a drop visually aimed at the parent card's body would otherwise nest
-  // under the subcard the cursor happened to be over. Letting the drop
-  // event bubble up to the enclosing `.bt-card` makes the drop land where
-  // the user expects (the parent). To explicitly nest under a subcard the
-  // user can still drop onto its top-level card rendering on its own day
-  // when it has its own ⏳.
-  wireCardEvents(v, subCard, c, { acceptNestDrop: false });
-
-  renderBranch(v, subCard, container, c, depth);
 }
 
 export function wireCardEvents(

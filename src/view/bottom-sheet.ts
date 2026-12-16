@@ -60,7 +60,7 @@ export interface BottomSheetOptions {
    * to `contentEl`. Anything you wire here is torn down when the user
    * dismisses the sheet.
    */
-  populate: (contentEl: HTMLElement, titleEl: HTMLElement) => void;
+  populate: (contentEl: HTMLElement) => void;
   /** Optional close hook, useful for promise-based pickers. */
   onClose?: () => void;
 }
@@ -94,7 +94,7 @@ export class BottomSheet extends Modal {
 
     this.titleEl.setText(this.opts.title);
 
-    this.opts.populate(contentEl, this.titleEl);
+    this.opts.populate(contentEl);
   }
 
   /**

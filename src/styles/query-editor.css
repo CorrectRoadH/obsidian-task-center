@@ -25,12 +25,6 @@
   width: min(620px, 100%);
 }
 
-/* Obsidian Mobile: bottom toolbar is 72px — shift the sheet up by that amount
-   and reduce max-height accordingly so the total never overflows the screen. */
-.task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal {
-  margin-bottom: 72px;
-  max-height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - 8px);
-}
 .task-center-bottom-sheet.task-center-obsidian-mobile-sheet.modal .modal-content {
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
 }

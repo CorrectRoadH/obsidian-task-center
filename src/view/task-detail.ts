@@ -9,226 +9,277 @@ import { BottomSheet } from "./bottom-sheet";
 import { openMobileDatePicker, openMobileTagEditor } from "./mobile-task-sheet";
 import { openParentPickerForTask } from "./parent-picker";
 import { openSourceEditShell } from "./source-actions";
+import { DetailEditor, type DetailField } from "./detail-editor";
+import { renderRows } from "./render/task-row";
 
 export class TaskDetail {
   private sheet: BottomSheet | null = null;
   constructor(private readonly view: TaskCenterView) {}
   close() { this.sheet?.close(); this.sheet = null; }
 
-  open(t: EffectiveTask, focusChild = false): void {
+  open(task: EffectiveTask, focusChild = false) {
     this.close();
-    const v = this.view;
-    const tree = v.tree;
-    const api = v.api;
-    const assertCurrent = () => {
-      if (tree !== v.tree) throw new Error(tr("tree.changed"));
-    };
-    let busy = false;
-    let sheet: BottomSheet | null = null;
-    const run = async (op: () => Promise<unknown>) => {
-      if (busy) return;
-      busy = true;
-      sheet?.close();
-      try {
-        assertCurrent();
-        await op();
-      } catch (err) {
-        new Notice(tr("notice.error", { msg: (err as Error).message }), 4000);
-      }
-      v.scheduleRefresh();
-    };
-
-    const scheduleTo = async (date: string | null) => {
-      const r = await api.schedule(t.id, date);
-      v.recordUndoableWrite(
-        date === null ? "clear schedule" : `schedule ${date}`,
-        t,
-        r,
-        date === null ? tr("notice.clearedSchedule") : tr("notice.scheduled", { date }),
-      );
-    };
-
-    const scheduleWithPicker = async () => {
-      const date = await openMobileDatePicker(v.app, {
-        initialISO: t.effectiveScheduled ?? todayISO(),
-        weekStartsOn: v.plugin.settings.weekStartsOn,
-      });
-      assertCurrent();
-      if (date !== null) await scheduleTo(date);
-    };
-
-    this.sheet = sheet = new BottomSheet(v.app, {
-      title: t.title,
+    const session = new DetailSession(this.view, task, target => this.open(target));
+    const sheet = new BottomSheet(this.view.app, {
+      title: task.title,
       sheetClass: "bt-detail-sheet",
       fixedHandle: true,
-      onClose: () => { if (this.sheet === sheet) this.sheet = null; },
-      populate: (el, heading) => {
-        const detail = el.createDiv({ cls: "bt-mobile-task-detail" });
-
-        const path = tree.ancestors(t);
-        const parent = path[path.length - 1];
-        const jump = (target: EffectiveTask, container: HTMLElement) => {
-          const button = container.createEl("button", { text: target.title, cls: "bt-tree-link" });
-          button.dataset.relatedTask = target.id;
-          button.addEventListener("click", () => {
-            if (v.tree !== tree) { new Notice(tr("tree.changed")); this.close(); return; }
-            this.open(target);
-          });
-        };
-        if (parent) {
-          const trail = detail.createDiv({ cls: "bt-tree-path" });
-          for (const ancestor of path) jump(ancestor, trail);
-        }
-
-        const meta = detail.createDiv({ cls: "bt-detail-meta" });
-        if (t.effectiveScheduled) meta.createSpan({ text: t.effectiveScheduled });
-        if (t.effectiveDeadline) meta.createSpan({ text: tr("meta.due") + " " + t.effectiveDeadline });
-        if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
-        if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }) });
-        for (const tag of taskDisplayTags(t.tags)) meta.createSpan({ text: tag });
-
-        heading.empty();
-        const isDone = t.effectiveStatus === "done";
-        const doneBtn = heading.createEl("button", { cls: "bt-detail-check" });
-        doneBtn.dataset.mobileDetailAction = "done";
-        doneBtn.setAttr("aria-label", isDone ? tr("ctx.markTodo") : tr("ctx.markDone"));
-        doneBtn.setAttr("aria-pressed", String(isDone));
-        setIcon(doneBtn, isDone ? "circle-check" : "circle");
-        heading.createSpan({ text: t.title });
-        doneBtn.addEventListener("click", () => {
-          sheet?.close();
-          if (tree !== v.tree) { new Notice(tr("tree.changed")); return; }
-          void v.toggleDone(t);
-        });
-
-        // ── Quick reschedule ───────────────────────────────
-        const quickRow = detail.createDiv({ cls: "bt-detail-dates" });
-
-        const today = todayISO();
-        const tomorrow = addDays(today, 1);
-        const nextWeekStart = startOfWeek(addDays(today, 7), v.plugin.settings.weekStartsOn);
-
-        const quickBtn = (id: string, label: string, date: string) => {
-          const btn = quickRow.createEl("button", {
-            cls: "bt-sheet-quick-btn" + (t.effectiveScheduled === date ? " active" : ""),
-            text: label,
-          });
-          btn.dataset.mobileDetailAction = id;
-          btn.addEventListener("click", () => { void run(() => scheduleTo(date)); });
-        };
-        // UX-mobile §8.1/§8.2 quick items: today / tomorrow / next week.
-        quickBtn("quick-today", tr("toolbar.today"), today);
-        quickBtn("quick-tomorrow", tr("sheet.tomorrow"), tomorrow);
-        quickBtn("quick-next-week", tr("sheet.nextWeek"), nextWeekStart);
-        const pickerBtn = quickRow.createEl("button", {
-          cls: "bt-sheet-quick-btn",
-          text: tr("sheet.scheduleCustom"),
-        });
-        pickerBtn.dataset.mobileDetailAction = "schedule";
-        pickerBtn.addEventListener("click", () => { void run(scheduleWithPicker); });
-
-        if (t.scheduled) {
-          const clearBtn = meta.createEl("button", {
-            cls: "bt-sheet-clear-btn",
-            text: tr("sheet.clearSchedule"),
-          });
-          clearBtn.dataset.mobileDetailAction = "clear-schedule";
-          clearBtn.addEventListener("click", () => { void run(() => scheduleTo(null)); });
-        }
-
-        const tools = detail.createDiv({ cls: "bt-detail-tools" });
-        const secondary = detail.createDiv({ cls: "bt-detail-more" });
-        secondary.hidden = true;
-        const action = (container: HTMLElement, id: string, label: string, icon: string) => {
-          const button = container.createEl("button");
-          button.dataset.mobileDetailAction = id;
-          setIcon(button.createSpan(), icon);
-          button.createSpan({ text: label });
-          return button;
-        };
-        const formSlot = detail.createDiv({ cls: "bt-detail-editor" });
-        const editField = (id: string, label: string, icon: string, initial: string, type: string,
-          save: (value: string) => Promise<void>) => {
-          const button = action(id === "add-child" ? tools : secondary, id, label, icon);
-          button.onclick = () => {
-            formSlot.empty();
-            if (id === "add-child") tools.after(formSlot);
-            else button.after(formSlot);
-            const form = formSlot.createEl("form", { cls: "bt-tree-form" });
-            const input = form.createEl("input");
-            input.type = type;
-            input.value = initial;
-            input.required = type === "text";
-            input.min = type === "number" ? "1" : "";
-            input.setAttr("aria-label", label);
-            form.createEl("button", { text: tr("sheet.save"), cls: "mod-cta" }).type = "submit";
-            const cancel = form.createEl("button", { text: tr("sheet.cancel") });
-            cancel.type = "button";
-            cancel.onclick = () => form.remove();
-            form.onsubmit = event => {
-              event.preventDefault();
-              if (input.required && !input.value.trim()) return;
-              void run(() => save(input.value.trim()));
-            };
-            input.focus();
-          };
-          return button;
-        };
-        const add = editField("add-child", tr("tree.add"), "plus", "", "text", text => v.actions.addChild(t, text));
-        editField("rename", tr("tree.rename"), "pencil", t.title, "text", async text => {
-          v.recordUndoableWrite("rename", t, await api.rename(t.id, text), tr("tree.saved"));
-        });
-        editField("deadline", tr("tree.deadline"), "calendar-clock", t.deadline ?? "", "date", async date => {
-          v.recordUndoableWrite("deadline", t, await api.deadline(t.id, date || null), tr("tree.saved"));
-        });
-        editField("estimate", tr("tree.estimate"), "timer", t.estimate?.toString() ?? "", "number", async minutes => {
-          v.recordUndoableWrite("estimate", t, await api.estimate(t.id, minutes ? Number(minutes) : null), tr("tree.saved"));
-        });
-        if (focusChild) add.click();
-        if (parent) {
-          const promote = action(secondary, "promote", tr("tree.promote"), "outdent");
-          promote.onclick = () => {
-            promote.setText(tr("tree.confirm", { title: parent.title }));
-            promote.onclick = () => { void run(() => v.actions.promote(t, parent)); };
-          };
-        }
-        action(tools, "tag", tr("savedViews.tag"), "tag").onclick = () => void run(async () => {
-          const initialTags = taskDisplayTags(t.tags);
-          const initialSet = new Set(initialTags);
-          const suggestions = taskDisplayTags(
-            v.getEffectiveTasks().flatMap((task) => taskDisplayTags(task.tags)),
-          ).filter((tag) => !initialSet.has(tag)).slice(0, 16);
-          const edit = await openMobileTagEditor(v.app, { initialTags, suggestions });
-          assertCurrent();
-          if (edit !== null) await v.actions.editTags(t, edit);
-        });
-        const more = action(tools, "more", tr("savedViews.more"), "ellipsis");
-        more.setAttr("aria-expanded", "false");
-        more.onclick = () => {
-          secondary.hidden = !secondary.hidden;
-          more.setAttr("aria-expanded", String(!secondary.hidden));
-        };
-        action(secondary, "nest", tr("sheet.nest"), "indent").onclick = () => void run(async () => {
-          const parentId = await openParentPickerForTask(v, t);
-          assertCurrent();
-          if (parentId !== null) await v.actions.move(t, parentId);
-        });
-        action(secondary, "drop", tr("sheet.drop"), "circle-slash").onclick = () => void run(async () => {
-          const r = await api.drop(t.id);
-          v.recordUndoableWrite("drop", t, r, tr("trash.dropped"));
-        });
-
-        const children = tree.direct(t.id);
-        if (children.length) {
-          const group = detail.createDiv({ cls: "bt-tree-list" });
-          for (const child of children) jump(child, group);
-        }
-        const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
-        source.title = t.path + ":L" + (t.line + 1);
-        source.createSpan({ cls: "bt-detail-path", text: source.title });
-        source.onclick = () => void run(() => openSourceEditShell(v, t));
+      onClose: () => {
+        session.closed = true;
+        if (this.sheet === sheet) this.sheet = null;
       },
+      populate: () => session.render(sheet, focusChild),
     });
+    this.sheet = sheet;
     sheet.open();
+  }
+}
+
+type LineResult = { after: string; unchanged: boolean };
+
+// US-804: a session ends on navigation or dismissal. Only line-preserving
+// edits and appending a child can safely stay on the same task after a write.
+class DetailSession {
+  closed = false;
+  private busy = false;
+  private expanded = false;
+  private tagDraft?: string[];
+  private readonly collapsed = new Set<string>();
+  private readonly editor = new DetailEditor();
+  private sheet!: BottomSheet;
+
+  constructor(private readonly view: TaskCenterView, private task: EffectiveTask,
+    private readonly navigate: (task: EffectiveTask) => void) {}
+
+  private assertCurrent(task = this.task) {
+    if (this.closed || this.view.tree.byId.get(task.id)?.rawLine !== task.rawLine) {
+      throw new Error(tr("tree.changed"));
+    }
+  }
+
+  private async run(operation: () => void | Promise<void>) {
+    if (this.busy || this.closed) return;
+    this.busy = true;
+    const modal = this.sheet.modalEl;
+    modal.inert = true;
+    modal.setAttr("aria-busy", "true");
+    try {
+      this.assertCurrent();
+      await operation();
+    } catch (error) {
+      if (!this.closed) new Notice(tr("notice.error", { msg: (error as Error).message }), 4000);
+    } finally {
+      this.busy = false;
+      modal.inert = false;
+      modal.removeAttribute("aria-busy");
+    }
+  }
+
+  private async write(commit: () => Promise<LineResult | void>, field?: DetailField) {
+    this.assertCurrent();
+    const ready = this.view.waitForCacheUpdate([this.task.path]);
+    const result = await commit();
+    if (field) this.editor.clear(field);
+    if (!result?.unchanged) await ready;
+    await this.view.reloadTasks();
+    if (!this.closed) this.refresh(result?.after ?? this.task.rawLine);
+  }
+
+  private refresh(expected: string) {
+    const latest = this.view.tree.byId.get(this.task.id);
+    if (!latest || latest.rawLine !== expected) {
+      this.sheet.close();
+      new Notice(tr("tree.changed"));
+      return;
+    }
+    this.task = latest;
+    this.render(this.sheet);
+  }
+
+  private async schedule(date: string | null) {
+    await this.write(async () => {
+      const result = await this.view.api.schedule(this.task.id, date);
+      this.view.recordUndoableWrite(date === null ? "clear schedule" : "schedule " + date,
+        this.task, result, date === null ? tr("notice.clearedSchedule") : tr("notice.scheduled", { date }));
+      return result;
+    });
+  }
+
+  private async tags() {
+    const initialTags = taskDisplayTags(this.task.tags);
+    const initialSet = new Set(initialTags);
+    const suggestions = taskDisplayTags(this.view.getEffectiveTasks().flatMap(task => taskDisplayTags(task.tags)))
+      .filter(tag => !initialSet.has(tag)).slice(0, 16);
+    const edit = await openMobileTagEditor(this.view.app, { initialTags, suggestions, draft: this.tagDraft });
+    if (!edit) {
+      this.tagDraft = undefined;
+      return;
+    }
+    this.tagDraft = [...initialTags.filter(tag => !edit.remove.includes(tag)), ...edit.add];
+    await this.write(() => this.view.actions.editTags(this.task, edit));
+    this.tagDraft = undefined;
+  }
+
+  private async save(field: DetailField, value: string) {
+    const v = this.view;
+    const t = this.task;
+    await this.write(async () => {
+      if (field === "add-child") return v.actions.addChild(t, value);
+      const result = field === "rename" ? await v.api.rename(t.id, value)
+        : field === "deadline" ? await v.api.deadline(t.id, value || null)
+        : await v.api.estimate(t.id, value ? Number(value) : null);
+      v.recordUndoableWrite(field, t, result, tr("tree.saved"));
+      return result;
+    }, field);
+  }
+
+  render(sheet: BottomSheet, focusChild = false) {
+    this.sheet = sheet;
+    const { contentEl: el, titleEl: heading } = sheet;
+    const scroll = el.scrollTop;
+    el.empty();
+    heading.empty();
+    const t = this.task;
+    const v = this.view;
+    const tree = v.tree;
+    const ancestors = tree.ancestors(t);
+    const parent = ancestors[ancestors.length - 1];
+    const detail = el.createDiv({ cls: "bt-mobile-task-detail" });
+    const action = (container: HTMLElement, id: string, label: string, icon?: string) => {
+      const button = container.createEl("button");
+      button.type = "button";
+      button.dataset.mobileDetailAction = id;
+      if (icon) setIcon(button.createSpan(), icon);
+      button.createSpan({ text: label });
+      return button;
+    };
+    const jump = (target: EffectiveTask) => void this.run(() => {
+      this.assertCurrent(target);
+      this.navigate(target);
+    });
+    const done = t.effectiveStatus === "done";
+    const check = heading.createEl("button", { cls: "bt-detail-check" });
+    check.dataset.mobileDetailAction = "done";
+    check.setAttr("aria-label", done ? tr("ctx.markTodo") : tr("ctx.markDone"));
+    check.setAttr("aria-pressed", String(done));
+    setIcon(check, done ? "circle-check" : "circle");
+    check.onclick = () => void this.run(async () => {
+      sheet.close();
+      await v.toggleDone(t);
+    });
+    const title = action(heading, "rename", t.title);
+    title.addClass("bt-detail-title");
+    title.title = tr("tree.rename");
+
+    if (parent) {
+      const trail = detail.createDiv({ cls: "bt-tree-path" });
+      const up = trail.createEl("button", { text: parent.title, cls: "bt-tree-link" });
+      up.dataset.relatedTask = parent.id;
+      up.onclick = () => jump(parent);
+    }
+
+    const meta = detail.createDiv({ cls: "bt-detail-meta" });
+    if (t.effectiveScheduled) meta.createSpan({ text: t.effectiveScheduled });
+    if (t.effectiveDeadline) meta.createSpan({ text: tr("meta.due") + " " + t.effectiveDeadline });
+    if (t.estimate) meta.createSpan({ text: tr("meta.est", { dur: formatMinutes(t.estimate) }) });
+    if (t.actual) meta.createSpan({ text: tr("meta.act", { dur: formatMinutes(t.actual) }) });
+    for (const tag of taskDisplayTags(t.tags)) meta.createSpan({ text: tag });
+    if (t.scheduled) {
+      const clear = action(meta, "clear-schedule", tr("sheet.clearSchedule"));
+      clear.addClass("bt-sheet-clear-btn");
+      clear.onclick = () => void this.run(() => this.schedule(null));
+    }
+
+    const dates = detail.createDiv({ cls: "bt-detail-dates" });
+    const today = todayISO();
+    const quick = (id: string, label: string, date: string) => {
+      const button = action(dates, id, label);
+      if (t.effectiveScheduled === date) button.addClass("active");
+      button.onclick = () => void this.run(() => this.schedule(date));
+    };
+    quick("quick-today", tr("toolbar.today"), today);
+    quick("quick-tomorrow", tr("sheet.tomorrow"), addDays(today, 1));
+    quick("quick-next-week", tr("sheet.nextWeek"), startOfWeek(addDays(today, 7), v.plugin.settings.weekStartsOn));
+    action(dates, "schedule", tr("sheet.scheduleCustom")).onclick = () => void this.run(async () => {
+      const date = await openMobileDatePicker(v.app, {
+        initialISO: t.effectiveScheduled ?? todayISO(), weekStartsOn: v.plugin.settings.weekStartsOn,
+      });
+      if (date !== null) await this.schedule(date);
+    });
+
+    const tools = detail.createDiv({ cls: "bt-detail-tools" });
+    const slot = detail.createDiv({ cls: "bt-detail-editor" });
+    const secondary = detail.createDiv({ cls: "bt-detail-more" });
+    secondary.hidden = !this.expanded;
+    const bindField = (button: HTMLElement, field: DetailField, initial: string, label: string) => {
+      const mount = (focus: boolean) => {
+        if (field === "rename") detail.prepend(slot);
+        else if (button.parentElement === tools) tools.after(slot);
+        else button.after(slot);
+        this.editor.mount(slot, field, initial, label, value => void this.run(() => this.save(field, value)), focus);
+      };
+      button.onclick = () => mount(true);
+      if (this.editor.active === field || (focusChild && field === "add-child")) mount(focusChild);
+    };
+    bindField(title, "rename", t.title, tr("tree.rename"));
+    bindField(action(tools, "add-child", tr("tree.add"), "plus"), "add-child", "", tr("tree.add"));
+    action(tools, "tag", tr("savedViews.tag"), "tag").onclick = () => void this.run(() => this.tags());
+    const more = action(tools, "more", tr("savedViews.more"), "ellipsis");
+    more.setAttr("aria-expanded", String(this.expanded));
+    more.onclick = () => {
+      this.expanded = !this.expanded;
+      secondary.hidden = !this.expanded;
+      more.setAttr("aria-expanded", String(this.expanded));
+    };
+    bindField(action(secondary, "deadline", tr("tree.deadline"), "calendar-clock"), "deadline", t.deadline ?? "", tr("tree.deadline"));
+    bindField(action(secondary, "estimate", tr("tree.estimate"), "timer"), "estimate", t.estimate?.toString() ?? "", tr("tree.estimate"));
+    if (parent) {
+      const promote = action(secondary, "promote", tr("tree.promote"), "outdent");
+      promote.onclick = () => {
+        promote.setText(tr("tree.confirm", { title: parent.title }));
+        promote.onclick = () => void this.run(async () => {
+          this.assertCurrent(parent);
+          await v.actions.promote(t, parent);
+          sheet.close();
+        });
+      };
+    }
+    action(secondary, "nest", tr("sheet.nest"), "indent").onclick = () => void this.run(async () => {
+      const id = await openParentPickerForTask(v, t);
+      if (id === null) return;
+      this.assertCurrent();
+      if (tree !== v.tree) throw new Error(tr("tree.changed"));
+      await v.actions.move(t, id);
+      sheet.close();
+    });
+    action(secondary, "drop", tr("sheet.drop"), "circle-slash").onclick = () => void this.run(async () => {
+      v.recordUndoableWrite("drop", t, await v.api.drop(t.id), tr("trash.dropped"));
+      sheet.close();
+    });
+
+    const children = tree.direct(t.id);
+    if (children.length) {
+      const group = detail.createDiv({ cls: "bt-tree-list" });
+      const redraw = () => {
+        group.empty();
+        renderRows({
+          tree, children: id => tree.direct(id), collapsed: this.collapsed, redraw, open: jump,
+          toggle: child => void this.run(async () => {
+            this.assertCurrent(child);
+            await v.toggleDone(child);
+            if (!this.closed) this.refresh(t.rawLine);
+          }),
+        }, group, children);
+      };
+      redraw();
+    }
+    const source = action(detail, "source", tr("sheet.editSource"), "file-pen-line");
+    source.title = t.path + ":L" + (t.line + 1);
+    source.createSpan({ cls: "bt-detail-path", text: source.title });
+    source.onclick = () => void this.run(async () => {
+      sheet.close();
+      await openSourceEditShell(v, t);
+    });
+    el.scrollTop = scroll;
   }
 }
