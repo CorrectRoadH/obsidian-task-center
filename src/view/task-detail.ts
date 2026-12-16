@@ -1,3 +1,4 @@
+import { stableRef } from "../task-identity";
 import { Notice, setIcon } from "obsidian";
 import type { TaskCenterView } from "../view";
 import type { EffectiveTask } from "../task-tree";
@@ -15,32 +16,87 @@ import { renderTitle } from "./render/title";
 import { titleText } from "./task-title";
 import { renderRows } from "./render/task-row";
 
+type Surface = Pick<BottomSheet, "modalEl" | "titleEl" | "contentEl" | "close">;
+
 export class TaskDetail {
-  private sheet: BottomSheet | null = null;
+  private sheet?: Surface;
   private session?: DetailSession;
+  private docked = false;
   afterUndo(entry: UndoEntry) { this.session?.afterUndo(entry); }
   constructor(private readonly view: TaskCenterView) {}
-  close() { this.sheet?.close(); this.sheet = null; }
+  close() { this.sheet?.close(); }
+  dismissDock() {
+    if (!this.docked) return false;
+    this.close();
+    return true;
+  }
 
   open(task: EffectiveTask, focusChild = false) {
+    const dock = this.docked && this.canDock();
     this.close();
     const session = new DetailSession(this.view, task, target => this.open(target));
+    this.session = session;
+    if (dock) return this.mountDock(session, focusChild);
     const sheet = new BottomSheet(this.view.app, {
       title: task.title,
       sheetClass: "bt-detail-sheet",
       fixedHandle: true,
       onClose: () => {
-        session.closed = true;
-        if (this.sheet === sheet) {
-          this.sheet = null;
-          this.session = undefined;
-        }
+        if (this.sheet === sheet) this.end(session);
       },
-      populate: () => session.render(sheet, focusChild),
+      populate: () => {
+        session.render(sheet, focusChild);
+        if (!this.canDock()) return;
+        const pin = sheet.modalEl.createEl("button", { cls: "tc-dock-action" });
+        pin.setAttr("aria-label", tr("detail.dock"));
+        setIcon(pin, "panel-right");
+        pin.onclick = () => {
+          this.sheet = undefined;
+          sheet.close();
+          this.mountDock(session, false);
+        };
+      },
     });
     this.sheet = sheet;
-    this.session = session;
     sheet.open();
+  }
+
+  private canDock() {
+    const { dataset } = this.view.contentEl;
+    return dataset.mobileLayout !== "true" && dataset.paneLayout === "wide";
+  }
+
+  private end(session: DetailSession) {
+    session.closed = true;
+    this.sheet = undefined;
+    this.session = undefined;
+    this.docked = false;
+  }
+
+  private mountDock(session: DetailSession, focusChild: boolean) {
+    const modalEl = this.view.containerEl.createEl("aside", { cls: "bt-detail-sheet task-center-modal tc-inspector" });
+    const header = modalEl.createDiv({ cls: "modal-header" });
+    const titleEl = header.createDiv({ cls: "modal-title" });
+    const contentEl = modalEl.createDiv({ cls: "bt-sheet-content modal-content" });
+    const close = () => {
+      modalEl.remove();
+      if (this.session === session) this.end(session);
+    };
+    const button = header.createEl("button", { cls: "tc-dock-close" });
+    button.setAttr("aria-label", tr("detail.close"));
+    setIcon(button, "x");
+    button.onclick = close;
+    modalEl.onkeydown = event => {
+      if (event.key === "Escape" && !event.isComposing) {
+        event.stopPropagation();
+        close();
+        this.view.contentEl.focus();
+      }
+    };
+    this.docked = true;
+    this.sheet = { modalEl, titleEl, contentEl, close };
+    session.render(this.sheet, focusChild);
+    if (!focusChild) button.focus();
   }
 }
 
@@ -55,7 +111,7 @@ class DetailSession {
   private tagDraft?: string[];
   private readonly collapsed = new Set<string>();
   private readonly editor = new DetailEditor();
-  private sheet!: BottomSheet;
+  private sheet!: Surface;
 
   constructor(private readonly view: TaskCenterView, private task: EffectiveTask,
     private readonly navigate: (task: EffectiveTask) => void) {}
@@ -155,7 +211,7 @@ class DetailSession {
     }, field);
   }
 
-  render(sheet: BottomSheet, focusChild = false) {
+  render(sheet: Surface, focusChild = false) {
     this.sheet = sheet;
     const { contentEl: el, titleEl: heading } = sheet;
     const scroll = el.scrollTop;
@@ -297,6 +353,15 @@ class DetailSession {
       await v.actions.move(t, id);
       sheet.close();
     });
+    const uid = stableRef(t);
+    action(secondary, "identity", uid ? tr("detail.copyId") : tr("detail.pinId"), uid ? "copy" : "fingerprint").onclick = () => {
+      if (uid) void this.run(async () => {
+        await v.api.show(uid);
+        await navigator.clipboard.writeText(uid);
+        new Notice(uid);
+      });
+      else void this.run(() => this.write(() => v.api.identify(t.id)));
+    };
     action(secondary, "drop", tr("sheet.drop"), "circle-slash").onclick = () => void this.run(async () => {
       v.recordUndoableWrite("drop", t, await v.api.drop(t.id), tr("trash.dropped"));
       sheet.close();

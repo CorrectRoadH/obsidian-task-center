@@ -1,3 +1,5 @@
+export { recoverMove, undoMove } from "./move-recovery";
+import { commitMove } from "./move-recovery";
 import {
   markDoneLine,
   markDroppedLine,
@@ -102,6 +104,14 @@ async function mutateLine(
   return { before, after, mtime: af.stat.mtime };
 }
 
+export async function pinTask(app: App, task: ParsedTask, key: string) {
+  const { before, after } = await mutateLine(app, task.path, task.line, raw => {
+    if (task.inlineFields["tc-id"]) throw new TaskWriterError("write_conflict", task.id);
+    return raw.replace(/(\s+\^[a-zA-Z0-9_-]+)?(\s*)$/, " [tc-id:: " + key + "]$1$2");
+  }, task.rawLine);
+  return { before, after, unchanged: false };
+}
+
 export async function setScheduled(
   app: App,
   task: ParsedTask,
@@ -144,12 +154,13 @@ export async function addToActual(
   app: App,
   task: ParsedTask,
   minutes: number,
+  guarded = false,
 ): Promise<{ before: string; after: string; unchanged: boolean }> {
   const { before, after } = await mutateLine(app, task.path, task.line, (raw) => {
     const current = parseTaskFromLine(task.path, task.line, raw, null, task.mtime);
     if (!current || current.hash !== task.hash) throw new TaskWriterError("write_conflict", task.id);
     return setInlineField(raw, "actual", formatMinutes(Math.max(0, (current.actual ?? 0) + minutes)));
-  });
+  }, guarded ? task.rawLine : undefined);
   return { before, after, unchanged: before === after };
 }
 
@@ -302,6 +313,7 @@ export function removeTag(app: App, task: ParsedTask, tag: string) {
 }
 
 export interface AddTaskOpts {
+  request?: { key: string; signature: string };
   text: string;
   targetPath?: string;
   tags?: string[];
@@ -350,6 +362,7 @@ function buildTaskLine(opts: AddTaskOpts, indent: string): string {
     else parts.push(`⏳ ${opts.scheduled}`);
   }
   if (opts.estimate) parts.push(`[estimate:: ${formatMinutes(opts.estimate)}]`);
+  if (opts.request) parts.push(`[tc-id:: ${opts.request.key}] [tc-request:: ${opts.request.signature}]`);
   return parts.join(" ");
 }
 
@@ -564,65 +577,18 @@ export async function nestUnder(
   // Uses a copy so the child-file delete step still matches the original block.
   const clearedBlock = [setScheduledLine(block[0], null), ...block.slice(1)];
 
-  // Step 1: append to parent file (verifies parent line still matches).
-  // task #57: defer the new-child indent decision until we have the
-  // parent file's lines in hand so `pickChildIndent` can match the
-  // existing children's indent style (TAB vs 4-space) instead of
-  // hard-coding `parent.indent + "    "`. This was the runtime
-  // duplicate path that the planner-only fix in 087fcbc missed —
-  // reviewer caught it in mandatory review (msg `1e4304ab`).
-  let parentInsertIndex = -1;
-  let reindented: string[] = [];
-  await app.vault.process(parentFile, (data) => {
-    const lines = data.split("\n");
-    if (lines[parent.line] !== parent.rawLine) {
-      throw new TaskWriterError(
-        "write_conflict",
-        `${parent.path}:L${parent.line + 1} content drifted; reload tasks and retry`,
-      );
-    }
-    const newIndent = pickChildIndent(
-      lines,
-      parent.line,
-      parent.indent,
-      parent.indent.length,
-    );
-    reindented = reindentBlock(clearedBlock, childIndentLen, newIndent);
-    const insertIndex = findChildrenEnd(lines, parent.line, parent.indent.length);
-    parentInsertIndex = insertIndex;
-    return lines
-      .slice(0, insertIndex)
-      .concat(reindented)
-      .concat(lines.slice(insertIndex))
-      .join("\n");
-  });
-
-  // Step 2: delete from child file. If the lines diverged since the snapshot,
-  // bail out with a message naming both files — the parent now has a duplicate
-  // the user must reconcile manually.
-  try {
-    await app.vault.process(childFile, (data) => {
-      const lines = data.split("\n");
-      for (let i = 0; i < block.length; i++) {
-        if (lines[child.line + i] !== block[i]) {
-          throw new TaskWriterError(
-            "nest_partial",
-            `nested into ${parent.path}:L${parentInsertIndex + 1} but ${child.path}:L${child.line + i + 1} drifted; remove the old duplicate manually`,
-          );
-        }
-      }
-      return lines
-        .slice(0, child.line)
-        .concat(lines.slice(child.line + block.length))
-        .join("\n");
-    });
-  } catch (e) {
-    if (e instanceof TaskWriterError) throw e;
-    throw new TaskWriterError(
-      "nest_partial",
-      `nested into ${parent.path}:L${parentInsertIndex + 1} but failed to remove ${child.path}:L${child.line + 1}; remove the old duplicate manually: ${(e as Error).message}`,
-    );
-  }
+  const data = await app.vault.read(parentFile);
+  const lines = data.split("\n");
+  if (lines[parent.line] !== parent.rawLine) throw new TaskWriterError("write_conflict", parent.id);
+  const newIndent = pickChildIndent(lines, parent.line, parent.indent, parent.indent.length);
+  const reindented = reindentBlock(clearedBlock, childIndentLen, newIndent);
+  const parentInsertIndex = findChildrenEnd(lines, parent.line, parent.indent.length);
+  lines.splice(parentInsertIndex, 0, ...reindented);
+  childLinesSnapshot.splice(child.line, block.length);
+  const receipt = await commitMove(app,
+    { file: childFile, before: childData, after: childLinesSnapshot.join("\n") },
+    { file: parentFile, before: data, after: lines.join("\n") },
+    parentInsertIndex, reindented.length, child.line);
 
   return {
     before: block.join("\n"),
@@ -630,8 +596,8 @@ export async function nestUnder(
     unchanged: false,
     crossFile: true,
     undoOps: [
-      { path: parent.path, line: parentInsertIndex, before: [], after: reindented },
-      { path: child.path, line: child.line, before: block, after: [] },
+      { path: parent.path, line: parentInsertIndex, expected: receipt.target.after, before: [], after: reindented },
+      { path: child.path, line: child.line, expected: receipt.source.after, soleBlock: !childLinesSnapshot.length, before: block, after: [] },
     ],
   };
 }

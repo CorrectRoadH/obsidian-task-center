@@ -1,3 +1,4 @@
+import { stableRef, revision } from "./task-identity";
 import { listOptions, listStatuses, outputFlags, shortcuts, shortcutDescriptions, validateOptions } from "./cli-options";
 import type TaskCenterPlugin from "./main";
 import { Plugin, CliData } from "obsidian";
@@ -134,12 +135,16 @@ export class TaskCli {
       return args.format === "compact" ? rows.join("\n") : [`${rows.length} next actions`, ...rows].join("\n");
     });
 
+    register("task-center:identify", "Assign or return a persistent task reference", {
+      ref: { value: "<id>", description: "Task id", required: true },
+    }, async args => (await this.host.api.identify(requireArg(args.ref, "ref"))).ref);
+
     register(
       "task-center:show",
       "Show one task in full detail",
       {
         format: { value: "text|json", description: "Output format (default: text)" },
-        ref: { value: "<path:line|hash>", description: "Task id", required: true },
+        ref: { value: "<path:line|hash|uid>", description: "Task id", required: true },
       },
       (args) => this.cliShow(args),
     );
@@ -205,6 +210,7 @@ export class TaskCli {
       "Set or add actual minutes ([actual:: Nm]) on a task",
       {
         ref: { value: "<id>", description: "Task id", required: true },
+        "if-version": { value: "<version>", description: "Only apply to this task revision" },
         minutes: { value: "<Nm|+Nm|-Nm>", required: true, description: "30m, 1h, +15m (additive)" },
       },
       (args) => this.cliActual(args),
@@ -252,6 +258,7 @@ export class TaskCli {
       "task-center:add",
       "Create a new task line",
       {
+        key: { value: "<key>", description: "Reuse the task created by this request" },
         text: { value: "<text>", description: "Task title", required: true },
         to: { value: "<path>", description: "Target file (default: today's daily note)" },
         tag: { value: "<tag,tag>", description: "Comma-separated tags" },
@@ -444,7 +451,7 @@ export class TaskCli {
           actual_minutes: t.actual,
           parent_id: t.parentLine !== null ? `${t.path}:L${t.parentLine + 1}` : null,
           children_ids: t.childrenLines.map((l) => `${t.path}:L${l + 1}`),
-          hash: t.hash,
+          hash: t.hash, uid: stableRef(t), version: revision(t),
         })),
         null,
         2,
@@ -462,7 +469,7 @@ export class TaskCli {
     const ref = requireArg(args.ref, "ref");
     const task = await this.host.api.show(ref);
     if (args.format === "json") return JSON.stringify({
-      ...task, line: task.line + 1, raw: task.rawLine, estimate_minutes: task.estimate, actual_minutes: task.actual,
+      ...task, uid: stableRef(task), version: revision(task), line: task.line + 1, raw: task.rawLine, estimate_minutes: task.estimate, actual_minutes: task.actual,
       parent_id: task.parentLine === null ? null : `${task.path}:L${task.parentLine + 1}`,
       children_ids: task.childrenLines.map(line => `${task.path}:L${line + 1}`),
     }, null, 2);
@@ -538,7 +545,7 @@ export class TaskCli {
     const value = add ? spec.slice(1) : spec;
     const minutes = durationArg(value);
     if (minutes === null) throw new TaskWriterError("invalid_arg", `not a duration: ${spec}`);
-    const r = await this.host.api.actual(ref, spec.startsWith("-") ? -minutes : minutes, add ? "add" : "set");
+    const r = await this.host.api.actual(ref, spec.startsWith("-") ? -minutes : minutes, add ? "add" : "set", args["if-version"]);
     const t = await this.host.api.show(ref);
     const action = `actual ${add ? (spec.startsWith("-") ? "-=" : "+=") : "="} ${minutes}m${add ? " (each run applies the delta)" : ""}`;
     return `${formatOkWrite(t, null, null, r.before, r.after, r.unchanged, action)}\n    ${action}`;
@@ -597,7 +604,7 @@ export class TaskCli {
         ? booleanArg(args["stamp-created"])
         : this.host.settings.stampCreated;
     const r = await this.host.api.add({
-      text,
+      text, key: args.key,
       to: args.to,
       tag: args.tag ? splitList(args.tag) : undefined,
       scheduled: args.scheduled === undefined ? undefined : this.cliDate(args.scheduled),
@@ -606,6 +613,7 @@ export class TaskCli {
       parent: args.parent,
       stampCreated,
     });
+    if (args.key) return `ok  ${r.path}:L${r.line + 1}  ${r.reused ? "unchanged" : "created"}  uid:req-${args.key}`;
     return formatAdd(r);
   }
 

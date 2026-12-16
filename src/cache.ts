@@ -13,6 +13,7 @@ import { App, EventRef, TFile } from "obsidian";
 import { ParsedTask } from "./types";
 import { parseFileTasks, parseTaskFromLine } from "./parser";
 import { TaskWriterError } from "./task-block";
+import { findStable } from "./task-identity";
 import { parseTaskId } from "./task-ref";
 
 // Re-exported so cache.test.mjs can construct TFile instances that pass the
@@ -422,6 +423,10 @@ export class TaskCache {
    */
   async resolveRef(id: string, issuedHashes?: ReadonlyMap<string, string>): Promise<ParsedTask | null> {
     const expectedHash = issuedHashes?.get(id);
+    if (id.startsWith("uid:")) {
+      await this.forFlush();
+      return findStable(await this.ensureAll(), id);
+    }
     const parsed = parseTaskId(id);
     if (parsed.path && parsed.line !== undefined) {
       const entry = await this.ensureFile(parsed.path);

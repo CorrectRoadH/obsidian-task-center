@@ -71,7 +71,7 @@ async function compile() {
                       this.app.__viewCreators.set(type, creator);
                     }
                   }
-                  export class Notice { constructor(message) { globalThis.__taskCenterNotices?.push(message); } }
+                  export class TFile {} export class Notice { constructor(message) { globalThis.__taskCenterNotices?.push(message); } }
                   export class WorkspaceLeaf {}
                   export function getLanguage() { return "zh"; }
                 `);
@@ -131,7 +131,7 @@ async function compile() {
               case "./dates":
                 return stubModule("export function todayISO() { return '2026-04-29'; } export function resolveDateInput(value) { return /^\\d{4}-\\d{2}-\\d{2}$/.test(value) ? value : undefined; }");
               case "./parser":
-                return stubModule("export function parseDurationToMinutes() { return null; }");
+                return stubModule("export const shortHash = value => value; export function parseDurationToMinutes() { return null; }");
               case "./writer":
                 return stubModule(`
                   export class TaskWriterError extends Error {
@@ -170,6 +170,7 @@ function makeAppWithExistingTaskCenterView() {
         return [];
       },
     },
+    loadLocalStorage: () => null,
     __layoutCallbacks: [],
   };
   return app;
@@ -1207,6 +1208,7 @@ const EXPECTED_CLI_HANDLERS = [
   "task-center:inbox",
   "task-center:overdue",
   "task-center:next",
+  "task-center:identify",
   "task-center:show",
   "task-center:stats",
   "task-center:brief",

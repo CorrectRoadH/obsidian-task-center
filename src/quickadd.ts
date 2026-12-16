@@ -1,3 +1,5 @@
+import { attachTaskSearch } from "./view/task-search";
+import type { ParsedTask } from "./types";
 import { App, Modal, TextComponent } from "obsidian";
 import { TaskCenterApi } from "./api";
 import { t as tr } from "./i18n";
@@ -63,6 +65,7 @@ export class QuickAddModal extends Modal {
     onDone?: () => void,
     settings?: TaskCenterSettings,
     tagChips: ReadonlyArray<string> = [],
+    private readonly selectTask?: (task: ParsedTask) => void,
   ) {
     super(app);
     this.api = api;
@@ -131,6 +134,10 @@ export class QuickAddModal extends Modal {
       }
     };
 
+    if (this.selectTask) attachTaskSearch(text.inputEl, contentEl, () => this.api.allTasks(), task => {
+      this.close();
+      this.selectTask?.(task);
+    });
     text.inputEl.addEventListener("input", refreshHint);
     text.inputEl.addEventListener("keydown", (e) => {
       // US-413: ignore Enter while IME composition is active (typing

@@ -673,8 +673,11 @@ test("nestUnder cross-file — task #57 runtime: production path also matches ex
     fileData.set(path, data);
   }
 
+  let receipt = null;
   const app = {
+    loadLocalStorage: () => receipt, saveLocalStorage: (_, value) => {receipt = value;},
     vault: {
+      read: async file => fileData.get(file.path),
       getAbstractFileByPath: (p) => fileObjs.get(p) ?? null,
       cachedRead: async (file) => fileData.get(file.path),
       process: async (file, fn) => {
@@ -1360,8 +1363,11 @@ test("nestUnder — cross-file runtime clears moved root's ⏳, preserves descen
     fileData.set(path, data);
   }
 
+  let receipt = null;
   const app = {
+    loadLocalStorage: () => receipt, saveLocalStorage: (_, value) => {receipt = value;},
     vault: {
+      read: async file => fileData.get(file.path),
       getAbstractFileByPath: (p) => fileObjs.get(p) ?? null,
       cachedRead: async (file) => fileData.get(file.path),
       process: async (file, fn) => {
@@ -1687,4 +1693,40 @@ test("US-128: one invalid tag cancels the entire edit, including removals", asyn
   const result = await editTags(app, task, { remove: ["#old"], add: ["#new"] });
   assert.equal(result.before, task.rawLine);
   assert.equal(data, "- [ ] Original #new");
+});
+
+// @concord-test
+// @concord-verifies docs/feature/task-board/use-case/workflow.md#recover
+test('US-809 interruptions, restarts, conflicts and reverse moves preserve both files', async () => {
+  const { recoverMove, undoMove } = await import('./.compiled/writer.bundle.js');
+  const child = {id:'a.md:L1',path:'a.md',line:0,rawLine:'- [ ] Child',indent:''};
+  const parent = {id:'b.md:L1',path:'b.md',line:0,rawLine:'- [ ] Parent',indent:''};
+  const files = [child,parent].map(t => Object.assign(new TFile(), {path:t.path, data:t.rawLine}));
+  let receipt, fail = true;
+  const app = {
+    loadLocalStorage:()=>receipt, saveLocalStorage:(_,data)=>{receipt=structuredClone(data);},
+    vault:{
+      read:async f=>f.data,cachedRead:async f=>f.data,getAbstractFileByPath:path=>files.find(f=>f.path===path),
+      process:async(f,fn)=>{if(fail && f===files[0])throw Error('interrupt'); f.data=fn(f.data);},
+    },
+  };
+  await assert.rejects(nestUnder(app,child,parent), /nest_partial/);
+  assert.equal(await recoverMove({...app}), 'ready');
+  assert.ok(!JSON.stringify(receipt).includes('Child'));
+  files[0].data += ' edit';
+  assert.equal(await recoverMove(app,true), 'conflict');
+  files[0].data = child.rawLine;
+  files[1].data += ' edit';
+  assert.equal(await recoverMove(app,true), 'conflict');
+  files[1].data = files[1].data.slice(0,-5);
+  assert.equal(await recoverMove(app,true), 'restored');
+  assert.equal(receipt,null);
+  fail=false;
+  const {undoOps} = await nestUnder(app,child,parent);
+  files[0].data = 'external';
+  await assert.rejects(undoMove(app,...undoOps),/undo_diverged/);
+  files[0].data = '';
+  await undoMove(app,...undoOps);
+  assert.deepEqual(files.map(f=>f.data),[child.rawLine,parent.rawLine]);
+  assert.equal(receipt,null);
 });

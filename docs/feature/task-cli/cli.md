@@ -16,3 +16,5 @@
 ## 任务引用与重试
 
 固定编号使用 uid: 前缀，路径行号只标识当前快照。带请求键创建及带版本条件累加见[找回任务](../task-board/use-case/workflow.md#identity)。写入下周采用设置中的下周首日，七天后用 +7d。
+
+用 task-center:identify ref=tasks.md:L1 固定编号。show 和 list 的 JSON 提供 uid（如已固定）与 version。使用 actual ref=uid:… minutes=+5m if-version=… 防止在旧版本上累加。add text=Review key=weekly-01 在同一库的插件实例内串行去重，相同键复用已有任务，参数变化会报冲突。移除编号或删除任务后键可再次使用。

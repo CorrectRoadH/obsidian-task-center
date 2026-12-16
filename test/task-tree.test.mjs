@@ -607,3 +607,25 @@ test("US-801: dated breakout retains its structural path and children", () => {
   assert.equal(tree.visible(root.id).some(t => t.id === child.id), false);
   assert.equal(tree.visible(child.id)[0].id, leaf.id);
 });
+
+// @concord-test
+// @concord-verifies docs/feature/task-board/use-case/workflow.md#browse
+test('US-810 workflows project inherited dates and terminal status without rewriting children', async () => {
+  const {inWorkflow, workflows} = await import('./.compiled/task-tree.bundle.js');
+  const today = '2026-12-16';
+  const [parent,child,done,closed] = new TaskTree(mkTasks([
+    [0,'',' ','Plan',{scheduled:today}], [1,'  ',' ','Child'],
+    [2,'','x','Done'], [3,'  ',' ','Closed'],
+  ])).tasks;
+  const groups = task => workflows.filter(name => inWorkflow(task,name,today));
+  assert.deepEqual(groups(child), ['today','plan']);
+  assert.deepEqual(groups(parent), groups(child));
+  assert.equal(child.scheduled,null);
+  assert.deepEqual(groups(done), ['done']);
+  assert.deepEqual(groups(closed), ['done']);
+  const free = {...child,effectiveScheduled:null,tags:[]};
+  assert.deepEqual(groups(free), ['inbox','anytime']);
+  assert.deepEqual(groups({...free,tags:['#work']}), ['anytime']);
+  assert.deepEqual(groups({...free,start:'2026-12-20'}), ['future']);
+  assert.deepEqual(groups({...free,start:'2026-12-20',effectiveDeadline:today}), ['today','plan','future']);
+});

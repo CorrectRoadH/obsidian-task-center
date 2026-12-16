@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
 const result = spawnSync("npx", [
-  "esbuild", "src/view/presentation.ts", "src/view/task-title.ts", "--bundle=true", "--format=esm",
+  "esbuild", "src/view/presentation.ts", "src/view/task-title.ts", "src/view/card-reuse.ts", "src/view/task-search.ts", "--alias:obsidian=./test/obsidian-stub.mjs", "--bundle=true", "--format=esm",
   "--platform=node", "--outdir=test/.compiled", "--loader:.ts=ts",
 ], { cwd: process.cwd(), stdio: "pipe", encoding: "utf8" });
 if (result.status !== 0) throw new Error(`esbuild compile failed:\n${result.stderr}`);
@@ -61,4 +61,27 @@ test("US-805: only web and note references become links, never executable markup
     { tag: "a", target: "https://example.org", external: true, children: ["c"] },
   ]);
   assert.equal(parts[0], "<img src=x>");
+});
+
+test("US-811 only unchanged files may reuse cards, including duplicate appearances", async () => {
+  const {unchangedFiles, CardReuse, trackCard} = await import("./.compiled/card-reuse.js");
+  const a = {path:"a"}, b = {path:"b"}, c = {path:"b"};
+  const stable = unchangedFiles([a,b,c], [a,b,{...c}]);
+  assert.deepEqual([...stable], ["a"]);
+  const nodes = [a,a,b].map(task => {
+    const node = {matches:()=>false};
+    trackCard(node, task.path, task.path);
+    return node;
+  });
+  const pool = new CardReuse({querySelectorAll:()=>nodes}, stable);
+  assert.equal(pool.take("b"), undefined);
+  assert.notEqual(pool.take("a"), pool.take("a"));
+  assert.equal(pool.take("a"), undefined);
+});
+test("US-810 search spans title, source and tags and bounds the preview", async () => {
+  const {matchTasks} = await import("./.compiled/task-search.js");
+  const tasks = Array.from({length:9},(_,i)=>({title:"Review " + i,path:"项目.md",tags:["#dev"]}));
+  assert.deepEqual(matchTasks(tasks,"review 3 项目 #DEV"), [tasks[3]]);
+  assert.equal(matchTasks(tasks,"Review").length, 5);
+  assert.deepEqual(matchTasks(tasks,"  "), []);
 });

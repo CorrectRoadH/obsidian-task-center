@@ -1,3 +1,4 @@
+import { workflows, type Workflow } from "../task-tree";
 import { setIcon } from "obsidian";
 import type { TaskCenterView } from "../view";
 import { t as tr } from "../i18n";
@@ -39,6 +40,19 @@ export function renderToolbar(v: TaskCenterView, parent: HTMLElement): void {
   }
 
   const utility = mainRow.createDiv({ cls: "bt-toolbar-utility" });
+
+  if (!v.editingLayout) {
+    const select = utility.createEl("select", { cls: "tc-workflow" });
+    select.setAttr("aria-label", tr("flow.title"));
+    select.createEl("option", { value: "", text: tr(v.workflow ? "flow.back" : "flow.title") });
+    for (const group of workflows) select.createEl("option", { value: group, text: tr(`flow.${group}`) });
+    select.value = v.workflow ?? "";
+    select.onchange = () => {
+      v.workflow = (select.value || undefined) as Workflow | undefined;
+      v.render();
+      v.contentEl.querySelector<HTMLElement>(".tc-workflow")?.focus({ preventScroll: true });
+    };
+  }
 
   // US-163: toolbar `+` opens Quick Add, which writes the new line to
   // today's daily-note tail (the only entry point — see writer.addTask

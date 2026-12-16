@@ -98,6 +98,8 @@ export function reindentBlock(
  * pure insertions / pure deletions.
  */
 export interface UndoOp {
+  expected?: string;
+  soleBlock?: boolean;
   path: string;
   line: number;
   before: string[];

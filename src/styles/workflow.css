@@ -1,0 +1,69 @@
+.tc-workflow {
+  max-width: 8em;
+  min-width: 0;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+.tc-flow-list {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  padding: 6px 0 32px;
+}
+.tc-flow-list h3 { font-size: var(--font-ui-medium); color: var(--text-muted); }
+.tc-flow-list .bt-card { margin-bottom: 6px; }
+.tc-capture { position: relative; }
+.tc-task-matches {
+  display: grid;
+  max-height: min(30vh, 240px);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+}
+.tc-task-matches:empty { display: none; }
+.tc-capture .tc-task-matches {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  z-index: 8;
+  box-shadow: var(--shadow-s);
+  border: 1px solid var(--background-modifier-border);
+}
+.tc-task-matches button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  height: auto;
+  min-height: var(--tc-control-height, 36px);
+  box-shadow: none;
+  background: transparent;
+  text-align: start;
+}
+.tc-task-matches button:is(:hover, :focus-visible) { background: var(--background-modifier-hover); }
+.tc-task-matches :is(span, small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-task-matches small { max-width: 42%; color: var(--text-muted); }
+.bt-detail-sheet :is(.tc-dock-action, .tc-dock-close) {
+  color: var(--text-muted);
+  box-shadow: none;
+  background: transparent;
+  padding: 5px;
+  align-self: flex-start;
+}
+.bt-detail-sheet .tc-dock-action { position: absolute; inset: 6px 34px auto auto; }
+.bt-detail-sheet.tc-inspector {
+  --tc-detail-hit: 34px;
+  --tc-title-line: 1.4em;
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  z-index: 10;
+  inset: var(--header-height, 42px) 0 0 auto;
+  width: min(390px, 100%);
+  background: var(--background-primary);
+  border-inline-start: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+  padding: 18px;
+  gap: 12px;
+}
+.tc-inspector .modal-header { display: flex; gap: 8px; justify-content: space-between; }
+.tc-inspector .modal-title { min-width: 0; flex: 1; }
+.tc-inspector .bt-sheet-content { min-height: 0; overflow-y: auto; padding: 0 2px; }

@@ -1,3 +1,4 @@
+import { attachTaskSearch } from "./task-search";
 // 任务动作入口（presentation）：右键 context menu、Quick Add、打开源文件编辑，
 // 从 TaskCenterView god class 抽出（ARCHITECTURE §7.10 TaskActionsPort /
 // §7.14 step7 之二）。收 v: TaskCenterView——菜单/弹窗只负责「展示 + 把点击
@@ -139,6 +140,7 @@ export function openQuickAdd(v: TaskCenterView): void {
     () => v.scheduleRefresh(),
     v.plugin.settings,
     v.collectKnownTags(),
+    task => void v.openSearchResult(task),
   ).open();
 }
 
@@ -153,6 +155,7 @@ export function createCapture(v: TaskCenterView): HTMLElement {
   send.setAttr("aria-label", tr("toolbar.add"));
   const message = row.createSpan({ cls: "tc-capture-message" });
   message.setAttr("role", "status");
+  attachTaskSearch(input, row, () => Promise.resolve(v.tasks), task => { input.value = ""; void v.openSearchResult(task); });
   const submit = async () => {
     const raw = input.value.trim();
     if (!raw || send.disabled) return;

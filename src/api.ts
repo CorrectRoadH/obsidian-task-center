@@ -29,6 +29,7 @@ import {
   writeTerminalTasks,
   markUndone,
   addTask,
+  pinTask,
   editTags,
   type TagChanges,
   addToActual,
@@ -37,6 +38,8 @@ import {
   promoteTask,
   TaskWriterError,
 } from "./writer";
+import { shortHash } from "./parser";
+import { stableRef, revision, serializedCreate } from "./task-identity";
 import { TaskCache } from "./cache";
 import { todayISO, isValidISO } from "./dates";
 import { collectDescendants, deriveEffectiveTasks, type EffectiveTask } from "./task-tree";
@@ -129,6 +132,19 @@ export class TaskCenterApi {
     return task;
   }
 
+  async identify(id: string) {
+    const task = await this.show(id);
+    const existing = stableRef(task);
+    if (existing) {
+      await this.show(existing);
+      return { ref: existing, before: task.rawLine, after: task.rawLine, unchanged: true };
+    }
+    const key = crypto.randomUUID();
+    const result = await pinTask(this.app, task, key);
+    await this.cache.invalidateFile(task.path);
+    return { ref: "uid:" + key, ...result };
+  }
+
   async stats(opts: StatsOpts = {}): Promise<StatsResult> {
     const all = await this.cache.ensureAll();
     const effective = deriveEffectiveTasks(all);
@@ -184,11 +200,12 @@ export class TaskCenterApi {
     return await setDeadline(this.app, task, date, this.taskFormatFlavor());
   }
 
-  async actual(id: string, minutes: number, mode: "set" | "add" = "set") {
+  async actual(id: string, minutes: number, mode: "set" | "add" = "set", expected?: string) {
     const task = await this.resolveRef(id);
     if (!task) throw new TaskWriterError("not_found", id);
+    if (expected !== undefined && revision(task) !== expected) throw new TaskWriterError("write_conflict", task.id);
     return mode === "add"
-      ? await addToActual(this.app, task, minutes)
+      ? await addToActual(this.app, task, minutes, expected !== undefined)
       : await setActual(this.app, task, minutes);
   }
 
@@ -227,6 +244,7 @@ export class TaskCenterApi {
   }
 
   async add(opts: {
+    key?: string;
     text: string;
     to?: string;
     tag?: string[];
@@ -236,12 +254,31 @@ export class TaskCenterApi {
     parent?: string;
     stampCreated?: boolean;
   }) {
+    if (opts.key === undefined) return this.createTask(opts);
+    const key = opts.key;
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key) || /\[tc-(id|request)::/i.test(opts.text)) {
+      throw new TaskWriterError("invalid_arg", "invalid request key or reserved field");
+    }
+    return serializedCreate(this.cache, async () => {
+      const signature = shortHash(JSON.stringify([opts.text, opts.to, opts.parent, opts.tag, opts.scheduled, opts.deadline, opts.estimate, opts.stampCreated]));
+      const uid = "req-" + key;
+      const existing = await this.resolveRef("uid:" + uid);
+      if (existing) {
+        if (existing.inlineFields["tc-request"]?.[0] !== signature) throw new TaskWriterError("write_conflict", key);
+        return { path: existing.path, line: existing.line, created: existing.rawLine, reused: true };
+      }
+      return this.createTask(opts, { key: uid, signature });
+    });
+  }
+
+  private async createTask(opts: Parameters<TaskCenterApi["add"]>[0], request?: { key: string; signature: string }) {
     let parent: ParsedTask | null = null;
     if (opts.parent) {
       parent = await this.resolveRef(opts.parent);
       if (!parent) throw new TaskWriterError("not_found", `parent: ${opts.parent}`);
     }
-    return await addTask(this.app, {
+    const result = await addTask(this.app, {
+      request,
       text: opts.text,
       targetPath: opts.to,
       tags: opts.tag,
@@ -252,6 +289,8 @@ export class TaskCenterApi {
       parent,
       stampCreated: opts.stampCreated,
     });
+    if (request) await this.cache.invalidateFile(result.path);
+    return { ...result, reused: false };
   }
 
   async rename(id: string, newTitle: string) {

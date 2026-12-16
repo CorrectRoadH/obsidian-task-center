@@ -1,3 +1,4 @@
+import { trackCard } from "../card-reuse";
 import { deadlineRisk } from "../presentation";
 import { Notice, setIcon } from "obsidian";
 import type { TaskCenterView } from "../../view";
@@ -31,8 +32,17 @@ export function renderCard(
   parent: HTMLElement,
   t: EffectiveTask,
   contextDate: string | null = null,
+  flat = false,
 ): void {
+  const key = JSON.stringify([t.id, contextDate, flat, todayISO(), v.state.selectedTaskId, v.justCompletedIds.has(t.id),
+    v.contentEl.dataset.mobileLayout, v.collapsedBranches.has(t.id + ":" + t.hash)]);
+  const previous = v.cardReuse?.take(key);
+  if (previous) {
+    parent.appendChild(previous);
+    return;
+  }
   const card = parent.createDiv({ cls: "bt-card" });
+  trackCard(card, t.path, key);
   card.dataset.taskId = t.id;
   if (v.contentEl.dataset.mobileLayout !== "true") card.draggable = true;
   if (v.state.selectedTaskId === t.id) card.addClass("selected");
@@ -99,7 +109,7 @@ export function renderCard(
   path.title = t.path;
   renderTaskTags(info, t.tags, "bt-card-tags");
 
-  renderBranch({
+  if (!flat) renderBranch({
     app: v.app,
     tree: v.tree,
     children: id => v.getEffectiveChildren(id),

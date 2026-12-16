@@ -421,3 +421,23 @@ export class TaskTree {
     return path.reverse();
   }
 }
+
+export const workflows = ["inbox", "today", "plan", "anytime", "future", "done"] as const;
+export type Workflow = typeof workflows[number];
+
+// @concord-code
+// @concord-implements docs/feature/task-board/use-case/workflow.md#browse
+export function inWorkflow(t: EffectiveTask, group: Workflow, today: string): boolean {
+  if (group === "done") return t.effectiveStatus === "done";
+  if (["cancelled", "dropped", "done"].includes(t.effectiveStatus)) return false;
+  const future = !!t.start && t.start > today;
+  const scheduled = t.effectiveScheduled;
+  const due = t.effectiveDeadline;
+  switch (group) {
+    case "future": return future;
+    case "plan": return !!(scheduled || due);
+    case "today": return !!((scheduled && scheduled <= today && !future) || (due && due <= today));
+    case "anytime": return !scheduled && !future;
+    case "inbox": return !scheduled && !due && !future && !t.tags.length;
+  }
+}

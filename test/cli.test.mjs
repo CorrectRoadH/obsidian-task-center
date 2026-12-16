@@ -814,7 +814,8 @@ function cliFixture(initial = '- [ ] Task') {
     file.stat.mtime++; content.set(path,data); return file;
   }
   put('tasks.md', initial);
-  const app = {metadataCache:{getFileCache:()=>null,getCachedFiles:()=>[...files.keys()]}, vault:{
+  let receipt = null;
+  const app = {loadLocalStorage:()=>receipt,saveLocalStorage:(_,value)=>{receipt=value;},metadataCache:{getFileCache:()=>null,getCachedFiles:()=>[...files.keys()]}, vault:{
     getAbstractFileByPath:path=>files.get(path), getMarkdownFiles:()=>[...files.values()],
     cachedRead:async file=>content.get(file.path), read:async file=>content.get(file.path),
     process:async(file,fn)=>{ if (app.beforeProcess) {const hook=app.beforeProcess; app.beforeProcess=null;hook(file);} put(file.path,fn(content.get(file.path))); },
@@ -1110,4 +1111,34 @@ test("US-205b shortcuts and brief share a partition, deadline-only stays availab
     assert.match(await f.run("list",args),/^error invalid_arg/);
   }
   assert.match(f.content.get("tasks.md"),/^- \[ \] Late/);
+});
+
+// @concord-test
+// @concord-verifies docs/feature/task-board/use-case/workflow.md#identity
+test('US-809 stable references survive relocation and reject duplicate addresses', async () => {
+  const f = cliFixture('- [ ] A ^anchor');
+  const uid = await f.run('identify', {ref:'tasks.md:L1'});
+  assert.match(uid, /^uid:/);
+  const row = f.content.get('tasks.md');
+  assert.match(row, /\] \^anchor$/);
+  f.put('tasks.md', 'intro');
+  f.put('moved.md', '\n' + row.replace('A ', 'B '));
+  const show = () => f.run('show', {ref:uid, format:'json'});
+  assert.equal(JSON.parse(await show()).id, 'moved.md:L2');
+  f.put('tasks.md', row);
+  assert.match(await show(), /ambiguous_slug/);
+});
+test('US-809 concurrent retry reuses a single creation and stale delta is rejected', async () => {
+  const f = cliFixture();
+  const opts = {key:'test-1', to:'tasks.md', text:'Review'};
+  const results = await Promise.all([f.run('add',opts), f.run('add',opts)]);
+  assert.match(results.join(' '), /unchanged/);
+  assert.equal(f.content.get('tasks.md').match(/Review/g)?.length, 1);
+  assert.match(await f.run('add',{...opts,text:'different'}), /write_conflict/);
+  const ref = 'uid:req-test-1';
+  const { version } = JSON.parse(await f.run('show',{ref,format:'json'}));
+  const delta = {ref, minutes:'+5m', 'if-version':version};
+  assert.match(await f.run('actual',delta), /ok/);
+  assert.match(await f.run('actual',delta), /write_conflict/);
+  assert.match(f.content.get('tasks.md'), /actual:: 5m/);
 });

@@ -1,3 +1,4 @@
+import { showRecovery } from "./view/recovery";
 import { PracticeModal } from "./view/practice";
 import { TaskCli } from "./cli-handlers";
 import { Plugin, WorkspaceLeaf, Notice } from "obsidian";
@@ -15,7 +16,6 @@ import {
   builtinSavedViewIdForLegacyTab,
   ensureBuiltinQueryPresets,
   isLegacyQueryPresetShape,
-  migrateLegacyQueryPreset,
 } from "./saved-views";
 
 function isExistingViewTypeError(error: unknown, type: string): boolean {
@@ -59,6 +59,9 @@ export default class TaskCenterPlugin extends Plugin {
       weekStartsOn: this.settings.weekStartsOn,
     }));
 
+    this.addCommand({ id: "recover-move", name: tr("recover.title"), callback: () => { void showRecovery(this.app); } });
+    this.app.workspace.onLayoutReady(() => { void showRecovery(this.app, true); });
+
     // View
     this.registerTaskCenterView();
     this.addRibbonIcon("kanban-square", tr("ribbon.open"), () => this.activateView());
@@ -70,7 +73,9 @@ export default class TaskCenterPlugin extends Plugin {
       name: tr("cmd.open"),
       callback: () => { void this.activateView(); },
     });
-    const quickAdd = () => new QuickAddModal(this.app, this.api, () => { void this.refreshOpenViews(); }, this.settings).open();
+    const quickAdd = () => new QuickAddModal(this.app, this.api, () => { void this.refreshOpenViews(); }, this.settings, [], task => {
+      void this.activateView().then(view => { if (view instanceof TaskCenterView) void view.openSearchResult(task); });
+    }).open();
     this.addCommand({
       id: "practice",
       name: tr("practice.title"),
@@ -238,14 +243,10 @@ export default class TaskCenterPlugin extends Plugin {
     const rawViews: unknown[] = merged.queryPresets ?? [];
     const legacyRaw = rawViews.filter((v) => isLegacyQueryPresetShape(v));
     this.migratedLegacyCount = legacyRaw.length;
-    const migratedViews = rawViews.map((v) =>
-      isLegacyQueryPresetShape(v) ? migrateLegacyQueryPreset(v) : v,
-    );
-
     // US-109l: permanently-deleted preset ids are skipped when re-seeding
     // builtins, so a deleted preset stays gone across restarts.
     const deletedBuiltinIds = Array.isArray(merged.deletedBuiltinIds) ? merged.deletedBuiltinIds : [];
-    const queryPresets = ensureBuiltinQueryPresets(migratedViews as Parameters<typeof ensureBuiltinQueryPresets>[0], {
+    const queryPresets = ensureBuiltinQueryPresets(rawViews as Parameters<typeof ensureBuiltinQueryPresets>[0], {
       today: tr("tab.today"),
       week: tr("tab.week"),
       month: tr("tab.month"),
@@ -321,7 +322,8 @@ export default class TaskCenterPlugin extends Plugin {
       leaf = workspace.getLeaf("tab");
       await leaf.setViewState({ type: VIEW_TYPE_TASK_CENTER, active: true });
     }
-    void workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
+    return leaf.view;
   }
 
   async refreshOpenViews() {

@@ -1,3 +1,4 @@
+import { undoMove } from "../move-recovery";
 // Board-view undo stack.
 //
 // US-128: Ctrl/Cmd+Z rolls back the most recent drag / change-date /
@@ -100,7 +101,9 @@ export class UndoStack {
       // Reverse order: each op is "at path:line, `after` is present; replace
       // with `before`". Cross-file entries store one op per touched file, so
       // reversing restores both sides of a cross-file nest.
-      for (let i = entry.ops.length - 1; i >= 0; i--) {
+      if (entry.ops.length === 2 && entry.ops[0].expected && entry.ops[1].expected) {
+        await undoMove(this.app, entry.ops[0], entry.ops[1]);
+      } else for (let i = entry.ops.length - 1; i >= 0; i--) {
         const op = entry.ops[i];
         const file = this.app.vault.getAbstractFileByPath(op.path);
         if (!(file instanceof TFile)) {

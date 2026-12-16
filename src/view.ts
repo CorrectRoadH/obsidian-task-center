@@ -1,3 +1,4 @@
+import { CardReuse, unchangedFiles } from "./view/card-reuse";
 import { renderOnboarding } from "./view/practice";
 import { BoardActions } from "./view/board-actions";
 import { TaskDetail } from "./view/task-detail";
@@ -23,7 +24,7 @@ import { decorateLayout, attachScheduleStrip } from "./view/direct-layout";
 import { QueryEditorView, type QueryEditorScope, type QueryEditorAreaTab } from "./view/query-editor";
 import { renderMigrationGate } from "./view/migration-gate";
 import type { FilterPopoverKey, TabKey, ViewState } from "./view/state";
-import { TaskTree } from "./task-tree";
+import { inWorkflow, type Workflow, TaskTree } from "./task-tree";
 import type { EffectiveTask } from "./task-tree";
 import { projectListArea } from "./query/projection";
 import { compileQueryFilter, applyQueryFilters, queryFilterHasActiveConditions } from "./query/filter";
@@ -154,7 +155,33 @@ export class TaskCenterView extends ItemView {
   private cacheVersion = 0;
   private lastSnapshot?: ParsedTask[];
   private readonly scrollByView = new Map<string, number>();
+  cardReuse?: CardReuse;
+  private renderedTasks?: ParsedTask[];
+  private cacheOnly = true;
   private capture?: HTMLElement;
+  workflow?: Workflow;
+
+  async openSearchResult(task: ParsedTask) {
+    await this.reloadTasks();
+    const current = this.tree.byId.get(task.id);
+    if (!current || current.rawLine !== task.rawLine) {
+      new Notice(tr("tree.changed"));
+      return;
+    }
+    this.detail.open(current);
+  }
+
+  private renderWorkflow(body: HTMLElement, group: Workflow) {
+    const today = todayISO();
+    const matches = this.tree.tasks.filter(t => inWorkflow(t, group, today));
+    const list = body.createDiv({ cls: "tc-flow-list" });
+    list.createEl("h3", { text: tr(`flow.${group}`) + " · " + matches.length });
+    if (!matches.length) {
+      list.createEl("p", { text: tr("flow.empty") });
+      list.createEl("button", { text: tr("toolbar.add") }).onclick = () => openQuickAdd(this);
+    }
+    for (const task of matches) renderCard(this, list, task, null, true);
+  }
   private railCollapsed = false;
   private editingId?: string;
   private editingDraft = false;
@@ -320,7 +347,7 @@ export class TaskCenterView extends ItemView {
     // events are handled in one place (cache.bind in main.ts); the view reads
     // a settled snapshot via flatten() after each `cache.changed`. This is
     // the structural fix for #3 large-vault event-flood regression (double subscription → event flood).
-    this.cacheUnsub = this.plugin.cache.on("changed", () => this.scheduleRefresh());
+    this.cacheUnsub = this.plugin.cache.on("changed", () => this.scheduleRefresh(true));
 
     // US-166: Obsidian handles Ctrl+number before DOM bubbling. A focused
     // view scope reserves these keys for the board instead of workspace tabs.
@@ -402,6 +429,7 @@ export class TaskCenterView extends ItemView {
     this.dwellTracker.reset();
     this.scrollByView.clear();
     this.capture = undefined;
+    this.renderedTasks = undefined;
     this.lastSnapshot = undefined;
     this.listResults.clear();
     this.editingId = undefined;
@@ -410,11 +438,14 @@ export class TaskCenterView extends ItemView {
     return Promise.resolve();
   }
 
-  scheduleRefresh() {
+  scheduleRefresh(cacheOnly = false) {
+    this.cacheOnly &&= cacheOnly;
     if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
     this.refreshTimer = window.setTimeout(() => {
       void (async () => {
         this.refreshTimer = null;
+        const incremental = this.cacheOnly;
+        this.cacheOnly = true;
         // US-153: a cache-driven full refresh is normally a genuine "re-enter
         // view" moment — drop the just-completed exemption so freshly-done
         // cards now settle out by the normal status filter. But skip the clear
@@ -426,9 +457,23 @@ export class TaskCenterView extends ItemView {
         }
         await this.reloadTasks();
         this.bumpCacheVersion();
-        this.render();
+        if (incremental) this.refreshCards();
+        else this.render();
       })();
     }, 400);
+  }
+
+  private refreshCards() {
+    if (!this.renderedTasks || this.editingLayout || this.contentEl.dataset.mobileLayout === "true") {
+      this.render();
+      return;
+    }
+    const focused = this.contentEl.ownerDocument.activeElement;
+    const restoreFocus = focused instanceof HTMLElement && this.contentEl.contains(focused);
+    this.cardReuse = new CardReuse(this.contentEl, unchangedFiles(this.renderedTasks, this.tasks));
+    try { this.render(); }
+    finally { this.cardReuse = undefined; }
+    if (restoreFocus && focused.isConnected) focused.focus({ preventScroll: true });
   }
 
   bumpCacheVersion() {
@@ -640,18 +685,19 @@ export class TaskCenterView extends ItemView {
     const el = this.contentEl;
     const oldBody = el.querySelector<HTMLElement>(".bt-body");
     const previous = oldBody?.dataset.scrollOwner;
-    const current = this.state.savedViewId ?? "";
+    const current = this.workflow ? "flow:" + this.workflow : this.state.savedViewId ?? "";
     if (previous && oldBody) this.scrollByView.set(previous, oldBody.scrollTop);
     const savedScrollTop = this.scrollByView.get(current) ?? 0;
     const resumeEntry = this.capture?.contains(activeDocument.activeElement) ?? false;
     if (this.editingId !== current) this.editingId = undefined;
     const previousBand = oldBody?.dataset.paneLayout;
     const retained = new Map<number, HTMLElement>();
-    if (previousBand === el.dataset.paneLayout && this.editingDraft && previous === current && el.dataset.mobileLayout !== "true") {
+    if (this.renderedTasks === this.tasks && previousBand === el.dataset.paneLayout && this.editingDraft && previous === current && el.dataset.mobileLayout !== "true") {
       oldBody?.querySelectorAll<HTMLElement>(".bt-area[data-layout-index]").forEach(node => {
         retained.set(Number(node.dataset.layoutIndex), node);
       });
     }
+    this.renderedTasks = this.tasks;
     const railTop = el.querySelector(".tc-rail")?.scrollTop ?? 0;
 
     this.titleOverflow.disconnect();
@@ -692,7 +738,8 @@ export class TaskCenterView extends ItemView {
       if (resumeEntry) this.capture.querySelector("input")?.focus({ preventScroll: true });
     }
     el.toggleClass("tc-arranging", this.editingLayout);
-    if (this.tasks.length === 0 && !this.editingLayout) {
+    if (this.workflow) this.renderWorkflow(body, this.workflow);
+    else if (this.tasks.length === 0 && !this.editingLayout) {
       renderOnboarding(body, el.dataset.mobileLayout === "true", this.app, () => openQuickAdd(this));
     } else {
       this.retainedAreas = retained;
@@ -926,6 +973,7 @@ export class TaskCenterView extends ItemView {
   }
 
   activateSavedView(view: QueryPreset): void {
+    this.workflow = undefined;
     const current = this.activeSavedView();
     // US-513: mobile is a lightweight browsing context — a draft only lives on
     // the current tab while you are on it. Switching tabs drops both tabs'
@@ -1639,6 +1687,7 @@ export class TaskCenterView extends ItemView {
   }
 
   applySavedView(view: QueryPreset): void {
+    this.workflow = undefined;
     // US-153: switching / re-activating a saved view is a genuine "re-enter
     // view" — drop any just-completed exemptions so completed cards from the
     // previous browse settle out by the normal filter.
@@ -1854,6 +1903,7 @@ export class TaskCenterView extends ItemView {
   // see USER_STORIES.md
   handleKey(e: KeyboardEvent): void {
     if (Platform.isMobile) return;
+    if (e.key === "Escape" && this.detail.dismissDock()) return;
     const focused = activeDocument.activeElement;
     if (focused instanceof HTMLElement && (focused.isContentEditable || focused.matches("input, textarea, select"))) return;
 
