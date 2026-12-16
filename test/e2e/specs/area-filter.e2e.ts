@@ -83,6 +83,7 @@ describe("US-109z2 area filter editor", function () {
 
     // The tag select is collapsed until clicked (no list yet).
     await expect($(".bt-area-tag-list")).not.toExist();
+    await $('[data-property="tags"] summary').click();
     await $(".bt-area-tag-trigger").click();
     await expect($(".bt-area-tag-list")).toExist();
     await expect($(".bt-area-tag-row")).toExist();
@@ -92,9 +93,11 @@ describe("US-109z2 area filter editor", function () {
     await expect($(".bt-area-tag-list")).not.toExist();
 
     // Adding a date field reveals it.
+    await $('[data-property="add-date"] summary').click();
     await $('[data-action="add-time-field"][data-time-field="deadline"]').click();
     await expect($('[data-area-time-field="deadline"]')).toExist();
     // US-109i: abandoned-on is a first-class progressive date field.
+    await $('[data-property="add-date"] summary').click();
     await $('[data-action="add-time-field"][data-time-field="dropped"]').click();
     await expect($('[data-area-time-field="dropped"]')).toExist();
     // US-109d4: live errors use character locations and keep the invalid edit local.

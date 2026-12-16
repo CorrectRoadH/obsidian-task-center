@@ -59,47 +59,6 @@
   white-space: normal;
 }
 
-/* US-109p6: Query 编辑器 Tab 条。窄屏横向滚动，不溢出。 */
-.task-center-bottom-sheet .bt-query-editor-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 2px;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-  border-bottom: 1px solid var(--background-modifier-border);
-}
-
-.task-center-bottom-sheet .bt-query-editor-tab {
-  flex: 0 0 auto;
-  min-height: var(--tc-control-height);
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--radius-s);
-  box-shadow: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.task-center-bottom-sheet .bt-query-editor-tab:hover {
-  color: var(--text-normal);
-}
-
-.task-center-bottom-sheet .bt-query-editor-tab.active {
-  background: var(--tc-tint);
-  box-shadow: inset 0 -2px var(--interactive-accent);
-  color: var(--text-normal);
-}
-
-.task-center-bottom-sheet .bt-query-editor-panel {
-  padding-top: 12px;
-}
-
 /* US-109p7/US-109p8: 摘要栏 area 的 `when` 过滤控件搬进「编辑 Query」面板的
    「筛选」Tab 的"本视图过滤"小节。复用 popover 的内部控件样式
    (.bt-area-search / .bt-area-filter-sec / chips)，但取消 popover 的浮层定位，

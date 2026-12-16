@@ -31,7 +31,7 @@ export function renderAreaFilterControls(
   rerenderControls?: Rerender,
 ): void {
   const status = normalizeQueryStatus(when.status);
-  const scheduled = when.time?.scheduled?.trim() ?? "";
+
 
   // Search — matches task title text. Placeholder reads as "task text
   // contains …" so it's clear it's a substring match, not a command.
@@ -47,7 +47,7 @@ export function renderAreaFilterControls(
   });
 
   // Status
-  const statusSec = parent.createDiv({ cls: "bt-area-filter-sec" });
+  const statusSec = parent.createDiv({ cls: "bt-area-filter-sec tc-status-row" });
   statusSec.createDiv({ cls: "bt-area-filter-sec-label", text: tr("savedViews.statusAll") });
   const statusRow = statusSec.createDiv({ cls: "bt-area-filter-chips" });
   for (const opt of statusFilterOptions()) {
@@ -59,6 +59,7 @@ export function renderAreaFilterControls(
       cls: "bt-area-filter-chip" + (checked ? " active" : ""),
     });
     chip.dataset.areaStatus = opt.value;
+    chip.setAttr("aria-pressed", String(checked));
     chip.addEventListener("click", () => {
       const next = toggledStatus(status, opt.value);
       v.setAreaWhen(areaIndex, { ...when, status: next }, rerenderControls);
@@ -68,7 +69,7 @@ export function renderAreaFilterControls(
   // US-109z2: time fields are progressive. Scheduled (the primary one) always
   // shows; deadline / completed / created only show once they have a value or
   // the user adds them via "添加日期筛选" — keeps the common panel short.
-  void scheduled;
+
   renderAreaTimeField(v, parent, areaIndex, when, PRIMARY_TIME_FIELD, rerenderControls);
   const shownSecondary = SECONDARY_TIME_FIELDS.filter(
     (f) => (when.time?.[f]?.trim()) || v.areaFilterExtraFields.has(f),
@@ -80,8 +81,9 @@ export function renderAreaFilterControls(
   // the user can see what's available at a glance.
   const addable = SECONDARY_TIME_FIELDS.filter((f) => !shownSecondary.includes(f));
   if (addable.length > 0) {
-    const addRow = parent.createDiv({ cls: "bt-area-add-field-row" });
-    addRow.createSpan({ cls: "bt-area-add-field-label", text: tr("savedViews.addTimeField") });
+    const addRow = parent.createEl("details", { cls: "tc-property" });
+    addRow.dataset.property = "add-date";
+    addRow.createEl("summary", { text: "＋ " + tr("design.addDate") });
     for (const f of addable) {
       const chip = addRow.createEl("button", {
         cls: "bt-area-add-field",
@@ -90,6 +92,7 @@ export function renderAreaFilterControls(
       chip.dataset.action = "add-time-field";
       chip.dataset.timeField = f;
       chip.addEventListener("click", () => {
+        addRow.open = false;
         v.areaFilterExtraFields.add(f);
         v.refreshFilterControls(rerenderControls);
       });
@@ -97,7 +100,11 @@ export function renderAreaFilterControls(
   }
 
   // Tags — a searchable, scrollable list (scales to thousands of tags).
-  renderAreaTagList(v, parent, areaIndex, when, rerenderControls);
+  const tags = parent.createEl("details", { cls: "tc-property" });
+  tags.dataset.property = "tags";
+  const tagSummary = tags.createEl("summary", { text: tr("savedViews.tag") });
+  tagSummary.createSpan({ text: v.areaTagExpr(when) || tr("design.allTags") });
+  renderAreaTagList(v, tags, areaIndex, when, rerenderControls);
 }
 
 // US-109z2: one time field's area controls — quick tokens + a date-range
@@ -112,9 +119,11 @@ function renderAreaTimeField(
 ): void {
   const token = when.time?.[field]?.trim() ?? "";
   const isRange = token.includes("..");
-  const sec = parent.createDiv({ cls: "bt-area-filter-sec" });
+  const sec = parent.createEl("details", { cls: "tc-property" });
+  sec.dataset.property = field;
+  sec.open = !token && field !== "scheduled";
   sec.dataset.areaTimeField = field;
-  sec.createDiv({ cls: "bt-area-filter-sec-label", text: timeFieldLabel(field) });
+  const summary = sec.createEl("summary", { text: timeFieldLabel(field) });
 
   const setToken = (next: string | undefined) => {
     const nextTime = { ...(when.time ?? {}) };
@@ -127,6 +136,7 @@ function renderAreaTimeField(
   const opts: Array<readonly [string, string]> = field === "scheduled"
     ? [...timeFilterOptions("scheduled"), ["unscheduled", tr("pool.unscheduled")]]
     : timeFilterOptions(field);
+  summary.createSpan({ text: opts.find(([value]) => token === value)?.[1] ?? token });
   for (const [t, label] of opts) {
     const checked = !isRange && token === t;
     const chip = chips.createEl("button", {
@@ -185,8 +195,7 @@ function renderAreaTagList(
     clearTags.addEventListener("click", () => v.setAreaWhen(areaIndex, { ...when, tags: [] }, rerenderControls));
   }
 
-  // US-109d4: the expression input is ALWAYS visible (the expression is the tag
-  // filter — no click-to-reveal, no "search tags" placeholder). Live-validate on
+  // US-818: expand the expression inline. Live-validate on
   // keystroke (inline error, no rerender — keeps focus); commit on change / Enter.
   const exprInput = sec.createEl("input", {
     type: "text",

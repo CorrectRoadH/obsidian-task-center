@@ -9,6 +9,7 @@
       "children": [
         {
           "type": "list",
+          "hideEmpty": true,
           "id": "overdue",
           "title": "Overdue",
           "when": {
@@ -24,6 +25,8 @@
         },
         {
           "type": "list",
+          "hideEmpty": true,
+          "onDrop": { "setScheduled": "today" },
           "id": "today",
           "title": "Today",
           "when": {
@@ -35,6 +38,8 @@
         },
         {
           "type": "list",
+          "hideEmpty": true,
+          "onDrop": { "clearScheduled": true },
           "id": "unscheduled-rec",
           "title": "Unscheduled",
           "when": {

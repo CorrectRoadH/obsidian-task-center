@@ -162,7 +162,8 @@ interface AreaBase {
 // 用同一个组件，差异只在布局树。旧的 QuerySection / QueryTray 顶层概念已删，
 // tray 也只是个 list area。
 interface ListArea extends AreaBase {
-  groupBy?: QueryTimeField;
+  groupBy?: QueryTimeField | "scheduledPeriod";
+  hideEmpty?: boolean;
   type: "list";
   when?: QueryFilters;
   orderBy?: string[];
@@ -1560,3 +1561,7 @@ TaskDetail 选择单一宿主，宽栏检查器在看板滚动区旁预留宽度
 
 BottomSheet 只在触控详情启用两档手势，DetailSession 复用编辑器和动作，关闭释放手势监听。父任务选择复用任务树校验，不修改移动与撤销语义。
 列表可选 groupBy 使用既有时间字段。投影先过滤，再按有效日期倒序分桶，缺失或非法日期末置，桶内应用 orderBy 和父子关系，最后统一限制根任务数。CLI 和看板共享同一投影，groups 提供 date 与 rootIds。普通列表不返回 groups。内置 JSON 声明 completed 与 dropped，后者读取 cancelled。保存过的布局不在加载时改写。
+
+## US-817 / US-818
+
+list 可选 scheduledPeriod 分组，投影按查询基准日、周起始日、有效排期依次判断过去、今天、明天、本周余下、未来、无排期，明天优先于周边界。groups 使用 period 标识相对组，保留原日期组契约。组内保持原排序、父子投影和根任务上限。折叠状态限当前面板。hideEmpty 只控制展示，保留布局索引与 onDrop 监听。编辑器和 JSON 共享同一份布局草稿。

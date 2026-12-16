@@ -6,6 +6,8 @@
   "view": {
     "layout": {
       "type": "list",
+      "groupBy": "scheduledPeriod",
+      "orderBy": ["scheduled_asc"],
       "when": {
         "status": [
           "todo"

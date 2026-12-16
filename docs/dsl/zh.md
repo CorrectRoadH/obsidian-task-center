@@ -226,7 +226,9 @@ GUI 的标签 popover 有实时校验的表达式输入框与标签列表。追�
 
 #### 多段列表 —— 用 col 叠多个 list
 
-`list` 可选 `groupBy`，支持 `completed`、`dropped`、`created`、`scheduled`、`deadline`。日期倒序，缺日期末置，组内按 `orderBy` 排序，`limit` 跨组限制根任务数。要像「今日」那样把列表分成逾期 / 今天 / 未排期三段，就用 `col` 容器叠 3 个 `list` area，每个 area 自带完整 `when`、各自过滤（见 §6「今日」）。共享的条件直接在每块的 `when` 里各写一遍。
+`list` 设置 `hideEmpty: true` 可隐藏空区域。使用 `groupBy: "scheduledPeriod"` 按已过计划日、今天、明天、本周稍后、以后、未排期分组，明天优先于周边界。
+
+`list` 可选日期字段 `groupBy`，支持 `completed`、`dropped`、`created`、`scheduled`、`deadline`。日期倒序，缺日期末置，组内按 `orderBy` 排序，`limit` 跨组限制根任务数。要像「今日」那样把列表分成逾期 / 今天 / 未排期三段，就用 `col` 容器叠 3 个 `list` area，每个 area 自带完整 `when`、各自过滤（见 §6「今日」）。共享的条件直接在每块的 `when` 里各写一遍。
 
 ### 4.2 grid —— 卡片网格
 
@@ -346,10 +348,10 @@ CLI 修改前先用 `query-show` 读取完整视图。只改目标 grid 的字�
 
 ### TODO
 
-一个不分组的 `list`：
+按计划时段分组，组内按排期从早到晚排列。
 
 ```jsonc
-{ "view": { "layout": { "type": "list", "when": { "status": ["todo"] } } } }
+{ "view": { "layout": { "type": "list", "groupBy": "scheduledPeriod", "orderBy": ["scheduled_asc"], "when": { "status": ["todo"] } } } }
 ```
 
 ### 今日
@@ -360,12 +362,12 @@ CLI 修改前先用 `query-show` 读取完整视图。只改目标 grid 的字�
 { "view": { "layout": {
   "dir": "col",
   "children": [
-    { "type": "list", "id": "overdue", "title": "Overdue",
+    { "type": "list", "id": "overdue", "hideEmpty": true, "title": "Overdue",
       "when": { "status": ["todo"], "time": { "deadline": "overdue" } },
       "orderBy": ["deadline_asc"], "limit": 3 },
-    { "type": "list", "id": "today", "title": "Today",
+    { "type": "list", "id": "today", "hideEmpty": true, "onDrop": { "setScheduled": "today" }, "title": "Today",
       "when": { "status": ["todo"], "time": { "scheduled": "today" } }, "limit": 3 },
-    { "type": "list", "id": "unscheduled-rec", "title": "Unscheduled",
+    { "type": "list", "id": "unscheduled-rec", "hideEmpty": true, "onDrop": { "clearScheduled": true }, "title": "Unscheduled",
       "when": { "status": ["todo"], "time": { "scheduled": "unscheduled", "deadline": "not-overdue" } },
       "orderBy": ["deadline_asc", "created_desc"], "limit": 3 }
   ]

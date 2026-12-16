@@ -36,11 +36,14 @@ export interface MonthCellModel {
   tasks: EffectiveTask[];
 }
 
+const periods = ["past", "today", "tomorrow", "week", "later", "unscheduled"] as const;
+type Period = typeof periods[number];
+
 export interface ListViewModel {
   type: "list";
   /** Matching top-level cards before the area limit (US-720b). */
   total: number;
-  groups?: { date: string | null; rootIds: string[] }[];
+  groups?: { date: string | null; period?: Period; rootIds: string[] }[];
   tasks: EffectiveTask[];
 }
 
@@ -77,7 +80,7 @@ const emptyListModel = (): ListViewModel => ({
 });
 
 const AREA_PROJECTORS: Record<AreaType | "unknown", AreaProjector> = {
-  list: (tasks, area, weekStartsOn) => projectListArea(tasks, area as ListAreaConfig, weekStartsOn),
+  list: (tasks, area, weekStartsOn, anchor) => projectListArea(tasks, area as ListAreaConfig, weekStartsOn, undefined, anchor),
   grid: (tasks, area, weekStartsOn) => projectListArea(tasks, area as GridAreaConfig, weekStartsOn),
   week: (tasks, area, weekStartsOn, anchorISO) =>
     projectWeekArea(tasks, area as WeekAreaConfig, weekStartsOn, anchorISO),
@@ -192,6 +195,7 @@ function priorityRank(p: string | null): number {
  */
 // @concord-code
 // @concord-implements docs/feature/task-board/use-case/customize.md#history
+// @concord-implements docs/feature/task-board/use-case/customize.md#periods
 export function projectListArea(
   tasks: EffectiveTask[],
   area: ListAreaConfig | GridAreaConfig,
@@ -200,16 +204,27 @@ export function projectListArea(
   // current view session). Threaded into the area `when` so a freshly-done card
   // keeps its place in a `status: todo` list. GUI-only; CLI / summary never pass it.
   exemptStatusIds?: ReadonlySet<string>,
+  anchor = todayISO(),
 ): ListViewModel {
   const base = area.when && queryFilterHasActiveConditions(area.when)
-    ? applyQueryFilters(tasks, area.when, weekStartsOn, undefined, exemptStatusIds)
+    ? applyQueryFilters(tasks, area.when, weekStartsOn, anchor, exemptStatusIds)
     : tasks;
   const buckets = new Map<string, EffectiveTask[]>();
   const field = area.type === "list" ? area.groupBy : undefined;
   if (field) {
+    const tomorrow = addDays(anchor, 1);
+    const nextWeek = addDays(startOfWeek(anchor, weekStartsOn), 7);
+    const periodFor = (day: string): Period => {
+      if (!day) return "unscheduled";
+      if (day < anchor) return "past";
+      if (day === anchor) return "today";
+      if (day === tomorrow) return "tomorrow";
+      return day < nextWeek ? "week" : "later";
+    };
     for (const task of base) {
-      const value = effectiveTimeValue(task, field);
-      const date = value && isQueryDate(value) ? value : "";
+      const value = effectiveTimeValue(task, field === "scheduledPeriod" ? "scheduled" : field);
+      const day = value && isQueryDate(value) ? value : "";
+      const date = field === "scheduledPeriod" ? periodFor(day) : day;
       const bucket = buckets.get(date) ?? [];
       bucket.push(task);
       buckets.set(date, bucket);
@@ -217,9 +232,12 @@ export function projectListArea(
   }
   const project = (rows: EffectiveTask[]) => sortTasks(recomputeTopLevelInQuery(rows), area.orderBy);
   const groups: ListViewModel["groups"] = [];
-  const sorted = !field ? project(base) : [...buckets.keys()].sort().reverse().flatMap(date => {
+  const keys = field === "scheduledPeriod" ? periods.filter(p => buckets.has(p)) : [...buckets.keys()].sort().reverse();
+  const sorted = !field ? project(base) : keys.flatMap(date => {
     const rows = project(buckets.get(date)!);
-    groups.push({ date: date || null, rootIds: rows.filter(t => t.isTopLevelInQuery).map(t => t.id) });
+    const period = field === "scheduledPeriod" ? periods.find(p => p === date) : undefined;
+    const label = period ? { period, date: null } : { date: date || null };
+    groups.push({ ...label, rootIds: rows.filter(t => t.isTopLevelInQuery).map(t => t.id) });
     return rows;
   });
   const roots = sorted.filter((task) => task.isTopLevelInQuery);

@@ -461,3 +461,100 @@
   width: 16px;
   height: 16px;
 }
+
+/* US-818: one property sheet, with expandable filters and advanced fields. */
+.task-center-bottom-sheet [data-query-editor-scope="area"] { gap: 12px; }
+.task-center-bottom-sheet .tc-open-code {
+  margin-inline-start: auto;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--tc-caption);
+}
+.tc-properties h3 {
+  margin: 6px 0;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.task-center-bottom-sheet .tc-properties .bt-query-editor-area-filters,
+.tc-properties .tc-design-fields { gap: 0; }
+.task-center-bottom-sheet .tc-properties :is(.tc-property-row, .tc-design-fields label, .tc-property summary, .tc-status-row) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: max(38px, var(--tc-control-height));
+  gap: 8px;
+  font-size: var(--font-ui-small);
+  border-bottom: 1px solid var(--tc-hairline);
+}
+.task-center-bottom-sheet .tc-properties .tc-design-fields label[hidden] { display: none; }
+.tc-properties .tc-property summary { cursor: pointer; list-style: none; }
+.tc-properties summary::-webkit-details-marker { display: none; }
+.tc-properties summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+}
+.tc-properties details[open] > summary::after { transform: rotate(45deg); }
+.tc-properties summary span {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  max-width: 65%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tc-properties [data-property="add-date"] summary { color: var(--text-accent); }
+.tc-properties details[open] { padding-bottom: 8px; }
+.tc-properties details[open] > summary { margin-bottom: 8px; }
+.task-center-bottom-sheet .tc-properties :is(.tc-property-row,.tc-design-fields) :is(input:not([type="checkbox"]),select) {
+  width: 60%;
+  min-width: 0;
+  text-align: end;
+  text-align-last: end;
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.tc-properties .tc-design-fields input[type="checkbox"] { width: var(--checkbox-size, 16px); }
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-chips { gap: 2px; }
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-chip {
+  border: none;
+  border-radius: var(--radius-s);
+  min-height: var(--tc-control-height);
+  padding: 3px 7px;
+  background: transparent;
+  box-shadow: none;
+}
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-chip.active {
+  background: var(--tc-tint);
+  color: var(--text-accent);
+}
+.tc-properties .tc-status-row { flex-wrap: wrap; }
+.tc-properties .bt-area-tag-expr-example:not(:focus-within) { display: none; }
+.tc-properties .bt-area-tag-expr:focus ~ .bt-area-tag-expr-example { display: block; }
+.task-center-bottom-sheet .modal-title .bt-query-editor-breadcrumb {
+  width: 100%;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.task-center-bottom-sheet .modal-title .bt-query-editor-back {
+  background: transparent;
+  box-shadow: none;
+  padding-inline-start: 0;
+  font-size: var(--font-ui-medium);
+}
+.task-center-bottom-sheet .tc-properties .tc-property-row .bt-query-editor-section-title,
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-sec-label {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 400;
+}

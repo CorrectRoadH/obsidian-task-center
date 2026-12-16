@@ -78,6 +78,7 @@ describe("tag boolean expression (US-109d4)", function () {
     await $("[data-area-tag-expr]").waitForExist({ timeout: 5000 });
 
     // Type a valid expression and commit with Enter; it persists after the rerender.
+    await $('[data-property="tags"] summary').click();
     const input = await $("[data-area-tag-expr]");
     await input.setValue("#alpha and not #beta");
     await browser.keys("Enter");

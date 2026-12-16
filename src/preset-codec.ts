@@ -310,7 +310,10 @@ function normalizeArea(raw: unknown): AreaConfig {
       const emptyText = typeof cfg.emptyText === "string" && cfg.emptyText.trim() ? cfg.emptyText.trim() : undefined;
       const out: ListAreaConfig | GridAreaConfig = { ...base, type: type === "grid" ? "grid" : "list" };
       if (when && Object.keys(when).length > 0) out.when = when;
-      if (out.type === "list" && isQueryTimeField(cfg.groupBy)) out.groupBy = cfg.groupBy;
+      if (out.type === "list") {
+        if (cfg.groupBy === "scheduledPeriod" || isQueryTimeField(cfg.groupBy)) out.groupBy = cfg.groupBy;
+        if (typeof cfg.hideEmpty === "boolean") out.hideEmpty = cfg.hideEmpty;
+      }
       if (orderBy && orderBy.length > 0) out.orderBy = orderBy;
       if (limit !== undefined) out.limit = limit;
       if (out.type === "grid") {
@@ -413,8 +416,9 @@ function validateLayoutNode(raw: unknown, errors: QueryPresetValidationError[], 
   }
   const fields = ["type", "id", "title", "weight", "when", "onDrop", "firstDayOfWeek", "density", "emptyText", "limit", "orderBy"];
   if (type === "list") {
-    fields.push("groupBy");
-    if (raw.groupBy !== undefined && !isQueryTimeField(raw.groupBy)) validationIssue(errors, path + ".groupBy", "groupBy");
+    fields.push("groupBy", "hideEmpty");
+    if (raw.hideEmpty !== undefined && typeof raw.hideEmpty !== "boolean") validationIssue(errors, path + ".hideEmpty", "hideEmpty");
+    if (raw.groupBy !== undefined && raw.groupBy !== "scheduledPeriod" && !isQueryTimeField(raw.groupBy)) validationIssue(errors, path + ".groupBy", "groupBy");
   }
   if (type === "grid") {
     fields.push("layout", "gap", "minColumnWidth");

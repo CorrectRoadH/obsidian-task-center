@@ -4297,41 +4297,6 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   text-align: center;
   white-space: normal;
 }
-.task-center-bottom-sheet .bt-query-editor-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 2px;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-  border-bottom: 1px solid var(--background-modifier-border);
-}
-.task-center-bottom-sheet .bt-query-editor-tab {
-  flex: 0 0 auto;
-  min-height: var(--tc-control-height);
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--radius-s);
-  box-shadow: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.task-center-bottom-sheet .bt-query-editor-tab:hover {
-  color: var(--text-normal);
-}
-.task-center-bottom-sheet .bt-query-editor-tab.active {
-  background: var(--tc-tint);
-  box-shadow: inset 0 -2px var(--interactive-accent);
-  color: var(--text-normal);
-}
-.task-center-bottom-sheet .bt-query-editor-panel {
-  padding-top: 12px;
-}
 .task-center-view .bt-query-editor-area-filters.bt-area-filter-popover,
 .task-center-bottom-sheet .bt-query-editor-area-filters.bt-area-filter-popover {
   position: static;
@@ -5061,6 +5026,130 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   width: 16px;
   height: 16px;
 }
+.task-center-bottom-sheet [data-query-editor-scope=area] {
+  gap: 12px;
+}
+.task-center-bottom-sheet .tc-open-code {
+  margin-inline-start: auto;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--tc-caption);
+}
+.tc-properties h3 {
+  margin: 6px 0;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.task-center-bottom-sheet .tc-properties .bt-query-editor-area-filters,
+.tc-properties .tc-design-fields {
+  gap: 0;
+}
+.task-center-bottom-sheet .tc-properties :is(.tc-property-row, .tc-design-fields label, .tc-property summary, .tc-status-row) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: max(38px, var(--tc-control-height));
+  gap: 8px;
+  font-size: var(--font-ui-small);
+  border-bottom: 1px solid var(--tc-hairline);
+}
+.task-center-bottom-sheet .tc-properties .tc-design-fields label[hidden] {
+  display: none;
+}
+.tc-properties .tc-property summary {
+  cursor: pointer;
+  list-style: none;
+}
+.tc-properties summary::-webkit-details-marker {
+  display: none;
+}
+.tc-properties summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  border-right: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+}
+.tc-properties details[open] > summary::after {
+  transform: rotate(45deg);
+}
+.tc-properties summary span {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  max-width: 65%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tc-properties [data-property=add-date] summary {
+  color: var(--text-accent);
+}
+.tc-properties details[open] {
+  padding-bottom: 8px;
+}
+.tc-properties details[open] > summary {
+  margin-bottom: 8px;
+}
+.task-center-bottom-sheet .tc-properties :is(.tc-property-row, .tc-design-fields) :is(input:not([type=checkbox]), select) {
+  width: 60%;
+  min-width: 0;
+  text-align: end;
+  text-align-last: end;
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.tc-properties .tc-design-fields input[type=checkbox] {
+  width: var(--checkbox-size, 16px);
+}
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-chips {
+  gap: 2px;
+}
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-chip {
+  border: none;
+  border-radius: var(--radius-s);
+  min-height: var(--tc-control-height);
+  padding: 3px 7px;
+  background: transparent;
+  box-shadow: none;
+}
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-chip.active {
+  background: var(--tc-tint);
+  color: var(--text-accent);
+}
+.tc-properties .tc-status-row {
+  flex-wrap: wrap;
+}
+.tc-properties .bt-area-tag-expr-example:not(:focus-within) {
+  display: none;
+}
+.tc-properties .bt-area-tag-expr:focus ~ .bt-area-tag-expr-example {
+  display: block;
+}
+.task-center-bottom-sheet .modal-title .bt-query-editor-breadcrumb {
+  width: 100%;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.task-center-bottom-sheet .modal-title .bt-query-editor-back {
+  background: transparent;
+  box-shadow: none;
+  padding-inline-start: 0;
+  font-size: var(--font-ui-medium);
+}
+.task-center-bottom-sheet .tc-properties .tc-property-row .bt-query-editor-section-title,
+.task-center-bottom-sheet .tc-properties .tc-status-row .bt-area-filter-sec-label {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 400;
+}
 
 /* src/styles/workspace.css */
 .task-center-view.tc-with-rail {
@@ -5350,19 +5439,66 @@ body:not(.is-mobile) .modal.task-center-bottom-sheet:not(.bt-detail-sheet, .task
   background: transparent;
   box-shadow: none;
 }
+.task-center-view:not(.tc-arranging) .tc-empty-list,
+.task-center-view:not(.tc-arranging) .tc-single-list > .bt-area > .bt-area-head .bt-area-head-title,
+.task-center-view.dragging-active .tc-empty-layout,
+.task-center-view .tc-group-rows[hidden] {
+  display: none;
+}
+.task-center-view.dragging-active:not(.tc-arranging) .tc-empty-target {
+  display: block;
+  min-height: 56px;
+  border: 1px dashed var(--interactive-accent);
+  border-radius: var(--radius-m);
+}
 .task-center-view .bt-list-view .bt-list-date {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 18px 0 6px;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 4px;
+  width: 100%;
+  min-height: var(--tc-control-height);
+  padding: 0 4px;
+  color: var(--text-normal);
+  background: transparent;
+  box-shadow: none;
+  border: none;
   font-size: var(--font-ui-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.task-center-view .bt-list-date span {
+.task-center-view .bt-list-date:first-child {
+  margin-top: 0;
+}
+.task-center-view .bt-list-date .tc-group-count {
   font-size: var(--tc-caption);
   font-weight: 400;
   color: var(--text-muted);
+}
+.task-center-view .bt-list-date .tc-fold {
+  display: flex;
+  color: var(--text-muted);
+}
+.task-center-view .bt-list-date .tc-fold svg {
+  width: 14px;
+  height: 14px;
+}
+.task-center-view .bt-list-date[aria-expanded=false] .tc-fold {
+  transform: rotate(-90deg);
+}
+.task-center-view .bt-list-view[data-view=list] .bt-card:not(.selected, .drop-hover, .bt-overdue) {
+  background: transparent;
+  border-color: transparent;
+}
+.task-center-view .bt-list-view[data-view=list] .bt-subcard:not(.selected, .drop-hover) {
+  border-color: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .task-center-view .bt-list-view[data-view=list] :is(.bt-list-date, .bt-card:not(.selected, .drop-hover, .bt-overdue)):hover {
+    background: var(--background-modifier-hover);
+    border-radius: var(--radius-s);
+  }
 }
 
 /* src/styles/direct-layout.css */

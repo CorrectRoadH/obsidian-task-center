@@ -66,8 +66,12 @@ export class QueryEditorView {
       // happened ("can't click").
       const scroller = body.closest<HTMLElement>(".modal-content, .bt-editor-page-body");
       const top = scroller?.scrollTop ?? 0;
+      const opened = Array.from(body.querySelectorAll<HTMLDetailsElement>("details[open][data-property]"), row => row.dataset.property);
       body.empty();
       this.renderSheet(body, rerender);
+      body.querySelectorAll<HTMLDetailsElement>("details[data-property]").forEach(row => {
+        if (opened.includes(row.dataset.property)) row.open = true;
+      });
       if (scroller) scroller.scrollTop = top;
     };
     const sheet = new BottomSheet(this.v.app, {
@@ -210,12 +214,16 @@ export class QueryEditorView {
   }
 
   // US-109p10: Area panel — one area's own objects only.
+  // @concord-code
+  // @concord-implements docs/feature/task-board/use-case/customize.md#periods
   private renderAreaEditor(parent: HTMLElement, areaIndex: number, rerender?: Rerender): void {
     parent.dataset.queryEditorArea = String(areaIndex);
     const areaWhen = this.v.areaWhenByIndex(areaIndex);
     if (areaWhen === null) this.areaTab = "appearance";
 
-    const crumb = parent.createDiv({ cls: "bt-query-editor-breadcrumb" });
+    const header = parent.closest(".modal")?.querySelector<HTMLElement>(".modal-title");
+    header?.empty();
+    const crumb = (header ?? parent).createDiv({ cls: "bt-query-editor-breadcrumb" });
     const back = crumb.createEl("button", { cls: "bt-query-editor-back" });
     back.dataset.action = "back-to-tab";
     back.setAttr("aria-label", tr("savedViews.backToTab"));
@@ -230,35 +238,24 @@ export class QueryEditorView {
     crumb.createSpan({ cls: "bt-query-editor-breadcrumb-sep", text: "/" });
     crumb.createSpan({ cls: "bt-query-editor-breadcrumb-area", text: this.areaCrumbLabel(areaIndex) });
 
-    const subTabs: Array<{ key: QueryEditorAreaTab; label: string }> = [];
-    if (areaWhen !== null) subTabs.push({ key: "filter", label: tr("savedViews.queryEditorAreaFilters") });
-    subTabs.push({ key: "appearance", label: tr("savedViews.areaTabAppearance") });
-    if (subTabs.length > 1) {
-      const strip = parent.createDiv({ cls: "bt-query-editor-tabs" });
-      strip.dataset.areaEditorTabs = "true";
-      strip.setAttr("role", "tablist");
-      for (const t of subTabs) {
-        const active = this.areaTab === t.key;
-        const btn = strip.createEl("button", { text: t.label, cls: "bt-query-editor-tab" + (active ? " active" : "") });
-        btn.dataset.areaTab = t.key;
-        btn.setAttr("role", "tab");
-        btn.setAttr("aria-selected", active ? "true" : "false");
-        btn.addEventListener("click", () => {
-          if (this.areaTab === t.key) return;
-          this.reRenderInPlace(parent, rerender, () => { this.areaTab = t.key; });
-        });
-      }
-    }
-
-    const panel = parent.createDiv({ cls: "bt-query-editor-panel" });
-    panel.dataset.queryTabPanel = this.areaTab;
-    if (this.areaTab === "filter" && areaWhen !== null) {
-      const sec = panel.createDiv({ cls: "bt-query-editor-section" });
+    const code = crumb.createEl("button", { cls: "tc-open-code", text: tr("design.openDsl") });
+    code.onclick = () => {
+      back.click();
+      parent.querySelector<HTMLButtonElement>('[data-action="show-dsl"]')?.click();
+    };
+    if (areaWhen !== null) {
+      const sec = parent.createDiv({ cls: "tc-properties" });
       sec.dataset.filterSection = "area";
+      sec.createEl("h3", { text: tr("savedViews.queryEditorAreaFilters") });
       const controls = sec.createDiv({ cls: "bt-area-filter-popover bt-query-editor-area-filters" });
       renderAreaFilterControls(this.v, controls, areaIndex, areaWhen, rerender);
-    } else {
-      this.renderAreaAppearance(panel, areaIndex, rerender);
+    }
+    const panel = parent.createDiv({ cls: "tc-properties" });
+    panel.dataset.queryTabPanel = "appearance";
+    panel.createEl("h3", { text: tr("savedViews.areaTabAppearance") });
+    this.renderAreaAppearance(panel, areaIndex, rerender);
+    if (this.areaTab === "appearance" && areaWhen !== null) {
+      window.requestAnimationFrame(() => panel.scrollIntoView({ block: "nearest" }));
     }
   }
 
@@ -280,7 +277,7 @@ export class QueryEditorView {
   // US-109p10/p11: Area appearance — title + type (area-level, only this leaf).
   private renderAreaAppearance(parent: HTMLElement, areaIndex: number, rerender?: Rerender): void {
     const area = collectAreas(this.v.currentQueryPresetViewConfig().layout)[areaIndex];
-    const titleSection = parent.createDiv({ cls: "bt-query-editor-section" });
+    const titleSection = parent.createDiv({ cls: "bt-query-editor-section tc-property-row" });
     titleSection.dataset.areaTitleSection = "true";
     titleSection.createDiv({ cls: "bt-query-editor-section-title", text: tr("savedViews.queryEditorAreaTitle") });
     const input = titleSection.createEl("input", { type: "text", cls: "tc-full-width-input" });
@@ -292,17 +289,27 @@ export class QueryEditorView {
     if (area) renderAppearanceFields(parent, area, next => {
       this.commitDraftLayout(mapAreaAt(this.draftLayout(), areaIndex, () => next), rerender);
     });
-    const typeSection = parent.createDiv({ cls: "bt-query-editor-section" });
-    typeSection.createDiv({ cls: "bt-query-editor-section-title", text: tr("savedViews.queryEditorViewType") });
-    const typeRow = typeSection.createDiv({ cls: "bt-query-editor-view-row" });
-    const currentType = area?.type === "unknown" ? "list" : (area?.type ?? "list");
+    const typeSection = parent.createEl("label", { cls: "tc-property-row" });
+    typeSection.createSpan({ text: tr("savedViews.queryEditorViewType") });
+    const select = typeSection.createEl("select");
     for (const value of SELECTABLE_AREA_TYPES) {
-      const btn = typeRow.createEl("button", {
-        text: this.areaTypeLabel(value),
-        cls: "bt-query-editor-view-btn" + (currentType === value ? " active" : ""),
-      });
-      btn.dataset.areaType = value;
-      btn.addEventListener("click", () => this.setAreaTypeForIndex(areaIndex, value, rerender));
+      select.createEl("option", { text: this.areaTypeLabel(value), attr: { value } });
+    }
+    select.value = area?.type === "unknown" ? "list" : (area?.type ?? "list");
+    select.onchange = () => {
+      const type = SELECTABLE_AREA_TYPES.find(t => t === select.value);
+      if (type) this.setAreaTypeForIndex(areaIndex, type, rerender);
+    };
+    titleSection.after(typeSection);
+    const fields = parent.querySelector(".tc-design-fields");
+    if (fields && area?.type === "list") {
+      const advanced = parent.createEl("details", { cls: "tc-property" });
+      advanced.dataset.property = "advanced";
+      advanced.createEl("summary", { text: tr("design.advanced") });
+      const rows = advanced.createDiv({ cls: "tc-design-fields" });
+      for (const row of Array.from(fields.children)) {
+        if (!row.querySelector('[data-design-field="design.groupBy"], [data-design-field="design.sort"], [data-design-field="hideEmpty"]')) rows.appendChild(row);
+      }
     }
   }
 

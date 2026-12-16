@@ -215,7 +215,8 @@ export interface ListLikeFields {
 // 每个 area 自带 when、各自 filter 自己；与 TODO 同组件、看起来一样。
 export interface ListAreaConfig extends AreaBase, ListLikeFields {
   type: "list";
-  groupBy?: QueryTimeField;
+  groupBy?: QueryTimeField | "scheduledPeriod";
+  hideEmpty?: boolean;
 }
 
 // grid：与 list 同配置、同投影，但卡片以响应式多列网格排列（未排期 tray 用）。

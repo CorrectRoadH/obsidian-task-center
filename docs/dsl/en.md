@@ -226,6 +226,8 @@ The most common component: `when` selects a column of task cards. When a parent 
 
 #### Multi-segment lists: stack several lists in a col
 
+Set `hideEmpty: true` to hide an empty list. Use `groupBy: "scheduledPeriod"` for past plans, today, tomorrow, later this week, later and unscheduled. Tomorrow takes precedence across week boundaries.
+
 `list` accepts optional `groupBy` values `completed`, `dropped`, `created`, `scheduled`, or `deadline`. Days descend with missing dates last. `orderBy` applies within each day and `limit` caps roots across groups. To split a list into overdue / today / unscheduled segments like Today does, stack 3 `list` areas in a `col`; each carries a full `when` and filters itself (see Today in §6). Shared conditions are simply repeated in each block's `when`.
 
 ### 4.2 grid: card grid
@@ -345,10 +347,10 @@ Below is the **actual factory DSL** of the 7 built-in views (from `src/builtin-v
 
 ### TODO
 
-A single ungrouped `list`:
+Group by planned period and sort by scheduled date within each group.
 
 ```jsonc
-{ "view": { "layout": { "type": "list", "when": { "status": ["todo"] } } } }
+{ "view": { "layout": { "type": "list", "groupBy": "scheduledPeriod", "orderBy": ["scheduled_asc"], "when": { "status": ["todo"] } } } }
 ```
 
 ### Today
@@ -359,12 +361,12 @@ A `col` stacking 3 lists (overdue / today / unscheduled picks), each with its ow
 { "view": { "layout": {
   "dir": "col",
   "children": [
-    { "type": "list", "id": "overdue", "title": "Overdue",
+    { "type": "list", "id": "overdue", "hideEmpty": true, "title": "Overdue",
       "when": { "status": ["todo"], "time": { "deadline": "overdue" } },
       "orderBy": ["deadline_asc"], "limit": 3 },
-    { "type": "list", "id": "today", "title": "Today",
+    { "type": "list", "id": "today", "hideEmpty": true, "onDrop": { "setScheduled": "today" }, "title": "Today",
       "when": { "status": ["todo"], "time": { "scheduled": "today" } }, "limit": 3 },
-    { "type": "list", "id": "unscheduled-rec", "title": "Unscheduled",
+    { "type": "list", "id": "unscheduled-rec", "hideEmpty": true, "onDrop": { "clearScheduled": true }, "title": "Unscheduled",
       "when": { "status": ["todo"], "time": { "scheduled": "unscheduled", "deadline": "not-overdue" } },
       "orderBy": ["deadline_asc", "created_desc"], "limit": 3 }
   ]

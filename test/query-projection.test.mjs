@@ -578,3 +578,17 @@ test("US-816: date groups preserve same-day branches, separate later children an
     assert.deepEqual(limited.tasks.map(t => t.id), ["later", "parent", "child"]);
   }
 });
+
+// @use-case docs/feature/task-board/use-case/customize.md#periods
+test("US-817: scheduled periods partition plans, including tomorrow across week boundaries", async () => {
+  const { projectArea } = await import("../test/.compiled/projection.js");
+  const tasks = [null, "2026-05-11", "2026-05-10", "2026-05-06", "2026-05-05", "2026-05-04"]
+    .map((effectiveScheduled, i) => effectiveTask({ id: String(i), effectiveScheduled }));
+  const area = { type: "list", groupBy: "scheduledPeriod" };
+  const groups = (day, week) => projectArea(area, tasks, week, day).groups.map(g => [g.period, g.rootIds]);
+  assert.deepEqual(groups("2026-05-05", 1), [
+    ["past", ["5"]], ["today", ["4"]], ["tomorrow", ["3"]], ["week", ["2"]], ["later", ["1"]], ["unscheduled", ["0"]],
+  ]);
+  assert.deepEqual(groups("2026-05-10", 1)[2], ["tomorrow", ["1"]]);
+  assert.deepEqual(groups("2026-05-05", 0)[3], ["later", ["1", "2"]]);
+});

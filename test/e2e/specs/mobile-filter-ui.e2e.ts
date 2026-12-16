@@ -167,6 +167,7 @@ describe("Task Center — mobile filter UI (US-117 / US-109z2)", function () {
     await expect($(".task-center-bottom-sheet .bt-area-tag-trigger")).toExist();
 
     // Setting the area tag filters the cards behind the sheet.
+    await $('[data-property="tags"] summary').click();
     await $(".task-center-bottom-sheet .bt-area-tag-trigger").click();
     await $(".task-center-bottom-sheet .bt-area-tag-list").waitForExist({ timeout: 3000 });
     await $(".task-center-bottom-sheet [data-area-tag='#alpha']").click();

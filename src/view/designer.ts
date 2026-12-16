@@ -83,13 +83,17 @@ export function renderAppearanceFields(host: HTMLElement, area: AreaConfig, chan
     }
     if (area.type === "list") {
       select("design.groupBy", area.groupBy ?? "", [
-        ["", "design.ungrouped"], ["completed", "savedViews.timeCompleted"], ["dropped", "savedViews.timeDropped"],
+        ["", "design.ungrouped"], ["scheduledPeriod", "design.period"], ["completed", "savedViews.timeCompleted"], ["dropped", "savedViews.timeDropped"],
         ["scheduled", "savedViews.timeScheduled"], ["deadline", "savedViews.timeDeadline"], ["created", "savedViews.timeCreated"],
-      ], value => change({ ...area, groupBy: isQueryTimeField(value) ? value : undefined }));
+      ], value => change({ ...area, groupBy: value === "scheduledPeriod" || isQueryTimeField(value) ? value : undefined }));
+      const hide = field("design.hideEmpty").createEl("input", { type: "checkbox" });
+      hide.dataset.designField = "hideEmpty";
+      hide.checked = !!area.hideEmpty;
+      hide.addEventListener("change", () => change({ ...area, hideEmpty: hide.checked }));
     }
     select("design.sort", area.orderBy?.[0] ?? "", [
       ["", "design.default"], ["deadline_asc", "design.deadline"], ["scheduled_asc", "design.scheduled"],
-      ["created_desc", "design.created"], ["priority_desc", "design.priority"], ["title_asc", "design.title"],
+      ["completed_desc", "design.newestDone"], ["created_desc", "design.created"], ["priority_desc", "design.priority"], ["title_asc", "design.title"],
     ], value => change({ ...area, orderBy: value ? [value, ...(area.orderBy ?? []).slice(1).filter(k => k !== value)] : [] }));
     const drop = area.onDrop;
     const token = drop?.clearScheduled ? "clear" : drop?.setStatus ?? drop?.setScheduled ?? "";

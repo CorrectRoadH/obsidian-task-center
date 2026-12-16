@@ -273,6 +273,7 @@ export class TaskCenterView extends ItemView {
   readonly masonry = new Masonry();
   private viewResizeObserver: ResizeObserver | null = null;
   tabDrafts = new Map<string, QueryPreset>();
+  private readonly collapsedGroups = new Set<string>();
   private expandedListAreas = new Set<string>();
 
   constructor(leaf: WorkspaceLeaf, plugin: TaskCenterPlugin) {
@@ -1239,10 +1240,14 @@ export class TaskCenterView extends ItemView {
     this.renderAreaCounter = 0;
     // Reset the per-pass "first content area" guard before walking the layout.
     this.firstContentPlaced = false;
-    // US-720d2: 全空布局不再折叠成一个 view 级居中空状态。每个 area 各自渲染各自
-    // 的空状态（list/grid 为空 → 本区空状态；四象限四格全空 → 四个格各显示各的），
-    // 避免一个居中空状态把多个并排面板「干没了」。
     this.renderLayoutNode(root, layout);
+    if (!isStackNode(layout) && layout.type === "list" && !layout.title && this.usesRail) {
+      root.addClass("tc-single-list");
+    }
+    const areas = root.querySelectorAll(".bt-area");
+    if (!this.editingLayout && areas.length && !root.querySelector(".bt-area:not(.tc-empty-list)")) {
+      root.createDiv({ cls: "bt-empty tc-empty-layout", text: tr("area.noMatches") });
+    }
     if (this.editingLayout) decorateLayout(this, root, layout);
     else if (this.contentEl.dataset.mobileLayout !== "true") attachScheduleStrip(this, root);
   }
@@ -1297,7 +1302,7 @@ export class TaskCenterView extends ItemView {
   }
 
   // list area：today / TODO / completed / unscheduled / 周月 tray 都走这里。
-  // area.when 在已应用的 preset filters 之上再收窄，投影成一列任务卡（无内部分组）。
+  // area.when 在已应用的 preset filters 之上再收窄，投影成可分组的任务列表。
   // area.onDrop 把列表区变成放置目标（tray = 拖入清空 ⏳）。
   // Builtin section / area ids → i18n keys. Localized at render so the title
   // follows the UI locale even for presets persisted with English defaults.
@@ -1382,6 +1387,11 @@ export class TaskCenterView extends ItemView {
     const wrap = parent.createDiv({ cls: `bt-list-view ${cardsCls}`.trim() });
     wrap.dataset.view = grid ? "grid" : "list";
     if (list.length === 0) {
+      if (area.type === "list" && area.hideEmpty) {
+        parent.addClass("tc-empty-list");
+        if (area.onDrop) parent.addClass("tc-empty-target");
+        return;
+      }
       if (area.emptyText) {
         this.renderAreaEmptyState(wrap, area, areaIndex);
         return;
@@ -1411,9 +1421,30 @@ export class TaskCenterView extends ItemView {
       for (const group of all.groups) {
         const ids = group.rootIds.filter(id => roots.has(id));
         if (!ids.length) break;
-        const heading = wrap.createEl("h3", { cls: "bt-list-date", text: group.date ?? tr("area.noDate") });
-        heading.createSpan({ text: tr("area.taskCount", { n: ids.length }) });
-        for (const id of ids) renderCard(this, wrap, roots.get(id)!, null, false, { key, children });
+        const labels = {
+          past: "period.past", today: "today.groupToday", tomorrow: "sheet.tomorrow",
+          week: "period.week", later: "period.later", unscheduled: "pool.unscheduled",
+        } as const;
+        const label = group.period ? tr(labels[group.period]) : group.date ?? tr("area.noDate");
+        const groupKey = JSON.stringify([this.state.savedViewId, areaIndex, area.type === "list" && area.groupBy, group.period ?? group.date]);
+        const heading = wrap.createEl("button", { cls: "bt-list-date" });
+        heading.type = "button";
+        heading.dataset.listGroup = group.period ?? group.date ?? "missing";
+        setIcon(heading.createSpan({ cls: "tc-fold" }), "chevron-down");
+        heading.createSpan({ cls: "tc-group-name", text: label });
+        heading.createSpan({ cls: "tc-group-count", text: tr("area.taskCount", { n: ids.length }) });
+        const rows = wrap.createDiv({ cls: "tc-group-rows" });
+        const show = (expanded: boolean) => {
+          rows.hidden = !expanded;
+          heading.setAttr("aria-expanded", String(expanded));
+        };
+        show(!this.collapsedGroups.has(groupKey));
+        heading.onclick = () => {
+          if (rows.hidden) this.collapsedGroups.delete(groupKey);
+          else this.collapsedGroups.add(groupKey);
+          show(rows.hidden);
+        };
+        for (const id of ids) renderCard(this, rows, roots.get(id)!, null, false, { key, children });
       }
     } else {
       for (const task of list) renderCard(this, wrap, task);

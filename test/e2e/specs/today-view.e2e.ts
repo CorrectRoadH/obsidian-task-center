@@ -124,24 +124,26 @@ describe("US-720 today execution view (task #63)", function () {
     expect(heads.length).toBe(3);
   });
 
-  // US-720d2: when all three Today groups are empty, each list area shows its OWN
-  // empty state — no single collapsed/centered view-level empty state swallows the
-  // three areas. The future task keeps the vault non-empty (all-empty, not onboarding).
-  it("US-720d2: each Today group shows its own empty state when all are empty", async function () {
+  // @use-case docs/feature/task-board/use-case/customize.md#periods
+  it("US-817: empty lists stay addressable and only valid targets appear while dragging", async function () {
     await writeAndWait("Tasks/Inbox.md", "- [ ] Future task ⏳ 2099-01-01\n");
     await resetTaskCacheForTest();
-
     await browser.executeObsidianCommand("task-center:open");
     await forFlush();
-
     const todayTab = $('[data-tab="today"]');
     await todayTab.waitForExist({ timeout: 5000 });
     await todayTab.click();
 
-    // No more collapsed view-level empty state; each area renders its own.
-    await $('[data-view="today"] [data-empty-state="area"]').waitForExist({ timeout: 5000 });
-    await expect($('[data-today-empty]')).not.toExist();
-    const perAreaEmpties = await $$('[data-view="today"] .bt-area-list [data-empty-state="area"]');
-    expect(perAreaEmpties.length).toBe(3);
+    await expect($('[data-view="today"] .tc-empty-layout')).toBeDisplayed();
+    const visible = () => browser.execute(() => Array.from(document.querySelectorAll<HTMLElement>(
+      '[data-view="today"] .bt-area-list')).filter(el => el.offsetHeight).map(el => el.dataset.layoutIndex));
+    expect(await visible()).toEqual([]);
+    await browser.execute(() => document.querySelector(".task-center-view")!.classList.add("dragging-active"));
+    try {
+      expect(await visible()).toEqual(["1", "2"]);
+    } finally {
+      await browser.execute(() => document.querySelector(".task-center-view")!.classList.remove("dragging-active"));
+    }
+    expect(await visible()).toEqual([]);
   });
 });

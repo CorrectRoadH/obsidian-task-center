@@ -860,3 +860,14 @@ test("US-816: builtins and custom lists round-trip groupBy, rejecting unknown fi
     assert.equal(validateQueryPreset({ name: "x", view: { layout: { type, groupBy } } }).valid, valid);
   }
 });
+
+// @use-case docs/feature/task-board/use-case/customize.md#periods
+test("US-817: factory list options survive DSL round-trip and reject invalid hideEmpty", () => {
+  const views = createBuiltinQueryPresets().map(p => parseQueryDsl(stringifyQueryPreset(p)));
+  assert.equal(views.find(p => p.id === "preset-todo").view.layout.groupBy, "scheduledPeriod");
+  const areas = views.find(p => p.id === "preset-today").view.layout.children;
+  assert.ok(areas.every(a => a.hideEmpty));
+  assert.deepEqual(areas[1].onDrop, { setScheduled: "today" });
+  assert.deepEqual(areas[2].onDrop, { clearScheduled: true });
+  assert.equal(validateQueryPreset({ name: "x", view: { layout: { type: "list", hideEmpty: "yes" } } }).valid, false);
+});

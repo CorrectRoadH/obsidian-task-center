@@ -168,6 +168,7 @@ describe("US-109x/z2 area filter model", function () {
 
     // Tag select is collapsed until clicked, then filters live behind the sheet.
     await expect($(".bt-area-tag-list")).not.toExist();
+    await $('[data-property="tags"] summary').click();
     await $(".bt-area-tag-trigger").click();
     await $(".bt-area-tag-list").waitForExist({ timeout: 3000 });
     await $('[data-area-tag="#alpha"]').click();
@@ -254,6 +255,7 @@ describe("US-109x/z2 area filter model", function () {
     await $('[data-saved-views], .task-center-view').waitForExist({ timeout: 5000 });
     await openFirstAreaFilter();
 
+    await $('[data-property="tags"] summary').click();
     await $(".bt-area-tag-trigger").click();
     await $(".bt-area-tag-list").waitForExist({ timeout: 3000 });
 

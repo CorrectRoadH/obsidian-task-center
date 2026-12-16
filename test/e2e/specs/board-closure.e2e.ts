@@ -148,7 +148,7 @@ describe("Board closure regressions", () => {
     expect(frozen).toBe(true);
     await $('[data-action="edit-current-view-dsl"]').click();
     await $('button[data-preview-area="0"]').click();
-    await $('[data-area-tab="appearance"]').click();
+    await expect($('[data-query-tab-panel="appearance"]')).toBeDisplayed();
     await $('[data-design-field="design.gridLayout"]').selectByAttribute("value", "regular");
     await $('[data-action="back-to-tab"]').click();
     await $('[data-action="show-dsl"]').click();
@@ -181,12 +181,31 @@ describe("Board closure regressions", () => {
     await expect($(".tc-planning-row .bt-area-drop")).not.toBeDisplayed();
   });
 
+  // @use-case docs/feature/task-board/use-case/customize.md#periods
+  it("US-817/818: collapse a period and inspect grouping from the same property sheet", async () => {
+    await fixture([{ type: "list", groupBy: "scheduledPeriod", when: { search: "closure" } }]);
+    const toggle = $('[data-list-group="unscheduled"]');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect($(".tc-group-rows")).not.toBeDisplayed();
+    await toggle.click();
+    await expect($(".tc-group-rows")).toBeDisplayed();
+    await $('[data-action="edit-area"]').click();
+    await expect($('[data-design-field="design.groupBy"]')).toHaveValue("scheduledPeriod");
+    await $('[data-design-field="hideEmpty"]').click();
+    await $(".tc-open-code").click();
+    const area = JSON.parse(await $("[data-query-dsl-input]").getValue()).view.layout.children[0];
+    expect(area.groupBy).toBe("scheduledPeriod");
+    expect(area.hideEmpty).toBe(true);
+    await browser.keys("Escape");
+  });
+
   // @use-case docs/feature/task-board/use-case/customize.md#layout
   it("US-109p12: visual and DSL edits share a draft, invalid code cannot replace it", async () => {
     await fixture();
     await $('[data-action="edit-current-view-dsl"]').click();
     await $('button[data-preview-area="0"]').click();
-    await $('[data-area-tab="appearance"]').click();
+    await $('[data-property="advanced"] summary').click();
     await browser.execute(() => {
       const select = document.querySelector<HTMLSelectElement>('[data-design-field="design.drop"]')!;
       select.value = "tomorrow";
