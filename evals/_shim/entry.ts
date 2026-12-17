@@ -341,7 +341,13 @@ async function runCoreCommand(
       return lines.join("\n");
     }
     case "files": {
-      const files = app.vault.getMarkdownFiles().map((f) => f.path).sort();
+      const folder = args.folder ? normalizePath(args.folder) : "";
+      const prefix = folder ? `${folder}/` : "";
+      const files = app.vault
+        .getMarkdownFiles()
+        .map((f) => f.path)
+        .filter((p) => !prefix || p.startsWith(prefix))
+        .sort();
       if (args.total === "true") return String(files.length);
       if (args.format === "json") return JSON.stringify(files, null, 2);
       return files.join("\n");
@@ -385,9 +391,12 @@ async function runCoreCommand(
     case "search": {
       const query = (args.query ?? "").toLowerCase();
       if (!query) return "Error: Missing query.";
+      const folder = args.path ? normalizePath(args.path) : args.folder ? normalizePath(args.folder) : "";
+      const prefix = folder ? `${folder}/` : "";
       const limit = args.limit ? Number.parseInt(args.limit, 10) : 50;
       const hits: string[] = [];
       for (const file of app.vault.getMarkdownFiles().sort((a, b) => a.path.localeCompare(b.path))) {
+        if (prefix && !file.path.startsWith(prefix)) continue;
         const lines = fs.readFileSync(path.join(vaultRoot, file.path), "utf8").split("\n");
         for (let i = 0; i < lines.length; i++) {
           if (lines[i].toLowerCase().includes(query)) {
@@ -509,7 +518,11 @@ async function main() {
     ...DEFAULT_SETTINGS,
     ...saved,
   };
-  settings.queryPresets = ensureBuiltinQueryPresets(settings.queryPresets, settings.deletedBuiltinViewIds);
+  settings.queryPresets = ensureBuiltinQueryPresets(
+    settings.queryPresets,
+    {},
+    settings.deletedBuiltinIds,
+  );
 
   const cache = new TaskCache(app as never);
   const api = new TaskCenterApi(app as never, cache, () => ({

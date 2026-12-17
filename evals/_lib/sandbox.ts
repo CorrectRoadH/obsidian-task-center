@@ -4,14 +4,21 @@ import { codexAgent } from "niceeval/adapter";
 import {
   changeFrequency,
   instaboxSandbox,
+  sandboxLayer,
   shell,
+  uploadDirectory,
   uploadFile,
+  writeText,
 } from "niceeval/sandbox";
 import { cloudflareAccessHeaders, loadRepoEnv } from "./env.ts";
+import { AUDIT_LOG_PATH } from "./vault.ts";
 
 loadRepoEnv();
 
 const CODEX_BASE_URL = process.env.CODEX_BASE_URL?.trim();
+
+export const EVAL_VAULT_DIR = path.resolve(__dirname, "..", "fixtures", "vault");
+export const EVAL_VAULT_CAPABILITY = "eval-vault";
 
 export function createCodexAdapter(options: { withSkill: boolean }) {
   return codexAgent({
@@ -30,11 +37,125 @@ export function createCodexAdapter(options: { withSkill: boolean }) {
   });
 }
 
+export interface VaultOverlayOptions {
+  idPrefix: string;
+  today?: string;
+  dailyNotesEnabled?: boolean;
+  dailyNotesFolder?: string;
+  dailyNotesFormat?: string;
+  taskFormatFlavor?: "tasks" | "dataview";
+  weekStartsOn?: 0 | 1;
+  extraSettings?: Record<string, unknown>;
+  extraFiles?: Record<string, string>;
+}
+
+/**
+ * 在基础评估 Vault 之上声明式覆盖插件设置或追加测试文件。
+ * 通过 `requires: [EVAL_VAULT_CAPABILITY]` 确保在目录上传之后、首次 `t.send()` 之前执行。
+ */
+export function createVaultOverlay(opts: VaultOverlayOptions) {
+  let layer = sandboxLayer();
+
+  if (opts.today !== undefined) {
+    layer = layer.before(
+      writeText({
+        id: `${opts.idPrefix}-clock`,
+        label: "覆盖评估时钟配置",
+        path: ".obsidian/eval-clock.json",
+        text: JSON.stringify({ today: opts.today }, null, 2) + "\n",
+        changeFrequency: changeFrequency.frequent,
+        requires: [EVAL_VAULT_CAPABILITY],
+      }),
+    );
+  }
+
+  if (opts.dailyNotesEnabled !== undefined) {
+    layer = layer.before(
+      writeText({
+        id: `${opts.idPrefix}-core-plugins`,
+        label: "覆盖核心插件开关",
+        path: ".obsidian/core-plugins.json",
+        text: JSON.stringify({ "daily-notes": opts.dailyNotesEnabled }, null, 2) + "\n",
+        changeFrequency: changeFrequency.frequent,
+        requires: [EVAL_VAULT_CAPABILITY],
+      }),
+    );
+  }
+
+  if (opts.dailyNotesFolder !== undefined || opts.dailyNotesFormat !== undefined) {
+    layer = layer.before(
+      writeText({
+        id: `${opts.idPrefix}-daily-notes`,
+        label: "覆盖日记插件配置",
+        path: ".obsidian/daily-notes.json",
+        text:
+          JSON.stringify(
+            {
+              folder: opts.dailyNotesFolder ?? "Daily",
+              format: opts.dailyNotesFormat ?? "YYYY-MM-DD",
+            },
+            null,
+            2,
+          ) + "\n",
+        changeFrequency: changeFrequency.frequent,
+        requires: [EVAL_VAULT_CAPABILITY],
+      }),
+    );
+  }
+
+  if (
+    opts.taskFormatFlavor !== undefined ||
+    opts.weekStartsOn !== undefined ||
+    opts.extraSettings !== undefined
+  ) {
+    layer = layer.before(
+      writeText({
+        id: `${opts.idPrefix}-task-center-settings`,
+        label: "覆盖 Task Center 插件配置",
+        path: ".obsidian/plugins/task-center/data.json",
+        text:
+          JSON.stringify(
+            {
+              taskFormatFlavor: opts.taskFormatFlavor ?? "tasks",
+              weekStartsOn: opts.weekStartsOn ?? 1,
+              stampCreated: true,
+              ...opts.extraSettings,
+            },
+            null,
+            2,
+          ) + "\n",
+        changeFrequency: changeFrequency.frequent,
+        requires: [EVAL_VAULT_CAPABILITY],
+      }),
+    );
+  }
+
+  if (opts.extraFiles) {
+    let idx = 0;
+    for (const [relPath, text] of Object.entries(opts.extraFiles)) {
+      idx += 1;
+      layer = layer.before(
+        writeText({
+          id: `${opts.idPrefix}-file-${idx}`,
+          label: `写入场景附加文件 ${relPath}`,
+          path: relPath,
+          text,
+          changeFrequency: changeFrequency.frequent,
+          requires: [EVAL_VAULT_CAPABILITY],
+        }),
+      );
+    }
+  }
+
+  return layer;
+}
+
 /**
  * Instabox minimal 沙箱基础层：
- * 1. 安装 Node 24（供 NiceEval 内置 Codex CLI 与 obsidian CLI shim 运行）
+ * 1. 安装 Node 24 与 Codex CLI
  * 2. 上传由本仓库真实源码编译的 `obsidian` CLI shim，安装到 `/usr/local/bin/obsidian`
- * 3. 验证 `obsidian version` 与 `obsidian task-center` 可正常执行
+ * 3. 声明式上传静态大评估库 `evals/fixtures/vault/` 到工作目录根
+ * 4. 清理 CLI 审计日志
  */
 export const taskCenterSandbox = instaboxSandbox({
   templateId: "minimal",
@@ -72,5 +193,24 @@ export const taskCenterSandbox = instaboxSandbox({
       user: "root",
       command:
         "install -d -m 755 /usr/local/lib/obsidian-shim && install -m 755 /tmp/obsidian-shim.mjs /usr/local/lib/obsidian-shim/obsidian.mjs && rm -f /tmp/obsidian-shim.mjs && ln -sfn /usr/local/lib/obsidian-shim/obsidian.mjs /usr/local/bin/obsidian && obsidian version",
+    }),
+  )
+  .before(
+    uploadDirectory({
+      id: "upload-eval-vault",
+      label: "上传评估 Obsidian Vault",
+      source: pathToFileURL(EVAL_VAULT_DIR),
+      to: ".",
+      changeFrequency: changeFrequency.normal,
+      provides: [EVAL_VAULT_CAPABILITY],
+    }),
+  )
+  .before(
+    shell({
+      id: "reset-obsidian-audit-log",
+      label: "清理 CLI 审计日志",
+      command: `rm -f ${AUDIT_LOG_PATH}`,
+      changeFrequency: changeFrequency.frequent,
+      requires: [EVAL_VAULT_CAPABILITY],
     }),
   );

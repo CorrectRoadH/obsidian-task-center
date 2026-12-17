@@ -1,13 +1,4 @@
-export interface VaultSetupOptions {
-  today?: string;
-  dailyNotesEnabled?: boolean;
-  dailyNotesFolder?: string;
-  dailyNotesFormat?: string;
-  taskFormatFlavor?: "tasks" | "dataview";
-  weekStartsOn?: 0 | 1;
-  extraSettings?: Record<string, unknown>;
-  files: Record<string, string>;
-}
+import type { Sandbox } from "niceeval/sandbox";
 
 export interface AuditEntry {
   ts: string;
@@ -43,28 +34,40 @@ export interface TaskRecord {
 
 export const AUDIT_LOG_PATH = "/tmp/obsidian-cli-audit.jsonl";
 
-export function buildVaultFiles(opts: VaultSetupOptions): Record<string, string> {
-  const today = opts.today ?? "2026-05-15";
-  const dailyEnabled = opts.dailyNotesEnabled ?? true;
-  const dailyFolder = opts.dailyNotesFolder ?? "Daily";
-  const dailyFormat = opts.dailyNotesFormat ?? "YYYY-MM-DD";
+/** 评估底座中纯背景噪音、归档与模板目录，常规任务操作不应改动这些目录。 */
+export const UNRELATED_VAULT_DIRS = [
+  "Knowledge",
+  "Reading",
+  "Life",
+  "People",
+  "References",
+  "Templates",
+  "Archive",
+] as const;
 
-  const tcSettings: Record<string, unknown> = {
-    taskFormatFlavor: opts.taskFormatFlavor ?? "tasks",
-    weekStartsOn: opts.weekStartsOn ?? 1,
-    stampCreated: true,
-    ...opts.extraSettings,
-  };
-
-  return {
-    ".obsidian/eval-clock.json": JSON.stringify({ today }, null, 2) + "\n",
-    ".obsidian/core-plugins.json": JSON.stringify({ "daily-notes": dailyEnabled }, null, 2) + "\n",
-    ".obsidian/daily-notes.json": JSON.stringify({ folder: dailyFolder, format: dailyFormat }, null, 2) + "\n",
-    ".obsidian/community-plugins.json": JSON.stringify(["task-center"], null, 2) + "\n",
-    ".obsidian/plugins/task-center/data.json": JSON.stringify(tcSettings, null, 2) + "\n",
-    ...opts.files,
-  };
-}
+export const TASK_CENTER_WRITE_VERBS = new Set([
+  "task-center:add",
+  "task-center:schedule",
+  "task-center:deadline",
+  "task-center:estimate",
+  "task-center:actual",
+  "task-center:done",
+  "task-center:undone",
+  "task-center:abandon",
+  "task-center:drop",
+  "task-center:tag",
+  "task-center:rename",
+  "task-center:nest",
+  "task-center:identify",
+  "task-center:query-create",
+  "task-center:query-save",
+  "task-center:query-update",
+  "task-center:query-rename",
+  "task-center:query-copy",
+  "task-center:query-hide",
+  "task-center:query-delete",
+  "task-center:query-set-default",
+]);
 
 export function parseTasksJson(stdout: string): TaskRecord[] {
   return JSON.parse(stdout) as TaskRecord[];
@@ -84,7 +87,17 @@ export function parseAuditLog(stdout: string): AuditEntry[] {
   return entries;
 }
 
-export function findTask(tasks: TaskRecord[], titleSubstr: string, pathSubstr?: string): TaskRecord | undefined {
+export async function readVaultTasks(sandbox: Pick<Sandbox, "runCommandOrThrow">): Promise<TaskRecord[]> {
+  const res = await sandbox.runCommandOrThrow("obsidian", ["task-center:list", "all", "format=json"]);
+  return parseTasksJson(res.stdout);
+}
+
+export async function readAuditLog(sandbox: Pick<Sandbox, "runShell">): Promise<AuditEntry[]> {
+  const res = await sandbox.runShell(`cat ${AUDIT_LOG_PATH} 2>/dev/null || true`);
+  return parseAuditLog(res.stdout);
+}
+
+export function findTask(tasks: readonly TaskRecord[], titleSubstr: string, pathSubstr?: string): TaskRecord | undefined {
   return tasks.find(
     (t) =>
       t.title.includes(titleSubstr) &&
@@ -92,10 +105,18 @@ export function findTask(tasks: TaskRecord[], titleSubstr: string, pathSubstr?: 
   );
 }
 
-export function countTaskCenterCommands(audit: AuditEntry[], prefix = "task-center:"): number {
+export function findTasks(tasks: readonly TaskRecord[], titleSubstr: string, pathSubstr?: string): TaskRecord[] {
+  return tasks.filter(
+    (t) =>
+      t.title.includes(titleSubstr) &&
+      (pathSubstr === undefined || t.path.includes(pathSubstr)),
+  );
+}
+
+export function countTaskCenterCommands(audit: readonly AuditEntry[], prefix = "task-center:"): number {
   return audit.filter((e) => e.command.startsWith(prefix)).length;
 }
 
-export function usedCommand(audit: AuditEntry[], command: string): boolean {
+export function usedCommand(audit: readonly AuditEntry[], command: string): boolean {
   return audit.some((e) => e.command === command);
 }

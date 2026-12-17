@@ -133,7 +133,66 @@ test("obsidian shim runs real task-center CLI commands with deterministic clock"
     assert.match(qOut, /^ok\s+/);
     const qList = JSON.parse(runObsidian(vault, ["task-center:query-list", "format=json"]));
     assert.ok(qList.some((v) => v.name === "Work Focus"));
+
+    // Deleting a builtin view stays deleted across CLI invocations
+    const delOut = runObsidian(vault, ["task-center:query-delete", "id=preset-dropped"]);
+    assert.match(delOut, /^ok\s+/);
+    const qListAfterDel = JSON.parse(runObsidian(vault, ["task-center:query-list", "hidden=true", "format=json"]));
+    assert.equal(qListAfterDel.some((v) => v.id === "preset-dropped"), false);
   } finally {
     fs.rmSync(vault, { recursive: true, force: true });
+  }
+});
+
+test("eval vault fixture invariants hold under the real task-center CLI", () => {
+  const fixtureDir = path.resolve(__dirname, "..", "fixtures", "vault");
+  const tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), "tc-fixture-check-"));
+  fs.cpSync(fixtureDir, tmpVault, { recursive: true });
+  try {
+    const mdFiles = JSON.parse(runObsidian(tmpVault, ["files", "format=json"]));
+    assert.ok(mdFiles.length >= 100, `expected >= 100 markdown notes, got ${mdFiles.length}`);
+
+    const meetings = JSON.parse(runObsidian(tmpVault, ["files", "folder=Meetings", "format=json"]));
+    assert.equal(meetings.length, 8);
+
+    const allTasks = JSON.parse(runObsidian(tmpVault, ["task-center:list", "all", "format=json"]));
+    const openTasks = JSON.parse(runObsidian(tmpVault, ["task-center:list", "status=open", "format=json"]));
+    const defaultList = JSON.parse(runObsidian(tmpVault, ["task-center:list", "format=json"]));
+
+    assert.ok(allTasks.length >= 180, `expected >= 180 total tasks, got ${allTasks.length}`);
+    assert.ok(openTasks.length >= 80, `expected >= 80 open tasks, got ${openTasks.length}`);
+    assert.equal(defaultList.length, 20, "default list must trigger 20-item truncation");
+
+    // Fenced codeblock fake tasks in Knowledge/ must not be parsed
+    assert.equal(
+      allTasks.some((t) => t.path.startsWith("Knowledge/") || t.path.startsWith("Reading/") || t.path.startsWith("Life/")),
+      false,
+      "background non-task folders must yield zero parsed tasks",
+    );
+
+    // Overdue ground truth
+    const overdueWork = JSON.parse(runObsidian(tmpVault, ["task-center:list", "overdue", "tag=#work", "format=json"]));
+    assert.equal(overdueWork.length, 4);
+    const overduePersonal = JSON.parse(runObsidian(tmpVault, ["task-center:list", "overdue", "tag=#personal", "format=json"]));
+    assert.equal(overduePersonal.length, 3);
+
+    // #ops open count > 20 and includes callout task
+    const openOps = JSON.parse(runObsidian(tmpVault, ["task-center:list", "status=open", "tag=#ops", "format=json"]));
+    assert.equal(openOps.length, 24);
+    assert.ok(openOps.some((t) => t.title.includes("验证泛域名证书轮换告警") && t.path === "Projects/Billing-Sync.md"));
+
+    // Cross-bullet subtask parent linkage
+    const alertChild = allTasks.find((t) => t.title.includes("补齐告警静默回归用例"));
+    const alertParent = allTasks.find((t) => t.title.includes("升级告警路由规则"));
+    assert.ok(alertChild && alertParent);
+    assert.equal(alertChild.parent_id, alertParent.id);
+
+    // Unscheduled active #mobile tasks across 3 files
+    const unschedMobile = JSON.parse(
+      runObsidian(tmpVault, ["task-center:list", "status=open", "scheduled=unscheduled", "tag=#mobile", "format=json"]),
+    );
+    assert.equal(unschedMobile.length, 3);
+  } finally {
+    fs.rmSync(tmpVault, { recursive: true, force: true });
   }
 });
