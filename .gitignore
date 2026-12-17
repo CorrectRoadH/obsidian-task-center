@@ -3,6 +3,7 @@ main.js
 main.js.map
 styles.css
 data.json
+!evals/fixtures/vault/.obsidian/plugins/task-center/data.json
 .DS_Store
 ._*
 *.log
