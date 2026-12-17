@@ -1456,7 +1456,7 @@ export class TaskCenterView extends ItemView {
         heading.onclick = () => {
           if (rows.hidden) this.collapsedGroups.delete(groupKey);
           else this.collapsedGroups.add(groupKey);
-          show(rows.hidden);
+          show(Boolean(rows.hidden));
         };
         const parentOf = group.period
           ? (id: string) => this.tree.ancestors(roots.get(id)!).at(-1)

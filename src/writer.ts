@@ -329,8 +329,12 @@ export interface AddTaskOpts {
   inboxFallback?: string;
 }
 
+function formatNow(pattern: string): string {
+  return (moment as unknown as () => { format(fmt: string): string })().format(pattern);
+}
+
 function todayFilename(folder: string, format?: string): string {
-  const name = moment().format(format || "YYYY-MM-DD") + ".md";
+  const name = formatNow(format || "YYYY-MM-DD") + ".md";
   return normalizePath(folder ? `${folder}/${name}` : name);
 }
 
@@ -409,7 +413,7 @@ export async function addTask(
       targetPath = todayFilename(dnOpts.folder, dnOpts.format);
       if (dnOpts.template && !app.vault.getAbstractFileByPath(targetPath)) {
         const templateFile = app.vault.getAbstractFileByPath(dnOpts.template.endsWith(".md") ? dnOpts.template : `${dnOpts.template}.md`);
-        if (templateFile instanceof TFile) template = (await app.vault.cachedRead(templateFile)).replace(/\{\{date(?::([^}]+))?\}\}/g, (_match, format: string | undefined) => moment().format(format || dnOpts.format || "YYYY-MM-DD")).replace(/\{\{time(?::([^}]+))?\}\}/g, (_match, format: string | undefined) => moment().format(format || "HH:mm"));
+        if (templateFile instanceof TFile) template = (await app.vault.cachedRead(templateFile)).replace(/\{\{date(?::([^}]+))?\}\}/g, (_match, format: string | undefined) => formatNow(format || dnOpts.format || "YYYY-MM-DD")).replace(/\{\{time(?::([^}]+))?\}\}/g, (_match, format: string | undefined) => formatNow(format || "HH:mm"));
       }
     }
   }
