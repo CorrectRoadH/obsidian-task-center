@@ -209,6 +209,7 @@ export const taskCenterSandbox = instaboxSandbox({
     shell({
       id: "reset-obsidian-audit-log",
       label: "清理 CLI 审计日志",
+      user: "root",
       command: `rm -f ${AUDIT_LOG_PATH}`,
       changeFrequency: changeFrequency.frequent,
       requires: [EVAL_VAULT_CAPABILITY],
