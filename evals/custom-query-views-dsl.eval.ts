@@ -76,13 +76,13 @@ export default defineScoreEval({
         "format=json",
       ]);
       const runJson = JSON.parse(runRes.stdout) as {
-        areas?: Array<{ title?: string; type?: string; model?: { tasks?: Array<{ title: string }> } }>;
+        areas?: Array<{ title?: string; model?: { type?: string; tasks?: Array<{ title: string }> } }>;
       };
       const focusArea = runJson.areas?.find((a) => a.title === "高优待办") ?? runJson.areas?.[0];
       const weekArea = runJson.areas?.find((a) => a.title === "本周排期");
       const focusTitles = (focusArea?.model?.tasks ?? []).map((x) => x.title);
 
-      t.check(weekArea?.type, equals("week")).score(4).label("右侧「本周排期」为 week 视图类型");
+      t.check(weekArea?.model?.type, equals("week")).score(4).label("右侧「本周排期」为 week 视图类型");
       t.check(focusTitles.length, equals(21))
         .score(14)
         .label("「高优待办」在大库中精准命中全部 21 条任务（排除 #waiting、终态继承与代码块示例）");
