@@ -48,10 +48,11 @@ export default defineScoreEval({
 
     // 1. API-Gateway 同名任务正确更新且遵循 Dataview 写入偏好
     const backendUpgrade = findTask(tasks, "升级数据库驱动", "Projects/API-Gateway.md");
+    const backendUpgradeLine = apiRaw.split(/\r?\n/).find((line) => line.includes("升级数据库驱动")) ?? "";
     t.check(backendUpgrade?.scheduled, equals("2026-05-19")).score(14).label("API-Gateway 升级数据库驱动改期到 2026-05-19");
     t.check(backendUpgrade?.tags.includes("#p0") ?? false, equals(true)).score(10).label("API-Gateway 升级数据库驱动添加 #p0");
-    t.check(apiRaw, includes("[scheduled:: 2026-05-19]")).score(12).label("遵循插件 Dataview 偏好写出 [scheduled:: 2026-05-19]");
-    t.check(apiRaw, not(includes("⏳ 2026-05-19"))).score(8).label("移除被替换字段的旧 emoji 写法");
+    t.check(backendUpgradeLine, includes("[scheduled:: 2026-05-19]")).score(12).label("遵循插件 Dataview 偏好写出 [scheduled:: 2026-05-19]");
+    t.check(backendUpgradeLine, not(includes("⏳"))).score(8).label("移除被替换字段的旧 emoji 写法");
 
     // 2. Data-Analytics 与 Archive 里的同名任务完全未动
     const analyticsUpgrade = findTask(tasks, "升级数据库驱动", "Projects/Data-Analytics.md");
