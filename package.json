@@ -29,7 +29,7 @@
   "author": "CorrectRoadH",
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^20.11.0",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "marked": "^18.4.2",
     "niceeval": "0.23.1-canary.168",
