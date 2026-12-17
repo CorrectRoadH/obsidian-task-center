@@ -47,7 +47,7 @@
 `experiments/` 按「同一模型无 skill 基线 vs 挂载 `skills/obsidian-task-center`」成对配置：
 
 - `codex-astra-baseline` / `codex-astra-with-skill`：`gpt-6.3-astra`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
-- `codex-gpt54mini-baseline` / `codex-gpt54mini-with-skill`：`gpt-5.4-mini`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
+- `codex-luna-baseline` / `codex-luna-with-skill`：`gpt-6-luna`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
 - `codex-deepseek-baseline` / `codex-deepseek-with-skill`：优先 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（`group/deepseek-v4-1-flash`），未配置时自动回退 `OPENCODE_API_KEY`（`deepseek-v4.1-flash`）
 - `codex-muse-baseline` / `codex-muse-with-skill`：优先 `MAGPIE_API_KEY`（`group/muse-ember-1.1`），未配置时回退 `OPENCODE_API_KEY`（`muse-ember-1.1`）
 - `codex-swe21-baseline` / `codex-swe21-with-skill`：经 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（默认 `devin/swe-2-1`，可用 `MAGPIE_SWE_MODEL` 覆盖）
