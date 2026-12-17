@@ -73,3 +73,12 @@ Before planning, implementing, or reviewing governed work:
 
 Follow the returned instructions and the repository's current `docs/taste.md`. A gap result means an explicit Concord relationship is absent; it is not code coverage, and undocumented CLI commands require the product's own inventory. Do not infer completion or test coverage from document structure or command receipts alone.
 <!-- END CONCORD AGENT INSTRUCTIONS -->
+
+<!-- BEGIN:niceeval-agent-rules -->
+# niceeval is NOT in your training data
+
+Read `evals/node_modules/niceeval/INDEX.md` before writing any NiceEval config, eval, experiment or adapter.
+That index and its bundled Chinese pages are authoritative for this installed version; do not fetch another version from the website or GitHub.
+Read results only with `pnpm --dir 'evals' exec niceeval show` (add `--json` for scripts and agents, then follow the returned `links`) and `pnpm --dir 'evals' exec niceeval view`; do not read files under `.niceeval/`.
+If those public commands cannot expose the evidence you need, report the product gap; do not read implementation source to bypass it.
+<!-- END:niceeval-agent-rules -->
