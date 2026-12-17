@@ -16,14 +16,31 @@ import { AUDIT_LOG_PATH } from "./vault.ts";
 loadRepoEnv();
 
 const CODEX_BASE_URL = process.env.CODEX_BASE_URL?.trim();
+const MAGPIE_BASE_URL = process.env.MAGPIE_BASE_URL?.trim() || "https://magpie.350124.xyz/v1";
+const OPENCODE_GO_OPENAI_BASE_URL = "https://opencode.ai/inference/go/openai/v1";
 
 export const EVAL_VAULT_DIR = path.resolve(__dirname, "..", "fixtures", "vault");
 export const EVAL_VAULT_CAPABILITY = "eval-vault";
 
-export function createCodexAdapter(options: { withSkill: boolean }) {
+export interface CodexAdapterOptions {
+  withSkill: boolean;
+  apiKey?: string | (() => string);
+  baseUrl?: string | (() => string | undefined);
+  headers?: Readonly<Record<string, string>> | (() => Readonly<Record<string, string>>);
+}
+
+export function createCodexAdapter(options: CodexAdapterOptions) {
+  const baseUrl = options.baseUrl !== undefined ? options.baseUrl : CODEX_BASE_URL;
+  const headers =
+    options.headers !== undefined
+      ? options.headers
+      : options.baseUrl === undefined
+        ? cloudflareAccessHeaders()
+        : undefined;
   return codexAgent({
-    ...(CODEX_BASE_URL ? { baseUrl: CODEX_BASE_URL } : {}),
-    ...(cloudflareAccessHeaders() ? { headers: cloudflareAccessHeaders() } : {}),
+    ...(options.apiKey !== undefined ? { apiKey: options.apiKey } : {}),
+    ...(baseUrl ? { baseUrl } : {}),
+    ...(headers ? { headers } : {}),
     ...(options.withSkill
       ? {
           skills: [
@@ -35,6 +52,37 @@ export function createCodexAdapter(options: { withSkill: boolean }) {
         }
       : {}),
   });
+}
+
+/**
+ * 优先使用 Magpie 网关（`MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`），
+ * 未配置 `MAGPIE_API_KEY` 时自动回退到 OpenCode Go OpenAI Responses 兼容入口（`OPENCODE_API_KEY`）。
+ */
+export function resolveMagpieOrOpenCodeModel(opts: {
+  magpieModel: string;
+  opencodeModel: string;
+}): {
+  provider: "magpie" | "opencode-go";
+  model: string;
+  apiKey: () => string;
+  baseUrl: string;
+} {
+  loadRepoEnv();
+  const magpieKey = process.env.MAGPIE_API_KEY?.trim();
+  if (magpieKey) {
+    return {
+      provider: "magpie",
+      model: opts.magpieModel,
+      apiKey: () => process.env.MAGPIE_API_KEY?.trim() ?? "",
+      baseUrl: MAGPIE_BASE_URL,
+    };
+  }
+  return {
+    provider: "opencode-go",
+    model: opts.opencodeModel,
+    apiKey: () => process.env.OPENCODE_API_KEY?.trim() ?? "",
+    baseUrl: OPENCODE_GO_OPENAI_BASE_URL,
+  };
 }
 
 export interface VaultOverlayOptions {
