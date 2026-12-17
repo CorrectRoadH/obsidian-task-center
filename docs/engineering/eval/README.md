@@ -38,6 +38,9 @@
 | `mixed-format-and-error-recovery.eval.ts` | 同名任务三方消歧（后端、数据分析、归档）、Dataview 写入偏好覆盖旧 emoji、清空截止日期、Daily Notes 关闭时回退建卡 |
 | `multi-turn-sprint-planning.eval.ts` | 多轮对话第一轮严格零写入（工作区与命令双重校验）、第二轮按确认精确排期、拆分子任务与放弃项 |
 | `large-vault-inventory-and-noise-filtering.eval.ts` | 大库全量 `#ops` 精确盘点（过滤代码块、归档与 `#dropped` 列表项）、更新 Callout 任务与跨普通列表子任务、批量排期与零误伤 |
+| `advanced-query-layouts-and-updates.eval.ts` | 复杂嵌套布局（周历 + 瀑布流待排期托盘 + `drop` 放弃区）、2×2 四象限布尔标签表达式、热更新内置今日视图与指定 `anchor=` 投影 |
+| `project-bootstrap-content-and-dashboard.eval.ts` | 新建带 frontmatter 与双链的项目文档、构建三层父子孙任务树、跨文件收拢收件箱任务、分配持久编号并建专属视图 |
+| `ambiguous-refs-conflict-and-multi-ops.eval.ts` | 已完成任务撤回（清除完成日期）、重复规则任务改名保留 `🔁` 元数据、日期区间视图核验、跨时间窗统计对比与防重新建 |
 
 ## 运行与验证
 
