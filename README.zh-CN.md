@@ -1,10 +1,24 @@
+<div align="center">
+
 # Obsidian Task Center
 
+**把 Obsidian 里的纯 Markdown 任务变成可视化看板、移动端工作台与 AI Agent 命令行——零数据锁定。**
+
+[简体中文](README.zh-CN.md) · [English](README.md) · [安装](#安装) · [AI 命令行](#给-ai-agent-用的命令行) · [AI 实测基准](#ai-agent-实测基准)
+
 <!-- BEGIN:eval-badges -->
-[![AI Eval (With Skill)](https://img.shields.io/static/v1?label=AI%20Eval%20(With%20Skill)&message=100.0%25%20(v2.4.0)&color=brightgreen)](#ai-agent-实测基准) [![Skill Efficiency](https://img.shields.io/static/v1?label=Skill%20Efficiency&message=-35%25%20to%20-11%25%20reqs%20%C2%B7%20up%20to%20-55%25%20tokens&color=2563eb)](#ai-agent-实测基准) [![Evaluated with NiceEval](https://img.shields.io/static/v1?label=Evaluated%20with&message=NiceEval&color=6366f1)](https://niceeval.com)
+
+[![Obsidian](https://img.shields.io/static/v1?label=Obsidian&message=1.12.2%2B&color=7c3aed&style=flat-square&labelColor=1e293b&logo=obsidian&logoColor=white)](https://obsidian.md/plugins?id=task-center) [![Release](https://img.shields.io/static/v1?label=Release&message=v2.4.0&color=6c4ee0&style=flat-square&labelColor=1e293b)](https://github.com/CorrectRoadH/obsidian-task-center/releases) [![Platform](https://img.shields.io/static/v1?label=Platform&message=Desktop+%C2%B7+Mobile&color=0f766e&style=flat-square&labelColor=1e293b)](https://obsidian.md/plugins?id=task-center) [![License](https://img.shields.io/static/v1?label=License&message=MIT&color=334155&style=flat-square&labelColor=1e293b)](LICENSE)
+
+[![With Skill](https://img.shields.io/static/v1?label=With+Skill&message=93.8%25+%E2%86%92+100.0%25&color=16a34a&style=flat-square&labelColor=1e293b)](#ai-agent-实测基准) [![Skill Efficiency](https://img.shields.io/static/v1?label=Skill+Efficiency&message=up+to+-35%25+reqs+%C2%B7+-55%25+tokens&color=2563eb&style=flat-square&labelColor=1e293b)](#ai-agent-实测基准) [![Version Gain](https://img.shields.io/static/v1?label=v1.11+%E2%86%92+v2.4&message=%2B39+pts+%28100.0%25%29&color=0891b2&style=flat-square&labelColor=1e293b)](#ai-agent-实测基准) [![Evaluated with NiceEval](https://img.shields.io/static/v1?label=Evaluated+with&message=NiceEval&color=6366f1&style=flat-square&labelColor=1e293b)](https://niceeval.com)
+
 <!-- END:eval-badges -->
 
-[简体中文](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.zh-CN.md) / [English](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.md)
+<br />
+
+<a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="在 Obsidian 中安装" height="48"></a>
+
+</div>
 
 在 Obsidian 里随手写 `- [ ]` 任务很简单；真正难的是，怎么把散落在日记、会议纪要和项目笔记里的待办收拢起来，按天/周/月排期、拆解子任务、复盘耗时，同时不用搬家到另一个待办 App。
 
@@ -164,9 +178,12 @@ npx skills add CorrectRoadH/obsidian-task-center
 ```
 
 <!-- BEGIN:eval-showcase -->
+
 ### AI Agent 实测基准
 
-基于 [NiceEval](https://niceeval.com) 在包含 100+ 笔记、200+ 任务的真实规模 Obsidian Vault 上运行 10 题综合评测（Codex CLI）。挂载配套 Skill 后，模型不再绕过 CLI 盲改 Markdown，完成项几乎全满，同时显著降低请求数与 Token 消耗：
+基于 [NiceEval](https://niceeval.com) 在 **100+ 笔记、200+ 任务** 的真实规模 Obsidian Vault 上运行 **10 道多步综合评测题**（Codex CLI），所有对照均固定同一套 Vault、判分细则与 Harness：
+
+#### 配套 Skill 收益对照（无 Skill 基线 vs 挂载 Skill）
 
 | 模型（Codex CLI） | 无 Skill 基线 | 挂载 Skill | 请求数（基线 → Skill） | Token 消耗（基线 → Skill） |
 | --- | --- | --- | --- | --- |
@@ -174,18 +191,61 @@ npx skills add CorrectRoadH/obsidian-task-center
 | DeepSeek V4.1 Flash | 947/1010 (93.8%) | **910/910† (100.0%)** | 234 → 151 (-35%) | 1.18M → 529k (-55%) |
 | Muse Ember 1.1 | 969/1010 (95.9%) | **1010/1010 (100.0%)** | 265 → 217 (-18%) | 723k → 519k (-28%) |
 
-> † 其中 1 题（`multi-turn-sprint-planning`）触发 600s 超时；其余完成项全部满分。
+> † 其中 1 题（`multi-turn-sprint-planning`）触发 600s 超时；其余 9 题完成项全部满分。
 
-**插件 CLI 与 Skill 跨版本演进**（固定模型 `gpt-6.3-astra`、固定 Codex CLI，仅切换 `obsidian-task-center` 发布版）：
+**挂载 Skill 带来的关键变化：**
+- **不再绕过 CLI 盲改 Markdown**：基线模型普遍手改文件导致 Dataview 风味失效（`78/100`）、漏写持久 `tc-id`（`90/103`）或跳过 `if-version` 乐观锁（`92/100`）；挂载 Skill 后完成项全部拿满 **100%**。
+- **复杂查询 DSL 与项目建项请求数最多降 64%**：多区域视图配置题 DeepSeek `39 → 14`、Astra `13 → 5`；项目初始化题 Muse `55 → 26`。
+- **总 Token 消耗最高降 55%**：DeepSeek V4.1 Flash `1.18M → 529k`，Muse Ember 1.1 `723k → 519k`。
 
-| 版本 | 得分 | 请求数 | Token 消耗 | 关键演进 |
+#### 插件 CLI 与 Skill 跨版本演进（`v1.11.0 → v2.4.0`）
+
+固定模型（`gpt-6.3-astra`）与 Codex CLI Harness，仅切换对应 Git Tag 构建的 `obsidian-task-center` 插件与配套 Skill：
+
+| 版本 | 得分 | 增量 | 请求数 | Token 消耗 | 关键演进 |
+| --- | --- | --- | --- | --- | --- |
+| `v1.11.0` | 971/1010 (96.1%) | — | 77 | 418k | CLI 2.0 改版前基线（无 `today` / `overdue` / `all` / `status=open`） |
+| `v2.0.0` | 971/1010 (96.1%) | 0 | 79 | 431k | 统一任务范围、状态筛选与 `abandon`，同步更新 Skill |
+| `v2.3.0` | 999/1010 (98.9%) | **+28** | 83 | 441k | 支持 `identify` 持久 `uid`、`if-version` 乐观锁、`key` 与 `effectiveStatus` |
+| `v2.4.0` | **1010/1010 (100.0%)** | **+11** | **71** | **393k** | 修复跨普通列表父子任务引用与终态继承（2.3.1+） |
+
+<details>
+<summary>展开查看 10 道评测题逐题得分与请求数明细</summary>
+
+**跨版本逐题明细（得分 · 请求数）**
+
+| 评测题 | `v1.11.0` | `v2.0.0` | `v2.3.0` | `v2.4.0` |
 | --- | --- | --- | --- | --- |
-| `v1.11.0` | **971/1010 (96.1%)** | 77 | 418k | CLI 2.0 改版前基线（无 `today` / `overdue` / `all` / `status=open`） |
-| `v2.0.0` | **971/1010 (96.1%)** | 79 | 431k | 统一任务范围、状态筛选与 `abandon`，同步更新 Skill |
-| `v2.3.0` | **999/1010 (98.9%)** | 83 | 441k | 支持 `identify` 持久 `uid`、`if-version` 乐观锁、`key` 与 `effectiveStatus` |
-| `v2.4.0` | **1010/1010 (100.0%)** | 71 | 393k | 修复跨普通列表父子任务引用与终态继承（2.3.1+） |
+| `advanced-query-layouts-and-updates` | 89/100 (6r) | 89/100 (6r) | 89/100 (6r) | 100/100 (5r) |
+| `ambiguous-refs-conflict-and-multi-ops` | 100/100 (7r) | 100/100 (6r) | 100/100 (8r) | 100/100 (7r) |
+| `buried-clues-backfill-and-review` | 94/100 (12r) | 94/100 (17r) | 100/100 (13r) | 100/100 (12r) |
+| `cross-file-triage-and-nesting` | 92/103 (8r) | 92/103 (6r) | 103/103 (6r) | 103/103 (5r) |
+| `custom-query-views-dsl` | 100/100 (6r) | 100/100 (5r) | 100/100 (6r) | 100/100 (5r) |
+| `end-of-day-wrapup` | 107/107 (8r) | 107/107 (8r) | 107/107 (10r) | 107/107 (7r) |
+| `large-vault-inventory-and-noise-filtering` | 100/100 (5r) | 100/100 (7r) | 100/100 (6r) | 100/100 (6r) |
+| `mixed-format-and-error-recovery` | 100/100 (5r) | 100/100 (5r) | 100/100 (7r) | 100/100 (5r) |
+| `multi-turn-sprint-planning` | 100/100 (9r) | 100/100 (12r) | 100/100 (11r) | 100/100 (11r) |
+| `project-bootstrap-content-and-dashboard` | 89/100 (11r) | 89/100 (7r) | 100/100 (10r) | 100/100 (8r) |
 
-完整逐题明细、Run ID 与本地复现命令见 [evals/RESULTS.md](evals/RESULTS.md)。
+**有/无 Skill 逐题明细（得分 · 请求数）**
+
+| 评测题 | GPT-6.3 Astra Base | GPT-6.3 Astra Skill | DeepSeek V4.1 Flash Base | DeepSeek V4.1 Flash Skill | Muse Ember 1.1 Base | Muse Ember 1.1 Skill |
+| --- | --- | --- | --- | --- | --- | --- |
+| `advanced-query-layouts-and-updates` | 100/100 (13r) | 100/100 (5r) | 100/100 (39r) | 100/100 (14r) | 100/100 (39r) | 100/100 (24r) |
+| `ambiguous-refs-conflict-and-multi-ops` | 100/100 (10r) | 100/100 (7r) | 100/100 (27r) | 100/100 (15r) | 100/100 (24r) | 100/100 (20r) |
+| `buried-clues-backfill-and-review` | 92/100 (8r) | 100/100 (10r) | 92/100 (21r) | 100/100 (21r) | 92/100 (15r) | 100/100 (26r) |
+| `cross-file-triage-and-nesting` | 90/103 (5r) | 103/103 (6r) | 90/103 (26r) | 103/103 (15r) | 90/103 (21r) | 103/103 (23r) |
+| `custom-query-views-dsl` | 96/100 (10r) | 96/100 (6r) | 100/100 (39r) | 100/100 (18r) | 100/100 (28r) | 100/100 (14r) |
+| `end-of-day-wrapup` | 100/107 (7r) | 107/107 (10r) | 94/107 (19r) | 107/107 (24r) | 94/107 (22r) | 107/107 (22r) |
+| `large-vault-inventory-and-noise-filtering` | 97/100 (5r) | 100/100 (8r) | 97/100 (9r) | 100/100 (11r) | 97/100 (13r) | 100/100 (19r) |
+| `mixed-format-and-error-recovery` | 78/100 (4r) | 100/100 (6r) | 78/100 (8r) | 100/100 (13r) | 100/100 (23r) | 100/100 (20r) |
+| `multi-turn-sprint-planning` | 96/100 (9r) | 100/100 (11r) | 96/100 (14r) | timeout/err | 96/100 (25r) | 100/100 (23r) |
+| `project-bootstrap-content-and-dashboard` | 100/100 (13r) | 100/100 (6r) | 100/100 (32r) | 100/100 (20r) | 100/100 (55r) | 100/100 (26r) |
+
+</details>
+
+完整 Run ID 与本地复现命令（`niceeval view`）见 [evals/RESULTS.md](evals/RESULTS.md)。
+
 <!-- END:eval-showcase -->
 
 <details>

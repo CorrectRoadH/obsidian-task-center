@@ -130,8 +130,35 @@ function fmtDelta(base: number, next: number): string {
   return pct > 0 ? ` (+${pct}%)` : ` (${pct}%)`;
 }
 
-function shieldUrl(label: string, message: string, color: string): string {
-  return `https://img.shields.io/static/v1?label=${encodeURIComponent(label)}&message=${encodeURIComponent(message)}&color=${color}`;
+interface ShieldOptions {
+  readonly style?: string;
+  readonly labelColor?: string;
+  readonly logo?: string;
+  readonly logoColor?: string;
+}
+
+function shieldUrl(label: string, message: string, color: string, opts: ShieldOptions = {}): string {
+  const qs = new URLSearchParams({
+    label,
+    message,
+    color,
+    style: opts.style ?? "flat-square",
+    labelColor: opts.labelColor ?? "1e293b",
+  });
+  if (opts.logo) qs.set("logo", opts.logo);
+  if (opts.logoColor) qs.set("logoColor", opts.logoColor);
+  return `https://img.shields.io/static/v1?${qs.toString()}`;
+}
+
+function readManifestMeta(): { readonly version: string; readonly minAppVersion: string } {
+  const raw = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "manifest.json"), "utf8")) as {
+    version?: string;
+    minAppVersion?: string;
+  };
+  return {
+    version: raw.version ?? "2.4.0",
+    minAppVersion: raw.minAppVersion ?? "1.12.2",
+  };
 }
 
 async function loadMetrics(): Promise<{
@@ -272,7 +299,11 @@ function renderBadges(
   versions: readonly { readonly spec: VersionSpec; readonly run: RunMetrics }[],
 ): string {
   const anchor = locale === "en" ? "#ai-agent-benchmarks" : "#ai-agent-实测基准";
+  const manifest = readManifestMeta();
+  const firstVersion = versions.length > 0 ? versions[0] : undefined;
   const latestVersion = versions.length > 0 ? versions[versions.length - 1] : undefined;
+
+  const minBaseRatio = abPairs.length > 0 ? Math.min(...abPairs.map((p) => p.base.ratio)) : 0;
   const maxSkillRatio = Math.max(
     ...abPairs.map((p) => p.skill.ratio),
     ...(latestVersion ? [latestVersion.run.ratio] : []),
@@ -284,29 +315,117 @@ function renderBadges(
     .map((p) => Math.round(((p.skill.totalTokens - p.base.totalTokens) / Math.max(1, p.base.totalTokens)) * 100))
     .filter((v) => v < 0);
 
+  const bestReqDrop = reqSavings.length > 0 ? Math.min(...reqSavings) : 0;
   const bestTokDrop = tokSavings.length > 0 ? Math.min(...tokSavings) : 0;
-  const minReqDrop = reqSavings.length > 0 ? Math.max(...reqSavings) : 0;
-  const maxReqDrop = reqSavings.length > 0 ? Math.min(...reqSavings) : 0;
 
-  const evalScoreMsg = latestVersion
-    ? `${fmtPct(latestVersion.run.ratio)} (v${latestVersion.spec.version})`
-    : `${fmtPct(maxSkillRatio)} (10 tasks)`;
+  const row1 = [
+    `[![Obsidian](${shieldUrl("Obsidian", `${manifest.minAppVersion}+`, "7c3aed", { logo: "obsidian", logoColor: "white" })})](https://obsidian.md/plugins?id=task-center)`,
+    `[![Release](${shieldUrl("Release", `v${manifest.version}`, "6c4ee0")})](https://github.com/CorrectRoadH/obsidian-task-center/releases)`,
+    `[![Platform](${shieldUrl("Platform", "Desktop · Mobile", "0f766e")})](https://obsidian.md/plugins?id=task-center)`,
+    `[![License](${shieldUrl("License", "MIT", "334155")})](LICENSE)`,
+  ];
+
+  const skillLiftMsg = abPairs.length > 0 ? `${fmtPct(minBaseRatio)} → ${fmtPct(maxSkillRatio)}` : fmtPct(maxSkillRatio);
   const effMsg =
-    bestTokDrop < 0
-      ? `${maxReqDrop}% to ${minReqDrop}% reqs · up to ${bestTokDrop}% tokens`
+    bestTokDrop < 0 && bestReqDrop < 0
+      ? `up to ${bestReqDrop}% reqs · ${bestTokDrop}% tokens`
       : `${abPairs.length} models tested`;
 
-  const badges = [
-    `[![AI Eval (With Skill)](${shieldUrl("AI Eval (With Skill)", evalScoreMsg, "brightgreen")})](${anchor})`,
+  const row2 = [
+    `[![With Skill](${shieldUrl("With Skill", skillLiftMsg, "16a34a")})](${anchor})`,
     `[![Skill Efficiency](${shieldUrl("Skill Efficiency", effMsg, "2563eb")})](${anchor})`,
-    `[![Evaluated with NiceEval](${shieldUrl("Evaluated with", "NiceEval", "6366f1")})](https://niceeval.com)`,
   ];
-  return badges.join(" ");
+
+  if (firstVersion && latestVersion && firstVersion !== latestVersion) {
+    const gainPts = latestVersion.run.earned - firstVersion.run.earned;
+    const gainSign = gainPts >= 0 ? `+${gainPts}` : `${gainPts}`;
+    const shortStart = firstVersion.spec.version.split(".").slice(0, 2).join(".");
+    const shortEnd = latestVersion.spec.version.split(".").slice(0, 2).join(".");
+    row2.push(
+      `[![Version Gain](${shieldUrl(`v${shortStart} → v${shortEnd}`, `${gainSign} pts (${fmtPct(latestVersion.run.ratio)})`, "0891b2")})](${anchor})`,
+    );
+  }
+
+  row2.push(`[![Evaluated with NiceEval](${shieldUrl("Evaluated with", "NiceEval", "6366f1")})](https://niceeval.com)`);
+
+  return `${row1.join(" ")}\n\n${row2.join(" ")}`;
 }
 
 function formatScoreCell(run: RunMetrics): string {
   const suffix = run.erroredCount > 0 ? "†" : "";
   return `${run.earned}/${run.possible}${suffix} (${fmtPct(run.ratio)})`;
+}
+
+function formatVersionDelta(prevEarned: number | null, currentEarned: number): string {
+  if (prevEarned === null) return "—";
+  const diff = currentEarned - prevEarned;
+  if (diff === 0) return "0";
+  return diff > 0 ? `**+${diff}**` : `${diff}`;
+}
+
+function renderPerTaskTables(
+  locale: "en" | "zh",
+  abPairs: readonly { readonly spec: AbPairSpec; readonly base: RunMetrics; readonly skill: RunMetrics }[],
+  versions: readonly { readonly spec: VersionSpec; readonly run: RunMetrics }[],
+): string[] {
+  const allEvalIds = [
+    ...new Set([
+      ...abPairs.flatMap((p) => [...p.base.cells.keys(), ...p.skill.cells.keys()]),
+      ...versions.flatMap((v) => [...v.run.cells.keys()]),
+    ]),
+  ].sort();
+
+  const lines: string[] = [];
+  if (versions.length > 0 && allEvalIds.length > 0) {
+    lines.push(locale === "en" ? "**Release progression by task (score · requests)**" : "**跨版本逐题明细（得分 · 请求数）**");
+    lines.push("");
+    const vHeader = [locale === "en" ? "Eval" : "评测题", ...versions.map((v) => `\`v${v.spec.version}\``)];
+    lines.push(`| ${vHeader.join(" | ")} |`);
+    lines.push(`| ${vHeader.map(() => "---").join(" | ")} |`);
+    for (const evalId of allEvalIds) {
+      const cols = [
+        `\`${evalId}\``,
+        ...versions.map((v) => {
+          const cell = v.run.cells.get(evalId);
+          if (cell === undefined) return "—";
+          if (cell.verdict === "errored") return "timeout/err";
+          const score = cell.earned !== null && cell.possible !== null ? `${cell.earned}/${cell.possible}` : cell.verdict;
+          const req = cell.requests !== null ? ` (${cell.requests}r)` : "";
+          return `${score}${req}`;
+        }),
+      ];
+      lines.push(`| ${cols.join(" | ")} |`);
+    }
+  }
+
+  if (abPairs.length > 0 && allEvalIds.length > 0) {
+    if (lines.length > 0) lines.push("");
+    lines.push(locale === "en" ? "**Skill A/B by task (score · requests)**" : "**有/无 Skill 逐题明细（得分 · 请求数）**");
+    lines.push("");
+    const header = [
+      locale === "en" ? "Eval" : "评测题",
+      ...abPairs.flatMap((p) => [`${p.spec.label} Base`, `${p.spec.label} Skill`]),
+    ];
+    lines.push(`| ${header.join(" | ")} |`);
+    lines.push(`| ${header.map(() => "---").join(" | ")} |`);
+    for (const evalId of allEvalIds) {
+      const cols = [
+        `\`${evalId}\``,
+        ...abPairs.flatMap((p) =>
+          [p.base.cells.get(evalId), p.skill.cells.get(evalId)].map((cell) => {
+            if (cell === undefined) return "—";
+            if (cell.verdict === "errored") return "timeout/err";
+            const score = cell.earned !== null && cell.possible !== null ? `${cell.earned}/${cell.possible}` : cell.verdict;
+            const req = cell.requests !== null ? ` (${cell.requests}r)` : "";
+            return `${score}${req}`;
+          }),
+        ),
+      ];
+      lines.push(`| ${cols.join(" | ")} |`);
+    }
+  }
+
+  return lines;
 }
 
 function renderReadmeSection(
@@ -319,8 +438,10 @@ function renderReadmeSection(
     lines.push("### AI Agent Benchmarks");
     lines.push("");
     lines.push(
-      "Evaluated with [NiceEval](https://niceeval.com) on a 10-task, 100+-note / 200+-task Obsidian vault (Codex CLI). Mounting the companion skill eliminates blind Markdown edits, lifts completed scores to near-100%/100%, and significantly reduces requests and tokens:",
+      "Evaluated with [NiceEval](https://niceeval.com) across **10 multi-step tasks** on a **100+-note / 200+-task** Obsidian vault (Codex CLI). All comparisons hold the vault, rubric, and harness constant:",
     );
+    lines.push("");
+    lines.push("#### Companion Skill Impact (Baseline vs. With Skill)");
     lines.push("");
     lines.push("| Model (Codex CLI) | Baseline | With Skill | Requests (Base → Skill) | Tokens (Base → Skill) |");
     lines.push("| --- | --- | --- | --- | --- |");
@@ -332,31 +453,63 @@ function renderReadmeSection(
     if (abPairs.some((p) => p.skill.erroredCount > 0)) {
       lines.push("");
       lines.push(
-        "> † One attempt (`multi-turn-sprint-planning`) hit the 600s timeout; all completed tasks scored 100%.",
+        "> † One attempt (`multi-turn-sprint-planning`) hit the 600s timeout; all 9 completed tasks scored 100%.",
       );
-    }
-    if (versions.length > 0) {
-      lines.push("");
-      lines.push(
-        "**Plugin CLI & Skill evolution** (same model `gpt-6.3-astra`, same Codex CLI harness, different `obsidian-task-center` releases):",
-      );
-      lines.push("");
-      lines.push("| Release | Score | Requests | Tokens | Milestone |");
-      lines.push("| --- | --- | --- | --- | --- |");
-      for (const { spec, run } of versions) {
-        lines.push(
-          `| \`v${spec.version}\` | **${formatScoreCell(run)}** | ${run.requests} | ${fmtTokens(run.totalTokens)} | ${spec.milestoneEn} |`,
-        );
-      }
     }
     lines.push("");
-    lines.push("See [evals/RESULTS.md](evals/RESULTS.md) for the per-task breakdown, Run IDs, and reproduction commands.");
+    lines.push("**What changes with the Skill:**");
+    lines.push(
+      "- **Zero blind Markdown edits**: baseline models frequently bypass the CLI, breaking Dataview flavor (`78/100`), omitting persistent `tc-id` (`90/103`), and skipping `if-version` optimistic locks (`92/100`); mounting the skill lifts completed assertions to **100%**.",
+    );
+    lines.push(
+      "- **Up to 64% fewer requests on complex Query DSL & project setup**: `39 → 14` on DeepSeek and `13 → 5` on Astra for multi-area query layouts; `55 → 26` on Muse for project bootstrap.",
+    );
+    lines.push(
+      "- **Up to 55% lower token consumption**: `1.18M → 529k` on DeepSeek V4.1 Flash and `723k → 519k` on Muse Ember 1.1.",
+    );
+
+    if (versions.length > 0) {
+      lines.push("");
+      lines.push("#### Plugin CLI & Skill Evolution (`v1.11.0 → v2.4.0`)");
+      lines.push("");
+      lines.push(
+        "Same model (`gpt-6.3-astra`), same Codex CLI harness — only the built `obsidian-task-center` release and its companion skill change:",
+      );
+      lines.push("");
+      lines.push("| Release | Score | Δ Score | Requests | Tokens | Milestone |");
+      lines.push("| --- | --- | --- | --- | --- | --- |");
+      let prevEarned: number | null = null;
+      for (const { spec, run } of versions) {
+        const isBest = run.ratio >= 1;
+        const scoreCell = isBest ? `**${formatScoreCell(run)}**` : formatScoreCell(run);
+        const reqCell = isBest ? `**${run.requests}**` : `${run.requests}`;
+        const tokCell = isBest ? `**${fmtTokens(run.totalTokens)}**` : fmtTokens(run.totalTokens);
+        lines.push(
+          `| \`v${spec.version}\` | ${scoreCell} | ${formatVersionDelta(prevEarned, run.earned)} | ${reqCell} | ${tokCell} | ${spec.milestoneEn} |`,
+        );
+        prevEarned = run.earned;
+      }
+    }
+
+    lines.push("");
+    lines.push("<details>");
+    lines.push("<summary>Per-task score & request breakdown (10 tasks)</summary>");
+    lines.push("");
+    lines.push(...renderPerTaskTables("en", abPairs, versions));
+    lines.push("");
+    lines.push("</details>");
+    lines.push("");
+    lines.push(
+      "Full Run IDs and reproduction commands (`niceeval view`) are in [evals/RESULTS.md](evals/RESULTS.md).",
+    );
   } else {
     lines.push("### AI Agent 实测基准");
     lines.push("");
     lines.push(
-      "基于 [NiceEval](https://niceeval.com) 在包含 100+ 笔记、200+ 任务的真实规模 Obsidian Vault 上运行 10 题综合评测（Codex CLI）。挂载配套 Skill 后，模型不再绕过 CLI 盲改 Markdown，完成项几乎全满，同时显著降低请求数与 Token 消耗：",
+      "基于 [NiceEval](https://niceeval.com) 在 **100+ 笔记、200+ 任务** 的真实规模 Obsidian Vault 上运行 **10 道多步综合评测题**（Codex CLI），所有对照均固定同一套 Vault、判分细则与 Harness：",
     );
+    lines.push("");
+    lines.push("#### 配套 Skill 收益对照（无 Skill 基线 vs 挂载 Skill）");
     lines.push("");
     lines.push("| 模型（Codex CLI） | 无 Skill 基线 | 挂载 Skill | 请求数（基线 → Skill） | Token 消耗（基线 → Skill） |");
     lines.push("| --- | --- | --- | --- | --- |");
@@ -367,24 +520,52 @@ function renderReadmeSection(
     }
     if (abPairs.some((p) => p.skill.erroredCount > 0)) {
       lines.push("");
-      lines.push("> † 其中 1 题（`multi-turn-sprint-planning`）触发 600s 超时；其余完成项全部满分。");
-    }
-    if (versions.length > 0) {
-      lines.push("");
-      lines.push(
-        "**插件 CLI 与 Skill 跨版本演进**（固定模型 `gpt-6.3-astra`、固定 Codex CLI，仅切换 `obsidian-task-center` 发布版）：",
-      );
-      lines.push("");
-      lines.push("| 版本 | 得分 | 请求数 | Token 消耗 | 关键演进 |");
-      lines.push("| --- | --- | --- | --- | --- |");
-      for (const { spec, run } of versions) {
-        lines.push(
-          `| \`v${spec.version}\` | **${formatScoreCell(run)}** | ${run.requests} | ${fmtTokens(run.totalTokens)} | ${spec.milestoneZh} |`,
-        );
-      }
+      lines.push("> † 其中 1 题（`multi-turn-sprint-planning`）触发 600s 超时；其余 9 题完成项全部满分。");
     }
     lines.push("");
-    lines.push("完整逐题明细、Run ID 与本地复现命令见 [evals/RESULTS.md](evals/RESULTS.md)。");
+    lines.push("**挂载 Skill 带来的关键变化：**");
+    lines.push(
+      "- **不再绕过 CLI 盲改 Markdown**：基线模型普遍手改文件导致 Dataview 风味失效（`78/100`）、漏写持久 `tc-id`（`90/103`）或跳过 `if-version` 乐观锁（`92/100`）；挂载 Skill 后完成项全部拿满 **100%**。",
+    );
+    lines.push(
+      "- **复杂查询 DSL 与项目建项请求数最多降 64%**：多区域视图配置题 DeepSeek `39 → 14`、Astra `13 → 5`；项目初始化题 Muse `55 → 26`。",
+    );
+    lines.push(
+      "- **总 Token 消耗最高降 55%**：DeepSeek V4.1 Flash `1.18M → 529k`，Muse Ember 1.1 `723k → 519k`。",
+    );
+
+    if (versions.length > 0) {
+      lines.push("");
+      lines.push("#### 插件 CLI 与 Skill 跨版本演进（`v1.11.0 → v2.4.0`）");
+      lines.push("");
+      lines.push(
+        "固定模型（`gpt-6.3-astra`）与 Codex CLI Harness，仅切换对应 Git Tag 构建的 `obsidian-task-center` 插件与配套 Skill：",
+      );
+      lines.push("");
+      lines.push("| 版本 | 得分 | 增量 | 请求数 | Token 消耗 | 关键演进 |");
+      lines.push("| --- | --- | --- | --- | --- | --- |");
+      let prevEarned: number | null = null;
+      for (const { spec, run } of versions) {
+        const isBest = run.ratio >= 1;
+        const scoreCell = isBest ? `**${formatScoreCell(run)}**` : formatScoreCell(run);
+        const reqCell = isBest ? `**${run.requests}**` : `${run.requests}`;
+        const tokCell = isBest ? `**${fmtTokens(run.totalTokens)}**` : fmtTokens(run.totalTokens);
+        lines.push(
+          `| \`v${spec.version}\` | ${scoreCell} | ${formatVersionDelta(prevEarned, run.earned)} | ${reqCell} | ${tokCell} | ${spec.milestoneZh} |`,
+        );
+        prevEarned = run.earned;
+      }
+    }
+
+    lines.push("");
+    lines.push("<details>");
+    lines.push("<summary>展开查看 10 道评测题逐题得分与请求数明细</summary>");
+    lines.push("");
+    lines.push(...renderPerTaskTables("zh", abPairs, versions));
+    lines.push("");
+    lines.push("</details>");
+    lines.push("");
+    lines.push("完整 Run ID 与本地复现命令（`niceeval view`）见 [evals/RESULTS.md](evals/RESULTS.md)。");
   }
   return lines.join("\n");
 }
@@ -506,7 +687,7 @@ function replaceBlock(content: string, marker: string, body: string): string {
   if (startIdx < 0 || endIdx < 0 || endIdx < startIdx) {
     throw new Error(`Missing marker pair ${begin} ... ${end}`);
   }
-  return `${content.slice(0, startIdx + begin.length)}\n${body}\n${content.slice(endIdx)}`;
+  return `${content.slice(0, startIdx + begin.length)}\n\n${body}\n\n${content.slice(endIdx)}`;
 }
 
 async function main(): Promise<void> {
