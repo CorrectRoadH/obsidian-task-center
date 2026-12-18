@@ -67,6 +67,50 @@ Bring tasks from daily notes, meeting notes, and project pages together. Drag ca
 - **Review your estimates.** Record `[estimate:: 90m]` and `[actual:: 75m]` on tasks and compare totals in each area's header.
 - **Build custom views.** Combine lists, grids, week and month calendars, and drop zones using the visual editor or Query DSL. Filter, group, and sort each area independently to see work and personal tasks side by side.
 
+<!-- BEGIN:eval-showcase -->
+
+## AI Agent Benchmarks
+
+Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** Obsidian vault (Codex CLI). Both setups receive the exact same vault, natural-language requests, and pure outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/product-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/product-en-light.svg">
+  <img alt="AI Agent Product Benchmark: Vanilla Obsidian vs. Obsidian + Task Center" src="assets/benchmarks/product-en-light.svg">
+</picture>
+</p>
+
+**Key findings:**
+- **Higher accuracy on fast everyday models (GPT-6 Luna)**: lifts multi-file triage and weekly review from **93.2% (4/6 perfect)** to **100.0% (6/6 perfect)** while cutting output tokens by **−22%**.
+- **Faster execution with fewer generated scripts (GPT-6.3 Astra)**: even when a frontier coding model achieves 100.0% in vanilla Obsidian by writing ad-hoc parsers, Task Center cuts output tokens by **−14%** and speeds up all 6 tasks (**−9%** wall time).
+- **Zero collateral note damage**: structured task writes preserve wikilinks (`[[...]]`), block IDs (`^id`), Callout `> ` prefixes, and unrelated notes across the vault.
+
+<details>
+<summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-en-light.svg">
+  <img alt="Companion Skill A/B Benchmark (Strict Same-Model Paired Tasks)" src="assets/benchmarks/skill-ab-en-light.svg">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-en-light.svg">
+  <img alt="Plugin CLI &amp; Skill Evolution (v1.11 to v2.4)" src="assets/benchmarks/evolution-en-light.svg">
+</picture>
+</p>
+
+</details>
+
+Full per-task breakdowns, Run IDs, and reproduction commands (`niceeval view`) are in [evals/RESULTS.md](evals/RESULTS.md).
+
+<!-- END:eval-showcase -->
+
 ## Familiar workflows from other tools
 
 | Tool | What you can do in Task Center |
@@ -151,44 +195,6 @@ Install the companion AI skill so your agent (e.g. Claude Code) knows the full c
 ```bash
 npx skills add CorrectRoadH/obsidian-task-center
 ```
-
-<!-- BEGIN:eval-showcase -->
-
-### AI Agent Benchmarks
-
-Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** Obsidian vault (Codex CLI). Both setups receive the exact same vault, natural-language requests, and pure outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/product-en-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/product-en-light.svg">
-  <img alt="AI Agent Product Benchmark: Vanilla Obsidian vs. Obsidian + Task Center" src="assets/benchmarks/product-en-light.svg" width="100%">
-</picture>
-
-**Key findings:**
-- **Higher accuracy on fast everyday models (GPT-6 Luna)**: lifts multi-file triage and weekly review from **93.2% (4/6 perfect)** to **100.0% (6/6 perfect)** while cutting output tokens by **−22%**.
-- **Faster execution with fewer generated scripts (GPT-6.3 Astra)**: even when a frontier coding model achieves 100.0% in vanilla Obsidian by writing ad-hoc parsers, Task Center cuts output tokens by **−14%** and speeds up all 6 tasks (**−9%** wall time).
-- **Zero collateral note damage**: structured task writes preserve wikilinks (`[[...]]`), block IDs (`^id`), Callout `> ` prefixes, and unrelated notes across the vault.
-
-<details>
-<summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-en-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-en-light.svg">
-  <img alt="Companion Skill A/B Benchmark (Strict Same-Model Paired Tasks)" src="assets/benchmarks/skill-ab-en-light.svg" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-en-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-en-light.svg">
-  <img alt="Plugin CLI &amp; Skill Evolution (v1.11 to v2.4)" src="assets/benchmarks/evolution-en-light.svg" width="100%">
-</picture>
-
-</details>
-
-Full per-task breakdowns, Run IDs, and reproduction commands (`niceeval view`) are in [evals/RESULTS.md](evals/RESULTS.md).
-
-<!-- END:eval-showcase -->
 
 <details>
 <summary>Migrating CLI usage to 2.0</summary>

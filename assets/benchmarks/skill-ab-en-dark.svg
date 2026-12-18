@@ -1,54 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="338" viewBox="0 0 820 338" role="img" aria-label="Companion Skill Impact (Strict Same-Model Paired Tasks)">
-  <rect x="0.5" y="0.5" width="819" height="337" rx="12" fill="#0d1117" stroke="#30363d"/>
-  <text x="28" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0f6fc">Companion Skill Impact (Strict Same-Model Paired Tasks)</text>
-  <text x="28" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">10-task development suite · 100+ notes · 200+ tasks · Task Center CLI enabled in both runs</text>
-  <text x="382.5" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">Paired score</text>
-  <text x="635" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">Requests</text>
-  <text x="742" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">Tokens</text>
-  <line x1="225.0" y1="94" x2="225.0" y2="288" stroke="#21262d" stroke-dasharray="3 3"/>
-  <text x="225.0" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">90%</text>
-  <line x1="382.5" y1="94" x2="382.5" y2="288" stroke="#21262d" stroke-dasharray="3 3"/>
-  <text x="382.5" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">95%</text>
-  <line x1="540.0" y1="94" x2="540.0" y2="288" stroke="#21262d" stroke-dasharray="3 3"/>
-  <text x="540.0" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">100%</text>
-  <text x="28" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">GPT-6.3 Astra</text>
-  <text x="28" y="143" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">10/10 scenarios completed</text>
-  <line x1="349.8" y1="128" x2="527.5" y2="128" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="349.8" cy="128" r="5.2" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
-  <circle cx="527.5" cy="128" r="5.8" fill="#a78bfa"/>
-  <text x="349.8" y="148" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">94.0%</text>
-  <text x="527.5" y="148" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#a78bfa">99.6%</text>
-  <text x="635" y="129" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−11%</text>
-  <text x="635" y="145" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">84 → 75</text>
-  <text x="742" y="129" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−2%</text>
-  <text x="742" y="145" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">414.2k → 407.8k</text>
-  <line x1="28" y1="164" x2="792" y2="164" stroke="#21262d"/>
-  <text x="28" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">Muse Ember 1.1</text>
-  <text x="28" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">10/10 scenarios completed</text>
-  <line x1="412.1" y1="194" x2="540.0" y2="194" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="412.1" cy="194" r="5.2" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
-  <circle cx="540.0" cy="194" r="5.8" fill="#a78bfa"/>
-  <text x="412.1" y="214" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">95.9%</text>
-  <text x="540.0" y="214" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#a78bfa">100.0%</text>
-  <text x="635" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−18%</text>
-  <text x="635" y="211" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">265 → 217</text>
-  <text x="742" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−28%</text>
-  <text x="742" y="211" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">723.2k → 519.0k</text>
-  <line x1="28" y1="230" x2="792" y2="230" stroke="#21262d"/>
-  <text x="28" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">DeepSeek V4.1 Flash</text>
-  <text x="28" y="275" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">9/10 paired · 1 timeout</text>
-  <line x1="335.8" y1="260" x2="540.0" y2="260" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="335.8" cy="260" r="5.2" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
-  <circle cx="540.0" cy="260" r="5.8" fill="#a78bfa"/>
-  <text x="335.8" y="280" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">93.5%</text>
-  <text x="540.0" y="280" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#a78bfa">100.0%</text>
-  <text x="635" y="261" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−31%</text>
-  <text x="635" y="277" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">220 → 151</text>
-  <text x="742" y="261" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−51%</text>
-  <text x="742" y="277" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">1.09M → 528.5k</text>
-  <line x1="28" y1="304" x2="792" y2="304" stroke="#21262d"/>
-  <circle cx="36" cy="318" r="4.2" fill="#0d1117" stroke="#8b949e" stroke-width="2"/>
-  <text x="47" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">Without Skill</text>
-  <circle cx="155" cy="318" r="4.5" fill="#a78bfa"/>
-  <text x="166" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">With Skill</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="438" viewBox="0 0 860 438" role="img" aria-label="Companion Skill Frontier (Strict Same-Model Paired Tasks)">
+  <rect x="0.5" y="0.5" width="859" height="437" rx="14" fill="#111110" stroke="#232321"/>
+  <text x="430" y="38" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#f5f5f4">Companion Skill Frontier (Strict Same-Model Paired Tasks)</text>
+  <text x="430" y="62" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a9894">10-task development suite · Task Center CLI enabled in both runs · Upper-right is better</text>
+  <rect x="56" y="86" width="748" height="296" rx="8" fill="#070707" stroke="#232321" stroke-opacity="0.6"/>
+  <text x="134" y="112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#9a9894">Paired score</text>
+  <text x="760" y="112" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#6e6c68">↗ Higher score · Fewer tokens</text>
+  <line x1="128" y1="336.0" x2="760" y2="336.0" stroke="#2c2c29" stroke-width="1"/>
+  <text x="114" y="340.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">92%</text>
+  <line x1="128" y1="289.8" x2="760" y2="289.8" stroke="#1b1b19" stroke-width="1"/>
+  <text x="114" y="293.8" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">94%</text>
+  <line x1="128" y1="243.6" x2="760" y2="243.6" stroke="#1b1b19" stroke-width="1"/>
+  <text x="114" y="247.6" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">96%</text>
+  <line x1="128" y1="197.3" x2="760" y2="197.3" stroke="#1b1b19" stroke-width="1"/>
+  <text x="114" y="201.3" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">98%</text>
+  <line x1="128" y1="151.1" x2="760" y2="151.1" stroke="#1b1b19" stroke-width="1"/>
+  <text x="114" y="155.1" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">100%</text>
+  <line x1="128.0" y1="128" x2="128.0" y2="336" stroke="#1b1b19" stroke-width="1"/>
+  <text x="128.0" y="358" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">130k</text>
+  <line x1="254.4" y1="128" x2="254.4" y2="336" stroke="#1b1b19" stroke-width="1"/>
+  <text x="254.4" y="358" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">110k</text>
+  <line x1="380.8" y1="128" x2="380.8" y2="336" stroke="#1b1b19" stroke-width="1"/>
+  <text x="380.8" y="358" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">90k</text>
+  <line x1="507.2" y1="128" x2="507.2" y2="336" stroke="#1b1b19" stroke-width="1"/>
+  <text x="507.2" y="358" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">70k</text>
+  <line x1="633.6" y1="128" x2="633.6" y2="336" stroke="#1b1b19" stroke-width="1"/>
+  <text x="633.6" y="358" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">50k</text>
+  <line x1="760.0" y1="128" x2="760.0" y2="336" stroke="#1b1b19" stroke-width="1"/>
+  <text x="760.0" y="358" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#9a9894">30k</text>
+  <line x1="687.8" y1="290.7" x2="691.9" y2="160.3" stroke="#e87040" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="687.8" cy="290.7" r="4.8" fill="#070707" stroke="#e87040" stroke-width="2.1"/>
+  <circle cx="691.9" cy="160.3" r="5.8" fill="#e87040" stroke="#070707" stroke-width="1.8"/>
+  <text x="705.9" y="164.3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#e87040">GPT-6.3 Astra</text>
+  <text x="705.9" y="180.3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">99.6% · −11% reqs</text>
+  <line x1="492.5" y1="244.9" x2="621.6" y2="151.1" stroke="#5cc98f" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="492.5" cy="244.9" r="4.8" fill="#070707" stroke="#5cc98f" stroke-width="2.1"/>
+  <circle cx="621.6" cy="151.1" r="5.8" fill="#5cc98f" stroke="#070707" stroke-width="1.8"/>
+  <text x="581.1" y="242.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#5cc98f">Muse Ember 1.1</text>
+  <text x="581.1" y="258.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">100.0% · −28% tokens</text>
+  <line x1="186.5" y1="301.0" x2="578.5" y2="151.1" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="186.5" cy="301.0" r="4.8" fill="#070707" stroke="#60a5fa" stroke-width="2.1"/>
+  <circle cx="578.5" cy="151.1" r="5.8" fill="#60a5fa" stroke="#070707" stroke-width="1.8"/>
+  <text x="360.5" y="184.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#60a5fa">DeepSeek V4.1 Flash</text>
+  <text x="360.5" y="200.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">100.0% · −51% tokens (9/10 paired)</text>
+  <text x="430" y="404" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a9894">Average tokens per completed task (lower →)</text>
+  <circle cx="260" cy="423" r="4" fill="#070707" stroke="#9a9894" stroke-width="1.8"/>
+  <text x="270" y="427" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#6e6c68">Without Skill (open circle)</text>
+  <circle cx="454" cy="423" r="4.2" fill="#e87040"/>
+  <text x="464" y="427" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#6e6c68">With Skill (solid dot)</text>
 </svg>

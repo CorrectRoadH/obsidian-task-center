@@ -67,6 +67,50 @@
 - **复盘耗时**。用 `[estimate:: 90m]` 和 `[actual:: 75m]` 记录估时与实际耗时，在看板区域顶部查看汇总。
 - **自定义视图**。用可视化编辑器或 Query DSL 组合列表、网格、周历、月历和放弃区。每个区域都能独立筛选、分组和排序，例如把工作和个人任务并排显示。
 
+<!-- BEGIN:eval-showcase -->
+
+## AI Agent 实测基准
+
+基于 [NiceEval](https://niceeval.com) 在 **100+ 篇笔记、200+ 条任务** 的真实规模 Obsidian Vault 上运行（Codex CLI）。两组面对完全相同的笔记库、自然语言需求与纯结果判分标准，对比**原始 Obsidian**（原生文件读写 + 核心 CLI）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）：
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/product-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/product-zh-light.svg">
+  <img alt="AI Agent 产品价值基准：原始 Obsidian 对比 Obsidian + Task Center" src="assets/benchmarks/product-zh-light.svg">
+</picture>
+</p>
+
+**核心发现：**
+- **日常轻量模型准确率显著提升（GPT-6 Luna）**：跨文件整理与会议纪要复盘从 **93.2%（4/6 满分）** 提升至 **100.0%（6/6 满分）**，同时输出 Token 降低 **−22%**。
+- **旗舰模型免写一次性脚本、全线更快（GPT-6.3 Astra）**：即使强编程模型在原始 Obsidian 里靠现场写解析脚本也能拿到 100.0%，装上 Task Center 后输出 Token 降低 **−14%**，6 题总耗时全线提速 **−9%**。
+- **零误伤保护**：结构化任务读写天然保留原始双链（`[[...]]`）、块引用（`^id`）、Callout `> ` 前缀及全库无关笔记。
+
+<details>
+<summary>展开查看内部研发基准：配套 Skill A/B 对照与版本演进（v1.11 → v2.4）</summary>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-zh-light.svg">
+  <img alt="配套 Skill 收益对照（同模型同完成题严格配对）" src="assets/benchmarks/skill-ab-zh-light.svg">
+</picture>
+</p>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-zh-light.svg">
+  <img alt="插件 CLI 与 Skill 跨版本演进（v1.11 → v2.4）" src="assets/benchmarks/evolution-zh-light.svg">
+</picture>
+</p>
+
+</details>
+
+完整逐题明细、Run ID 与本地复现命令（`niceeval view`）见 [evals/RESULTS.md](evals/RESULTS.md)。
+
+<!-- END:eval-showcase -->
+
 ## 同类工具的常用功能
 
 | 工具 | 在 Task Center 中的对应功能 |
@@ -151,44 +195,6 @@ obsidian task-center:done ref=Daily/2026-05-15.md:L12 at=2026-05-15
 ```bash
 npx skills add CorrectRoadH/obsidian-task-center
 ```
-
-<!-- BEGIN:eval-showcase -->
-
-### AI Agent 实测基准
-
-基于 [NiceEval](https://niceeval.com) 在 **100+ 篇笔记、200+ 条任务** 的真实规模 Obsidian Vault 上运行（Codex CLI）。两组面对完全相同的笔记库、自然语言需求与纯结果判分标准，对比**原始 Obsidian**（原生文件读写 + 核心 CLI）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）：
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/product-zh-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/product-zh-light.svg">
-  <img alt="AI Agent 产品价值基准：原始 Obsidian 对比 Obsidian + Task Center" src="assets/benchmarks/product-zh-light.svg" width="100%">
-</picture>
-
-**核心发现：**
-- **日常轻量模型准确率显著提升（GPT-6 Luna）**：跨文件整理与会议纪要复盘从 **93.2%（4/6 满分）** 提升至 **100.0%（6/6 满分）**，同时输出 Token 降低 **−22%**。
-- **旗舰模型免写一次性脚本、全线更快（GPT-6.3 Astra）**：即使强编程模型在原始 Obsidian 里靠现场写解析脚本也能拿到 100.0%，装上 Task Center 后输出 Token 降低 **−14%**，6 题总耗时全线提速 **−9%**。
-- **零误伤保护**：结构化任务读写天然保留原始双链（`[[...]]`）、块引用（`^id`）、Callout `> ` 前缀及全库无关笔记。
-
-<details>
-<summary>展开查看内部研发基准：配套 Skill A/B 对照与版本演进（v1.11 → v2.4）</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-zh-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-zh-light.svg">
-  <img alt="配套 Skill 收益对照（同模型同完成题严格配对）" src="assets/benchmarks/skill-ab-zh-light.svg" width="100%">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-zh-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-zh-light.svg">
-  <img alt="插件 CLI 与 Skill 跨版本演进（v1.11 → v2.4）" src="assets/benchmarks/evolution-zh-light.svg" width="100%">
-</picture>
-
-</details>
-
-完整逐题明细、Run ID 与本地复现命令（`niceeval view`）见 [evals/RESULTS.md](evals/RESULTS.md)。
-
-<!-- END:eval-showcase -->
 
 <details>
 <summary>CLI 2.0 迁移说明</summary>

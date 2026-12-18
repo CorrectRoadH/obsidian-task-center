@@ -489,60 +489,60 @@ async function loadMetrics(): Promise<{
 // ============================================================================
 
 interface SvgTheme {
-  readonly cardFill: string;
+  readonly outerBg: string;
+  readonly plotBg: string;
   readonly cardStroke: string;
   readonly title: string;
   readonly text: string;
   readonly muted: string;
   readonly subtle: string;
   readonly grid: string;
-  readonly divider: string;
-  readonly accent: string;
-  readonly accentSoft: string;
-  readonly accentBadgeFill: string;
-  readonly accentBadgeText: string;
-  readonly baselineStroke: string;
+  readonly axis: string;
+  readonly linkAccent: string;
+  readonly seriesOrange: string;
+  readonly seriesPurple: string;
+  readonly seriesGreen: string;
+  readonly seriesBlue: string;
   readonly baselineFill: string;
-  readonly positive: string;
-  readonly neutral: string;
+  readonly badgeFill: string;
 }
 
 const THEMES: Readonly<Record<"light" | "dark", SvgTheme>> = {
   light: {
-    cardFill: "#ffffff",
-    cardStroke: "#e2e8f0",
-    title: "#0f172a",
-    text: "#1e293b",
-    muted: "#64748b",
-    subtle: "#94a3b8",
-    grid: "#e2e8f0",
-    divider: "#f1f5f9",
-    accent: "#7c3aed",
-    accentSoft: "#ddd6fe",
-    accentBadgeFill: "#f5f3ff",
-    accentBadgeText: "#6d28d9",
-    baselineStroke: "#64748b",
+    outerBg: "#fafaf9",
+    plotBg: "#ffffff",
+    cardStroke: "#e7e5e4",
+    title: "#111827",
+    text: "#1f2937",
+    muted: "#6b7280",
+    subtle: "#9ca3af",
+    grid: "#f1f5f9",
+    axis: "#e5e7eb",
+    linkAccent: "#c2571a",
+    seriesOrange: "#d95d2b",
+    seriesPurple: "#7c3aed",
+    seriesGreen: "#15803d",
+    seriesBlue: "#2563eb",
     baselineFill: "#ffffff",
-    positive: "#15803d",
-    neutral: "#475569",
+    badgeFill: "#f5f3ff",
   },
   dark: {
-    cardFill: "#0d1117",
-    cardStroke: "#30363d",
-    title: "#f0f6fc",
-    text: "#e6edf3",
-    muted: "#8b949e",
-    subtle: "#6e7681",
-    grid: "#21262d",
-    divider: "#21262d",
-    accent: "#a78bfa",
-    accentSoft: "#4c1d95",
-    accentBadgeFill: "#2e1065",
-    accentBadgeText: "#ddd6fe",
-    baselineStroke: "#8b949e",
-    baselineFill: "#0d1117",
-    positive: "#3fb950",
-    neutral: "#8b949e",
+    outerBg: "#111110",
+    plotBg: "#070707",
+    cardStroke: "#232321",
+    title: "#f5f5f4",
+    text: "#e7e5e4",
+    muted: "#9a9894",
+    subtle: "#6e6c68",
+    grid: "#1b1b19",
+    axis: "#2c2c29",
+    linkAccent: "#e07b42",
+    seriesOrange: "#e87040",
+    seriesPurple: "#9b7df2",
+    seriesGreen: "#5cc98f",
+    seriesBlue: "#60a5fa",
+    baselineFill: "#070707",
+    badgeFill: "#1c1917",
   },
 };
 
@@ -554,131 +554,136 @@ function renderProductBenchmarkSvg(
   pairs: readonly { readonly spec: ProductPairSpec; readonly vanilla: RunMetrics; readonly taskCenter: RunMetrics }[],
 ): string {
   const t = THEMES[mode];
-  const width = 820;
-  const rowH = 74;
-  const headerH = 104;
-  const footerH = 44;
-  const height = headerH + pairs.length * rowH + footerH;
+  const width = 860;
+  const height = 476;
 
-  const title =
+  const title = locale === "en" ? "Task Center Benchmark" : "Task Center 实测基准";
+  const sub1 =
     locale === "en"
-      ? "Obsidian + Task Center vs. Vanilla Obsidian"
-      : "Obsidian + Task Center 对比原始 Obsidian";
-  const subtitle =
+      ? "We evaluate AI agents on 6 multi-file tasks across a 100+-note, 200+-task Obsidian vault."
+      : "在 100+ 篇笔记、200+ 条任务的真实 Obsidian 库上评测 6 个跨文件多步场景（纯结果判分）。";
+  const sub2 =
     locale === "en"
-      ? "6 real-world tasks · 100+ notes · 200+ tasks · Pure outcome rubric · Codex CLI"
-      : "6 个真实用户场景 · 100+ 篇笔记 · 200+ 条任务 · 纯结果导向判分 · Codex CLI";
-  const badgeText = "Evaluated with NiceEval";
+      ? "Upper-right is better — higher accuracy with fewer output tokens."
+      : "越靠右上越优 —— 更高的任务准确率与更低的输出 Token 消耗。";
+  const badgeText = locale === "en" ? "Evaluated with NiceEval ↗" : "由 NiceEval 评测 ↗";
+  const yTitle = locale === "en" ? "Task accuracy" : "任务完成准确度";
+  const xTitle =
+    locale === "en"
+      ? "Average output tokens per task (lower →)"
+      : "单题平均输出 Token（越往右越省 →）";
 
-  const colScoreLabel = locale === "en" ? "Task accuracy" : "任务完成准确度";
-  const colPerfectLabel = locale === "en" ? "Perfect" : "满分题数";
-  const colOutLabel = locale === "en" ? "Output tokens" : "输出 Token";
-  const colTimeLabel = locale === "en" ? "Wall time" : "总耗时";
+  const plotX = 56;
+  const plotY = 124;
+  const plotW = 748;
+  const plotH = 296;
 
-  const axisLeft = 212;
-  const axisRight = 458;
-  const axisSpan = axisRight - axisLeft;
-  const minPct = 90;
-  const maxPct = 100;
-  const toX = (ratio: number): number => {
-    const pct = Math.max(minPct, Math.min(maxPct, ratio * 100));
-    return axisLeft + ((pct - minPct) / (maxPct - minPct)) * axisSpan;
+  const axisLeft = 128;
+  const axisRight = 760;
+  const axisTop = 166;
+  const axisBottom = 374;
+
+  // X axis: avg output tokens/task from 5.0k (left) down to 2.0k (right)
+  const xMaxTok = 5000;
+  const xMinTok = 2000;
+  const toX = (avgTok: number): number => {
+    const clamped = Math.max(xMinTok, Math.min(xMaxTok, avgTok));
+    return axisLeft + ((xMaxTok - clamped) / (xMaxTok - xMinTok)) * (axisRight - axisLeft);
+  };
+
+  // Y axis: 90% (bottom) to 101% (top, gives headroom at 100%)
+  const yMinPct = 90;
+  const yMaxPct = 101;
+  const toY = (ratio: number): number => {
+    const pct = Math.max(yMinPct, Math.min(yMaxPct, ratio * 100));
+    return axisBottom - ((pct - yMinPct) / (yMaxPct - yMinPct)) * (axisBottom - axisTop);
   };
 
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escXml(title)}">`,
-    `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="${t.cardFill}" stroke="${t.cardStroke}"/>`,
-    `  <text x="28" y="34" font-family="${FONT_STACK}" font-size="17" font-weight="700" fill="${t.title}">${escXml(title)}</text>`,
-    `  <text x="28" y="55" font-family="${FONT_STACK}" font-size="12" fill="${t.muted}">${escXml(subtitle)}</text>`,
-    // Top-right NiceEval badge
-    `  <rect x="${width - 178}" y="18" width="150" height="24" rx="12" fill="${t.accentBadgeFill}"/>`,
-    `  <text x="${width - 103}" y="34" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.accentBadgeText}">${escXml(badgeText)}</text>`,
-    // Column headers
-    `  <text x="${axisLeft + axisSpan / 2}" y="82" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colScoreLabel)}</text>`,
-    `  <text x="562" y="82" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colPerfectLabel)}</text>`,
-    `  <text x="658" y="82" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colOutLabel)}</text>`,
-    `  <text x="756" y="82" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colTimeLabel)}</text>`,
+    `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="${t.outerBg}" stroke="${t.cardStroke}"/>`,
+    // Centered CursorBench-style header
+    `  <text x="${width / 2}" y="42" text-anchor="middle" font-family="${FONT_STACK}" font-size="23" font-weight="600" fill="${t.title}">${escXml(title)}</text>`,
+    `  <text x="${width / 2}" y="66" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" fill="${t.muted}">${escXml(sub1)}</text>`,
+    `  <text x="${width / 2}" y="84" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" fill="${t.muted}">${escXml(sub2)}</text>`,
+    `  <text x="${width / 2}" y="106" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.linkAccent}">${escXml(badgeText)}</text>`,
+    // Inner dark/clean plot panel
+    `  <rect x="${plotX}" y="${plotY}" width="${plotW}" height="${plotH}" rx="8" fill="${t.plotBg}" stroke="${t.cardStroke}" stroke-opacity="0.6"/>`,
+    // Y-axis top title
+    `  <text x="${axisLeft + 6}" y="${axisTop - 16}" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.muted}">${escXml(yTitle)}</text>`,
+    // Subtle Pareto hint in top-right of plot
+    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher accuracy · Fewer tokens" : "↗ 更高准确率 · 更少 Token")}</text>`,
   ];
 
-  // Grid lines & ticks for 90%, 95%, 100%
-  const gridTop = headerH - 4;
-  const gridBottom = headerH + pairs.length * rowH - 8;
-  for (const tick of [90, 95, 100]) {
-    const x = axisLeft + ((tick - minPct) / (maxPct - minPct)) * axisSpan;
+  // Horizontal grid lines (90%..100%)
+  for (const pct of [90, 92, 94, 96, 98, 100]) {
+    const y = toY(pct / 100);
     parts.push(
-      `  <line x1="${x.toFixed(1)}" y1="${gridTop}" x2="${x.toFixed(1)}" y2="${gridBottom}" stroke="${t.grid}" stroke-dasharray="3 3"/>`,
-      `  <text x="${x.toFixed(1)}" y="97" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${tick}%</text>`,
+      `  <line x1="${axisLeft}" y1="${y.toFixed(1)}" x2="${axisRight}" y2="${y.toFixed(1)}" stroke="${pct === 90 ? t.axis : t.grid}" stroke-width="1"/>`,
+      `  <text x="${axisLeft - 14}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${pct}%</text>`,
     );
   }
 
-  pairs.forEach(({ spec, vanilla, taskCenter }, idx) => {
-    const rowTop = headerH + idx * rowH;
-    const cy = rowTop + 34;
-    if (idx > 0) {
-      parts.push(`  <line x1="28" y1="${rowTop}" x2="${width - 28}" y2="${rowTop}" stroke="${t.divider}"/>`);
-    }
-
-    const tier = locale === "en" ? spec.tierEn : spec.tierZh;
+  // Vertical grid lines (5.0k down to 2.0k)
+  for (const tok of [5000, 4500, 4000, 3500, 3000, 2500, 2000]) {
+    const x = toX(tok);
     parts.push(
-      `  <text x="28" y="${cy - 3}" font-family="${FONT_STACK}" font-size="14" font-weight="600" fill="${t.text}">${escXml(spec.label)}</text>`,
-      `  <text x="28" y="${cy + 15}" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(tier)}</text>`,
+      `  <line x1="${x.toFixed(1)}" y1="${axisTop}" x2="${x.toFixed(1)}" y2="${axisBottom}" stroke="${t.grid}" stroke-width="1"/>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${(tok / 1000).toFixed(1)}k</text>`,
+    );
+  }
+
+  // Plot series
+  const colorByKey: Readonly<Record<string, string>> = {
+    astra: t.seriesOrange,
+    luna: t.seriesPurple,
+  };
+
+  for (const { spec, vanilla, taskCenter } of pairs) {
+    const color = colorByKey[spec.key] ?? t.seriesBlue;
+    const vAvg = vanilla.outputTokens / Math.max(1, vanilla.scoredCount);
+    const tcAvg = taskCenter.outputTokens / Math.max(1, taskCenter.scoredCount);
+    const x1 = toX(vAvg);
+    const y1 = toY(vanilla.ratio);
+    const x2 = toX(tcAvg);
+    const y2 = toY(taskCenter.ratio);
+    const outDelta = fmtDeltaPct(vanilla.outputTokens, taskCenter.outputTokens);
+    const timeDelta = fmtDeltaPct(vanilla.durationMs, taskCenter.durationMs);
+
+    // Connecting line with subtle arrow feel
+    parts.push(
+      `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`,
+      // Vanilla point (hollow)
+      `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${t.baselineFill}" stroke="${color}" stroke-width="2.2"/>`,
+      // Task Center point (solid with ring)
+      `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="6" fill="${color}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
     );
 
-    const xBase = toX(vanilla.ratio);
-    const xTc = toX(taskCenter.ratio);
-    const samePoint = Math.abs(xTc - xBase) < 1.5;
-
-    if (samePoint) {
-      // Both at 100%: show subtle baseline halo + crisp Task Center dot
+    if (spec.key === "luna") {
+      // Place label in clean whitespace above-left of destination (never crossing the purple line)
       parts.push(
-        `  <circle cx="${xBase.toFixed(1)}" cy="${cy}" r="9" fill="none" stroke="${t.baselineStroke}" stroke-width="1.8" stroke-dasharray="2.5 2"/>`,
-        `  <circle cx="${xTc.toFixed(1)}" cy="${cy}" r="5.5" fill="${t.accent}"/>`,
-        `  <text x="${(xTc - 14).toFixed(1)}" y="${cy + 4}" text-anchor="end" font-family="${FONT_STACK}" font-size="12" font-weight="600" fill="${t.accent}">${fmtPct(vanilla.ratio)} → ${fmtPct(taskCenter.ratio)}</text>`,
+        `  <text x="${x1.toFixed(1)}" y="${(y1 + 22).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${escXml(locale === "en" ? "Vanilla" : "原始 Obsidian")} · ${fmtPct(vanilla.ratio)}</text>`,
+        `  <text x="${(x2 - 22).toFixed(1)}" y="${(y2 - 11).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 - 22).toFixed(1)}" y="${(y2 + 5).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">Task Center · ${fmtPct(taskCenter.ratio)} (${escXml(outDelta)} ${escXml(locale === "en" ? "tokens" : "输出")}, ${taskCenter.perfectCount}/${taskCenter.expectedCount})</text>`,
       );
     } else {
+      // Astra along 100% top frontier
       parts.push(
-        `  <line x1="${xBase.toFixed(1)}" y1="${cy}" x2="${xTc.toFixed(1)}" y2="${cy}" stroke="${t.accent}" stroke-width="3" stroke-linecap="round"/>`,
-        `  <circle cx="${xBase.toFixed(1)}" cy="${cy}" r="5.5" fill="${t.baselineFill}" stroke="${t.baselineStroke}" stroke-width="2.2"/>`,
-        `  <circle cx="${xTc.toFixed(1)}" cy="${cy}" r="6" fill="${t.accent}"/>`,
-        `  <text x="${xBase.toFixed(1)}" y="${cy + 21}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${fmtPct(vanilla.ratio)}</text>`,
-        `  <text x="${xTc.toFixed(1)}" y="${cy + 21}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" font-weight="700" fill="${t.accent}">${fmtPct(taskCenter.ratio)}</text>`,
+        `  <text x="${x2.toFixed(1)}" y="${(y2 + 25).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${x2.toFixed(1)}" y="${(y2 + 41).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${escXml(outDelta)} ${escXml(locale === "en" ? "output" : "输出")} · ${escXml(timeDelta)} ${escXml(locale === "en" ? "time" : "耗时")}</text>`,
       );
     }
+  }
 
-    // Perfect count column
-    const perfChanged = taskCenter.perfectCount > vanilla.perfectCount;
-    parts.push(
-      `  <text x="562" y="${cy + 1}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13.5" font-weight="700" fill="${perfChanged ? t.positive : t.text}">${vanilla.perfectCount}/${vanilla.expectedCount} → ${taskCenter.perfectCount}/${taskCenter.expectedCount}</text>`,
-      `  <text x="562" y="${cy + 18}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${vanilla.earned}/${vanilla.possible} → ${taskCenter.earned}/${taskCenter.possible}</text>`,
-    );
-
-    // Output tokens column
-    const outDelta = fmtDeltaPct(vanilla.outputTokens, taskCenter.outputTokens);
-    const outImproved = taskCenter.outputTokens < vanilla.outputTokens;
-    parts.push(
-      `  <text x="658" y="${cy + 1}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13.5" font-weight="700" fill="${outImproved ? t.positive : t.neutral}">${escXml(outDelta)}</text>`,
-      `  <text x="658" y="${cy + 18}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtTokens(vanilla.outputTokens)} → ${fmtTokens(taskCenter.outputTokens)}</text>`,
-    );
-
-    // Wall time column
-    const timeDelta = fmtDeltaPct(vanilla.durationMs, taskCenter.durationMs);
-    const timeImproved = taskCenter.durationMs < vanilla.durationMs;
-    parts.push(
-      `  <text x="756" y="${cy + 1}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13.5" font-weight="700" fill="${timeImproved ? t.positive : t.neutral}">${escXml(timeDelta)}</text>`,
-      `  <text x="756" y="${cy + 18}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtMinutes(vanilla.durationMs)} → ${fmtMinutes(taskCenter.durationMs)}</text>`,
-    );
-  });
-
-  // Footer legend
-  const legendY = height - 18;
-  const leg1 = locale === "en" ? "Vanilla Obsidian (raw Markdown + core CLI)" : "原始 Obsidian（原生笔记读写 + 核心 CLI）";
-  const leg2 = locale === "en" ? "Obsidian + Task Center (plugin CLI + Skill)" : "Obsidian + Task Center（插件 CLI + Skill）";
+  // Bottom axis title + clean legend
+  const leg1 = locale === "en" ? "Vanilla Obsidian (open circle)" : "原始 Obsidian（空心点）";
+  const leg2 = locale === "en" ? "Obsidian + Task Center (solid dot)" : "Obsidian + Task Center（实心点）";
   parts.push(
-    `  <line x1="28" y1="${height - 38}" x2="${width - 28}" y2="${height - 38}" stroke="${t.divider}"/>`,
-    `  <circle cx="36" cy="${legendY - 4}" r="4.5" fill="${t.baselineFill}" stroke="${t.baselineStroke}" stroke-width="2"/>`,
-    `  <text x="48" y="${legendY}" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(leg1)}</text>`,
-    `  <circle cx="${locale === "en" ? 330 : 326}" cy="${legendY - 4}" r="4.8" fill="${t.accent}"/>`,
-    `  <text x="${locale === "en" ? 342 : 338}" y="${legendY}" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(leg2)}</text>`,
+    `  <text x="${width / 2}" y="${height - 34}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" fill="${t.muted}">${escXml(xTitle)}</text>`,
+    `  <circle cx="${width / 2 - 190}" cy="${height - 15}" r="4" fill="${t.baselineFill}" stroke="${t.muted}" stroke-width="1.8"/>`,
+    `  <text x="${width / 2 - 180}" y="${height - 11}" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(leg1)}</text>`,
+    `  <circle cx="${width / 2 + 24}" cy="${height - 15}" r="4.2" fill="${t.seriesPurple}"/>`,
+    `  <text x="${width / 2 + 34}" y="${height - 11}" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(leg2)}</text>`,
     `</svg>`,
   );
 
@@ -691,105 +696,134 @@ function renderSkillAbSvg(
   abPairs: readonly { readonly spec: AbPairSpec; readonly base: RunMetrics; readonly skill: RunMetrics; readonly paired: PairedAbStats }[],
 ): string {
   const t = THEMES[mode];
-  const width = 820;
-  const rowH = 66;
-  const headerH = 98;
-  const footerH = 42;
-  const height = headerH + abPairs.length * rowH + footerH;
+  const width = 860;
+  const height = 438;
 
   const title =
     locale === "en"
-      ? "Companion Skill Impact (Strict Same-Model Paired Tasks)"
-      : "配套 Skill 收益对照（同模型同完成题严格配对）";
+      ? "Companion Skill Frontier (Strict Same-Model Paired Tasks)"
+      : "配套 Skill 帕累托前沿（同模型同完成题严格配对）";
   const subtitle =
     locale === "en"
-      ? "10-task development suite · 100+ notes · 200+ tasks · Task Center CLI enabled in both runs"
-      : "10 题内部研发套件 · 100+ 篇笔记 · 200+ 条任务 · 两组均开启 Task Center CLI";
+      ? "10-task development suite · Task Center CLI enabled in both runs · Upper-right is better"
+      : "10 题内部研发套件 · 两组均开启 Task Center CLI · 越靠右上越优（更高得分、更少 Token）";
+  const yTitle = locale === "en" ? "Paired score" : "配对得分";
+  const xTitle =
+    locale === "en"
+      ? "Average tokens per completed task (lower →)"
+      : "单题平均 Token 消耗（越往右越省 →）";
 
-  const colScoreLabel = locale === "en" ? "Paired score" : "配对得分";
-  const colReqLabel = locale === "en" ? "Requests" : "请求数";
-  const colTokLabel = locale === "en" ? "Tokens" : "Token 消耗";
+  const plotX = 56;
+  const plotY = 86;
+  const plotW = 748;
+  const plotH = 296;
 
-  const axisLeft = 225;
-  const axisRight = 540;
-  const axisSpan = axisRight - axisLeft;
-  const minPct = 90;
-  const maxPct = 100;
-  const toX = (ratio: number): number => {
-    const pct = Math.max(minPct, Math.min(maxPct, ratio * 100));
-    return axisLeft + ((pct - minPct) / (maxPct - minPct)) * axisSpan;
+  const axisLeft = 128;
+  const axisRight = 760;
+  const axisTop = 128;
+  const axisBottom = 336;
+
+  // X axis: 130k (left) down to 30k (right)
+  const xMaxTok = 130_000;
+  const xMinTok = 30_000;
+  const toX = (avgTok: number): number => {
+    const clamped = Math.max(xMinTok, Math.min(xMaxTok, avgTok));
+    return axisLeft + ((xMaxTok - clamped) / (xMaxTok - xMinTok)) * (axisRight - axisLeft);
+  };
+
+  // Y axis: 92% to 101%
+  const yMinPct = 92;
+  const yMaxPct = 101;
+  const toY = (ratio: number): number => {
+    const pct = Math.max(yMinPct, Math.min(yMaxPct, ratio * 100));
+    return axisBottom - ((pct - yMinPct) / (yMaxPct - yMinPct)) * (axisBottom - axisTop);
   };
 
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escXml(title)}">`,
-    `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="${t.cardFill}" stroke="${t.cardStroke}"/>`,
-    `  <text x="28" y="32" font-family="${FONT_STACK}" font-size="16" font-weight="700" fill="${t.title}">${escXml(title)}</text>`,
-    `  <text x="28" y="52" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(subtitle)}</text>`,
-    `  <text x="${axisLeft + axisSpan / 2}" y="77" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colScoreLabel)}</text>`,
-    `  <text x="635" y="77" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colReqLabel)}</text>`,
-    `  <text x="742" y="77" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="600" fill="${t.muted}">${escXml(colTokLabel)}</text>`,
+    `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="${t.outerBg}" stroke="${t.cardStroke}"/>`,
+    `  <text x="${width / 2}" y="38" text-anchor="middle" font-family="${FONT_STACK}" font-size="18" font-weight="600" fill="${t.title}">${escXml(title)}</text>`,
+    `  <text x="${width / 2}" y="62" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" fill="${t.muted}">${escXml(subtitle)}</text>`,
+    `  <rect x="${plotX}" y="${plotY}" width="${plotW}" height="${plotH}" rx="8" fill="${t.plotBg}" stroke="${t.cardStroke}" stroke-opacity="0.6"/>`,
+    `  <text x="${axisLeft + 6}" y="${axisTop - 16}" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.muted}">${escXml(yTitle)}</text>`,
+    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher score · Fewer tokens" : "↗ 更高得分 · 更少 Token")}</text>`,
   ];
 
-  const gridTop = headerH - 4;
-  const gridBottom = headerH + abPairs.length * rowH - 8;
-  for (const tick of [90, 95, 100]) {
-    const x = axisLeft + ((tick - minPct) / (maxPct - minPct)) * axisSpan;
+  for (const pct of [92, 94, 96, 98, 100]) {
+    const y = toY(pct / 100);
     parts.push(
-      `  <line x1="${x.toFixed(1)}" y1="${gridTop}" x2="${x.toFixed(1)}" y2="${gridBottom}" stroke="${t.grid}" stroke-dasharray="3 3"/>`,
-      `  <text x="${x.toFixed(1)}" y="92" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${tick}%</text>`,
+      `  <line x1="${axisLeft}" y1="${y.toFixed(1)}" x2="${axisRight}" y2="${y.toFixed(1)}" stroke="${pct === 92 ? t.axis : t.grid}" stroke-width="1"/>`,
+      `  <text x="${axisLeft - 14}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${pct}%</text>`,
     );
   }
 
-  abPairs.forEach(({ spec, paired }, idx) => {
-    const rowTop = headerH + idx * rowH;
-    const cy = rowTop + 30;
-    if (idx > 0) {
-      parts.push(`  <line x1="28" y1="${rowTop}" x2="${width - 28}" y2="${rowTop}" stroke="${t.divider}"/>`);
-    }
-
-    const note =
-      paired.erroredEvals.length > 0
-        ? locale === "en"
-          ? `${paired.pairedCount}/${paired.totalCount} paired · ${paired.erroredEvals.length} timeout`
-          : `${paired.pairedCount}/${paired.totalCount} 题配对 · ${paired.erroredEvals.length} 题超时`
-        : locale === "en"
-          ? `${paired.pairedCount}/${paired.totalCount} scenarios completed`
-          : `${paired.pairedCount}/${paired.totalCount} 题全部完成`;
-
+  for (const tok of [130_000, 110_000, 90_000, 70_000, 50_000, 30_000]) {
+    const x = toX(tok);
     parts.push(
-      `  <text x="28" y="${cy - 2}" font-family="${FONT_STACK}" font-size="13.5" font-weight="600" fill="${t.text}">${escXml(spec.label)}</text>`,
-      `  <text x="28" y="${cy + 15}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${escXml(note)}</text>`,
+      `  <line x1="${x.toFixed(1)}" y1="${axisTop}" x2="${x.toFixed(1)}" y2="${axisBottom}" stroke="${t.grid}" stroke-width="1"/>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${Math.round(tok / 1000)}k</text>`,
     );
+  }
 
-    const xBase = toX(paired.baseRatio);
-    const xSkill = toX(paired.skillRatio);
-    parts.push(
-      `  <line x1="${xBase.toFixed(1)}" y1="${cy}" x2="${xSkill.toFixed(1)}" y2="${cy}" stroke="${t.accent}" stroke-width="3" stroke-linecap="round"/>`,
-      `  <circle cx="${xBase.toFixed(1)}" cy="${cy}" r="5.2" fill="${t.baselineFill}" stroke="${t.baselineStroke}" stroke-width="2.2"/>`,
-      `  <circle cx="${xSkill.toFixed(1)}" cy="${cy}" r="5.8" fill="${t.accent}"/>`,
-      `  <text x="${xBase.toFixed(1)}" y="${cy + 20}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(paired.baseRatio)}</text>`,
-      `  <text x="${xSkill.toFixed(1)}" y="${cy + 20}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" font-weight="700" fill="${t.accent}">${fmtPct(paired.skillRatio)}</text>`,
-    );
+  const colorByKey: Readonly<Record<string, string>> = {
+    astra: t.seriesOrange,
+    muse: t.seriesGreen,
+    deepseek: t.seriesBlue,
+  };
 
-    const reqDelta = fmtDeltaPct(paired.baseRequests, paired.skillRequests);
+  for (const { spec, paired } of abPairs) {
+    const color = colorByKey[spec.key] ?? t.seriesPurple;
+    const baseAvg = paired.baseTokens / Math.max(1, paired.pairedCount);
+    const skillAvg = paired.skillTokens / Math.max(1, paired.pairedCount);
+    const x1 = toX(baseAvg);
+    const y1 = toY(paired.baseRatio);
+    const x2 = toX(skillAvg);
+    const y2 = toY(paired.skillRatio);
     const tokDelta = fmtDeltaPct(paired.baseTokens, paired.skillTokens);
-    parts.push(
-      `  <text x="635" y="${cy + 1}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13" font-weight="700" fill="${paired.skillRequests < paired.baseRequests ? t.positive : t.neutral}">${escXml(reqDelta)}</text>`,
-      `  <text x="635" y="${cy + 17}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${paired.baseRequests} → ${paired.skillRequests}</text>`,
-      `  <text x="742" y="${cy + 1}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13" font-weight="700" fill="${paired.skillTokens < paired.baseTokens ? t.positive : t.neutral}">${escXml(tokDelta)}</text>`,
-      `  <text x="742" y="${cy + 17}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtTokens(paired.baseTokens)} → ${fmtTokens(paired.skillTokens)}</text>`,
-    );
-  });
+    const reqDelta = fmtDeltaPct(paired.baseRequests, paired.skillRequests);
 
-  const legendY = height - 16;
-  const leg1 = locale === "en" ? "Without Skill" : "无 Skill 基线";
-  const leg2 = locale === "en" ? "With Skill" : "挂载 Skill";
+    parts.push(
+      `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`,
+      `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4.8" fill="${t.baselineFill}" stroke="${color}" stroke-width="2.1"/>`,
+      `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="5.8" fill="${color}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
+    );
+
+    if (spec.key === "astra") {
+      parts.push(
+        `  <text x="${(x2 + 14).toFixed(1)}" y="${(y2 + 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 + 14).toFixed(1)}" y="${(y2 + 20).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${escXml(reqDelta)} reqs</text>`,
+      );
+    } else if (spec.key === "muse") {
+      // Clean whitespace below the green line
+      const mx = (x1 + x2) / 2 + 24;
+      const my = (y1 + y2) / 2 + 44;
+      parts.push(
+        `  <text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${mx.toFixed(1)}" y="${(my + 16).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${escXml(tokDelta)} tokens</text>`,
+      );
+    } else {
+      // Clean whitespace above the blue line
+      const pairNote =
+        paired.erroredEvals.length > 0
+          ? ` (${paired.pairedCount}/${paired.totalCount}${locale === "en" ? " paired" : " 配对"})`
+          : "";
+      const dx = (x1 + x2) / 2 - 22;
+      const dy = (y1 + y2) / 2 - 42;
+      parts.push(
+        `  <text x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${dx.toFixed(1)}" y="${(dy + 16).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${escXml(tokDelta)} tokens${escXml(pairNote)}</text>`,
+      );
+    }
+  }
+
+  const leg1 = locale === "en" ? "Without Skill (open circle)" : "无 Skill 基线（空心点）";
+  const leg2 = locale === "en" ? "With Skill (solid dot)" : "挂载 Skill（实心点）";
   parts.push(
-    `  <line x1="28" y1="${height - 34}" x2="${width - 28}" y2="${height - 34}" stroke="${t.divider}"/>`,
-    `  <circle cx="36" cy="${legendY - 4}" r="4.2" fill="${t.baselineFill}" stroke="${t.baselineStroke}" stroke-width="2"/>`,
-    `  <text x="47" y="${legendY}" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(leg1)}</text>`,
-    `  <circle cx="155" cy="${legendY - 4}" r="4.5" fill="${t.accent}"/>`,
-    `  <text x="166" y="${legendY}" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(leg2)}</text>`,
+    `  <text x="${width / 2}" y="${height - 34}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" fill="${t.muted}">${escXml(xTitle)}</text>`,
+    `  <circle cx="${width / 2 - 170}" cy="${height - 15}" r="4" fill="${t.baselineFill}" stroke="${t.muted}" stroke-width="1.8"/>`,
+    `  <text x="${width / 2 - 160}" y="${height - 11}" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(leg1)}</text>`,
+    `  <circle cx="${width / 2 + 24}" cy="${height - 15}" r="4.2" fill="${t.seriesOrange}"/>`,
+    `  <text x="${width / 2 + 34}" y="${height - 11}" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(leg2)}</text>`,
     `</svg>`,
   );
 
@@ -802,77 +836,69 @@ function renderEvolutionSvg(
   versions: readonly { readonly spec: VersionSpec; readonly run: RunMetrics }[],
 ): string {
   const t = THEMES[mode];
-  const width = 820;
-  const height = 240;
+  const width = 860;
+  const height = 276;
   const title =
     locale === "en"
       ? "Plugin CLI & Skill Evolution (v1.11 → v2.4)"
       : "插件 CLI 与 Skill 跨版本演进（v1.11 → v2.4）";
   const rightMeta = "GPT-6.3 Astra · Codex CLI · 10 tasks";
 
-  const plotLeft = 92;
-  const plotRight = 744;
-  const plotTop = 76;
-  const plotBottom = 182;
+  const plotX = 56;
+  const plotY = 62;
+  const plotW = 748;
+  const plotH = 186;
+
+  const axisLeft = 128;
+  const axisRight = 760;
+  const axisTop = 94;
+  const axisBottom = 200;
   const minPct = 95;
-  const maxPct = 100.5;
+  const maxPct = 100.8;
   const toY = (ratio: number): number => {
     const pct = Math.max(minPct, Math.min(maxPct, ratio * 100));
-    return plotBottom - ((pct - minPct) / (maxPct - minPct)) * (plotBottom - plotTop);
+    return axisBottom - ((pct - minPct) / (maxPct - minPct)) * (axisBottom - axisTop);
   };
 
   const points = versions.map((v, i) => {
     const x =
       versions.length === 1
-        ? (plotLeft + plotRight) / 2
-        : plotLeft + (i / (versions.length - 1)) * (plotRight - plotLeft);
+        ? (axisLeft + axisRight) / 2
+        : axisLeft + (i / (versions.length - 1)) * (axisRight - axisLeft);
     const y = toY(v.run.ratio);
     return { x, y, v };
   });
 
   const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-  const areaPath =
-    points.length > 0
-      ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${plotBottom} L ${points[0].x.toFixed(1)} ${plotBottom} Z`
-      : "";
 
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escXml(title)}">`,
-    `  <defs>`,
-    `    <linearGradient id="evoArea" x1="0" y1="0" x2="0" y2="1">`,
-    `      <stop offset="0%" stop-color="${t.accent}" stop-opacity="${mode === "dark" ? "0.28" : "0.18"}"/>`,
-    `      <stop offset="100%" stop-color="${t.accent}" stop-opacity="0"/>`,
-    `    </linearGradient>`,
-    `  </defs>`,
-    `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="12" fill="${t.cardFill}" stroke="${t.cardStroke}"/>`,
-    `  <text x="28" y="34" font-family="${FONT_STACK}" font-size="15.5" font-weight="700" fill="${t.title}">${escXml(title)}</text>`,
-    `  <text x="${width - 28}" y="34" text-anchor="end" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(rightMeta)}</text>`,
+    `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="${t.outerBg}" stroke="${t.cardStroke}"/>`,
+    `  <text x="56" y="38" font-family="${FONT_STACK}" font-size="16" font-weight="600" fill="${t.title}">${escXml(title)}</text>`,
+    `  <text x="${width - 56}" y="38" text-anchor="end" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${escXml(rightMeta)}</text>`,
+    `  <rect x="${plotX}" y="${plotY}" width="${plotW}" height="${plotH}" rx="8" fill="${t.plotBg}" stroke="${t.cardStroke}" stroke-opacity="0.6"/>`,
   ];
 
   for (const tick of [96, 98, 100]) {
     const y = toY(tick / 100);
     parts.push(
-      `  <line x1="${plotLeft}" y1="${y.toFixed(1)}" x2="${plotRight}" y2="${y.toFixed(1)}" stroke="${t.grid}" stroke-dasharray="3 3"/>`,
-      `  <text x="${plotLeft - 12}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${tick}%</text>`,
+      `  <line x1="${axisLeft}" y1="${y.toFixed(1)}" x2="${axisRight}" y2="${y.toFixed(1)}" stroke="${t.grid}" stroke-width="1"/>`,
+      `  <text x="${axisLeft - 14}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${tick}%</text>`,
     );
   }
-  parts.push(`  <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" stroke="${t.grid}"/>`);
+  parts.push(`  <line x1="${axisLeft}" y1="${axisBottom}" x2="${axisRight}" y2="${axisBottom}" stroke="${t.axis}"/>`);
 
-  if (areaPath) {
-    parts.push(`  <path d="${areaPath}" fill="url(#evoArea)"/>`);
-  }
   if (linePath) {
-    parts.push(`  <path d="${linePath}" fill="none" stroke="${t.accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`);
+    parts.push(`  <path d="${linePath}" fill="none" stroke="${t.seriesOrange}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`);
   }
 
   for (const { x, y, v } of points) {
     const isLatest = v === versions[versions.length - 1];
-    const labelY = Math.max(plotTop - 4, y - 13);
     parts.push(
-      `  <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isLatest ? 6 : 5}" fill="${t.accent}" stroke="${t.cardFill}" stroke-width="2"/>`,
-      `  <text x="${x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="${isLatest ? "700" : "600"}" fill="${isLatest ? t.accent : t.text}">${fmtPct(v.run.ratio)}</text>`,
-      `  <text x="${x.toFixed(1)}" y="${plotBottom + 20}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="600" fill="${t.text}">${escXml(v.spec.shortLabel)}</text>`,
-      `  <text x="${x.toFixed(1)}" y="${plotBottom + 36}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${v.run.requests} reqs · ${fmtTokens(v.run.totalTokens)}</text>`,
+      `  <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isLatest ? 5.8 : 4.6}" fill="${t.seriesOrange}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
+      `  <text x="${x.toFixed(1)}" y="${(y - 12).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" font-weight="${isLatest ? "700" : "500"}" fill="${isLatest ? t.seriesOrange : t.text}">${fmtPct(v.run.ratio)}</text>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 19}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="600" fill="${t.text}">${escXml(v.spec.shortLabel)}</text>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 35}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${v.run.requests} reqs · ${fmtTokens(v.run.totalTokens)}</text>`,
     );
   }
 
@@ -882,11 +908,13 @@ function renderEvolutionSvg(
 
 function pictureTag(baseName: string, alt: string): string {
   return [
+    `<p align="center">`,
     `<picture>`,
     `  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/${baseName}-dark.svg">`,
     `  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/${baseName}-light.svg">`,
-    `  <img alt="${escXml(alt)}" src="assets/benchmarks/${baseName}-light.svg" width="100%">`,
+    `  <img alt="${escXml(alt)}" src="assets/benchmarks/${baseName}-light.svg">`,
     `</picture>`,
+    `</p>`,
   ].join("\n");
 }
 
@@ -916,7 +944,7 @@ function renderReadmeSection(
   const astra = productPairs.find((p) => p.spec.key === "astra");
 
   if (locale === "en") {
-    lines.push("### AI Agent Benchmarks");
+    lines.push("## AI Agent Benchmarks");
     lines.push("");
     lines.push(
       "Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** Obsidian vault (Codex CLI). Both setups receive the exact same vault, natural-language requests, and pure outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):",
@@ -962,7 +990,7 @@ function renderReadmeSection(
       "Full per-task breakdowns, Run IDs, and reproduction commands (`niceeval view`) are in [evals/RESULTS.md](evals/RESULTS.md).",
     );
   } else {
-    lines.push("### AI Agent 实测基准");
+    lines.push("## AI Agent 实测基准");
     lines.push("");
     lines.push(
       "基于 [NiceEval](https://niceeval.com) 在 **100+ 篇笔记、200+ 条任务** 的真实规模 Obsidian Vault 上运行（Codex CLI）。两组面对完全相同的笔记库、自然语言需求与纯结果判分标准，对比**原始 Obsidian**（原生文件读写 + 核心 CLI）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）：",
