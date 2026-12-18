@@ -2,9 +2,9 @@
 
 # Obsidian Task Center
 
-**Plain-Markdown task board, mobile workspace, and AI-agent CLI inside Obsidian — with zero lock-in.**
+**Plan your week on a board in Obsidian. Each task stays in its original Markdown note.**
 
-[简体中文](README.zh-CN.md) · [English](README.md) · [Install](#install) · [CLI for AI Agents](#cli-for-ai-agents) · [AI Benchmarks](#ai-agent-benchmarks)
+[简体中文](README.zh-CN.md) · [English](README.md) · [Install](#install) · [Quick start](#quick-start) · [CLI for AI Agents](#cli-for-ai-agents) · [AI Benchmarks](#ai-agent-benchmarks)
 
 <!-- BEGIN:eval-badges -->
 
@@ -20,9 +20,7 @@
 
 </div>
 
-Writing `- [ ]` tasks inside Obsidian notes is effortless. Turning scattered checkboxes across daily notes, meeting notes, and project pages into a place where you can actually plan your week, break down work, and review what happened—without moving to a separate app—is the hard part.
-
-**Task Center turns your vault's plain Markdown tasks into a planning board, a mobile-ready workspace, and an AI-agent CLI—while every task stays in the note where you wrote it.**
+Bring tasks from daily notes, meeting notes, and project pages together. Drag cards on desktop, swipe to complete tasks on mobile, or let an AI agent update the same tasks through the Obsidian CLI.
 
 ```markdown
 - [ ] Plan the launch #work ⏳ 2026-05-15 📅 2026-05-20 [estimate:: 90m]
@@ -34,49 +32,11 @@ Writing `- [ ]` tasks inside Obsidian notes is effortless. Turning scattered che
 
 ![Month drag demo](screenshots/month-drag.gif)
 
-## Why Task Center
-
-### 1. Plain Markdown, zero lock-in
-Your tasks never move into a private database or a proprietary format. Task Center reads both [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) emoji fields and [Dataview](https://github.com/blacksmithgu/obsidian-dataview) inline fields, writes back in the flavor you choose, and preserves unknown tags, inline fields, wikilinks, and block IDs byte-for-byte. Uninstall the plugin and your notes are untouched.
-
-### 2. Built for planning and review, not just listing queries
-Query blocks show what exists; Task Center lets you act on it:
-- **Schedule visually**: drag unscheduled tasks onto days in Week or Month views, or drag cards into the drop zone to abandon them without deleting history.
-- **Work in task trees**: parent and child tasks stay on one card. Subtasks inherit their parent's scheduled date automatically, and split into their own card when given a different date. Drag a card onto another to nest it—even across files.
-- **Calibrate your time**: track `[estimate:: 90m]` against `[actual:: 75m]` and see actual-vs-estimate totals per area or over rolling windows.
-
-### 3. No forced methodology—compose your own views
-Task Center does not lock you into GTD, Kanban columns, or a fixed quadrant system. Every tab is a saved layout of independent areas (`list`, `grid`, `week`, `month`, `drop`), each with its own filters (`when`), grouping, and sorting:
-- Start with built-in tabs (**Today**, **Week**, **Month**, **TODO**, **Unscheduled**, **Completed**, **Dropped**) and workflow views (**Inbox**, **Today**, **Scheduled**, **Anytime**, **Future**, **Completed**).
-- Build custom tabs—an Eisenhower 2×2 matrix, Work vs. Personal side by side, or a weekly review dashboard—using the visual editor or the equivalent Query DSL.
-
-### 4. First-class on split panes, mobile, and AI agents
-- **Desktop split panes**: wide panes show the full board and let you dock task details on the right; narrow panes switch to a compact layout while keeping mouse actions, drag-and-drop, and shortcuts intact.
-- **Native mobile ergonomics**: tap for a task detail sheet, swipe left to complete, swipe right to drop, long-press for actions, and schedule or nest with touch pickers instead of tiny drag targets.
-- **AI-agent ready via Obsidian CLI**: instead of letting agents edit raw Markdown files blindly, Task Center exposes safe, structured commands to Obsidian's built-in CLI so humans and agents (like Claude Code) operate on the exact same tasks.
-
-## An Obsidian Alternative to OmniFocus, Things 3, Todoist, TickTick, and Sunsama
-
-Looking for a local-first, plain-Markdown **Obsidian alternative to OmniFocus, Things 3, Todoist, TickTick, Sunsama, or Akiflow**? Task Center brings the best workflow patterns from these task managers directly into your Obsidian vault—without leaving Markdown or locking your data in a proprietary database:
-
-| Inspired by | What feels familiar in Task Center |
-| --- | --- |
-| **Things 3** | Calm workflow views (**Inbox**, **Today**, **Scheduled**, **Anytime**, **Future**, **Completed**), clean scannable cards, and effortless Quick Add |
-| **OmniFocus** | Nested **task trees** with parent/child date inheritance, parent-path navigation, and custom saved views like **Perspectives** |
-| **Sunsama / Akiflow / TickTick** | Visual **Week & Month calendar drag-and-drop planning** from an unscheduled tray, plus estimated vs. actual time tracking |
-| **Todoist** | One-line **natural-language Quick Add** (`tomorrow`, `Saturday`, `next week`, `明天`, `周六`) and flexible tag/filter expressions |
-| **Obsidian Tasks & Dataview** | 100% plain Markdown syntax compatibility—no separate database, no lock-in, and full AI-agent CLI access |
-
 ## Install
 
-<a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="Install in Obsidian" height="52"></a>
-
-Or search for **Task Center** in **Settings → Community plugins → Browse**.
-
-Two prerequisites:
-
-1. Install and enable either [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) or [Dataview](https://github.com/blacksmithgu/obsidian-dataview). Task Center uses their task syntax.
-2. Enable Obsidian's built-in **Daily notes** core plugin and configure its **New file location**. Quick Add writes new tasks into today's daily note.
+1. Search for **Task Center** in **Settings → Community plugins → Browse**, then install and enable it.
+2. For **task syntax**, install and enable either [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) or [Dataview](https://github.com/blacksmithgu/obsidian-dataview).
+3. To use **Quick Add**, enable the built-in **Daily notes** plugin and set its **New file location**. Quick Add saves new tasks in today's daily note.
 
 ## Quick start
 
@@ -95,12 +55,29 @@ Two prerequisites:
    处理发布清单 #work 周六
    ```
 
-   Quick Add understands natural-language dates in English and Chinese (`today`, `tomorrow`, `Saturday`, `next week`, `今天`, `明天`, `周六`, `下周`) and resolves them to ISO dates (`2026-05-16`) before writing. Type keywords to jump to an existing task, or press Enter to create a new one.
+   Quick Add understands natural-language dates in English and Chinese (`today`, `tomorrow`, `Saturday`, `next week`, `今天`, `明天`, `周六`, `下周`) and resolves them to ISO dates (`YYYY-MM-DD`) before writing. Type keywords to jump to an existing task, or press Enter to create a new one.
 
 **Everyday interactions:**
 - **Desktop**: drag to schedule, nest, or drop; click a card to open details (or dock it on the right in wide panes) and jump to the source Markdown editor; `Ctrl+1~9` switches tabs, `/` searches, `Ctrl/Cmd+Z` undoes recent board writes.
 - **Mobile**: tap a card for details, long-press for the action menu, swipe left to complete, swipe right to drop.
 - **Hotkeys**: bind your own shortcuts in **Settings → Hotkeys** by searching for "Task Center".
+
+## Why Task Center
+
+- **Keep your notes intact.** Rescheduling or completing a task updates the relevant fields and preserves tags, wikilinks, block IDs, and unrelated inline fields.
+- **Break down projects.** Subtasks inherit their parent's scheduled date and share its card. Schedule a subtask for a different day and it gets its own card on that day.
+- **Review your estimates.** Record `[estimate:: 90m]` and `[actual:: 75m]` on tasks and compare totals in each area's header.
+- **Build custom views.** Combine lists, grids, week and month calendars, and drop zones using the visual editor or Query DSL. Filter, group, and sort each area independently to see work and personal tasks side by side.
+
+## Familiar workflows from other tools
+
+| Tool | What you can do in Task Center |
+| --- | --- |
+| **Things 3** | Organize tasks with Inbox, Today, Scheduled, Anytime, Future, and Completed views |
+| **OmniFocus** | Nest subtasks, navigate up the parent chain, and save custom views |
+| **Sunsama / Akiflow / TickTick** | Drag unscheduled tasks onto a week or month calendar and compare estimated time with actual time |
+| **Todoist** | Add tasks in natural language and filter by combinations of tags |
+| **Obsidian Tasks / Dataview** | Read both task syntaxes and write changes in your preferred format |
 
 ## Task syntax
 

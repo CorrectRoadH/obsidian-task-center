@@ -2,9 +2,9 @@
 
 # Obsidian Task Center
 
-**把 Obsidian 里的纯 Markdown 任务变成可视化看板、移动端工作台与 AI Agent 命令行——零数据锁定。**
+**在 Obsidian 看板上安排一周的任务，每条任务都留在原来的 Markdown 笔记里。**
 
-[简体中文](README.zh-CN.md) · [English](README.md) · [安装](#安装) · [AI 命令行](#给-ai-agent-用的命令行) · [AI 实测基准](#ai-agent-实测基准)
+[简体中文](README.zh-CN.md) · [English](README.md) · [安装](#安装) · [快速开始](#快速开始) · [AI 命令行](#给-ai-agent-用的命令行) · [AI 实测基准](#ai-agent-实测基准)
 
 <!-- BEGIN:eval-badges -->
 
@@ -20,9 +20,7 @@
 
 </div>
 
-在 Obsidian 里随手写 `- [ ]` 任务很简单；真正难的是，怎么把散落在日记、会议纪要和项目笔记里的待办收拢起来，按天/周/月排期、拆解子任务、复盘耗时，同时不用搬家到另一个待办 App。
-
-**Task Center 把你仓库里的纯 Markdown 任务变成一个可规划的看板、顺手的移动端工作台和给 AI Agent 用的命令行——而每一条任务依然留在你写下它的那篇笔记里。**
+把日记、会议记录和项目笔记里的任务放在一起排期。在电脑上拖动卡片，在手机上滑动完成，或让 AI Agent 通过 Obsidian CLI 更新同一批任务。
 
 ```markdown
 - [ ] 准备发布 #work ⏳ 2026-05-15 📅 2026-05-20 [estimate:: 90m]
@@ -34,49 +32,11 @@
 
 ![月视图拖拽演示](screenshots/month-drag.gif)
 
-## 为什么选 Task Center
-
-### 1. 纯 Markdown，零锁定
-任务不迁进私有数据库，也不发明新格式。Task Center 同时读取 [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) 的 emoji 写法和 [Dataview](https://github.com/blacksmithgu/obsidian-dataview) 的行内字段，按你偏好的风味写回，并字节级保留你不属于本插件管理的标签、行内字段、双链和块引用。卸载插件后，你的笔记一字不变。
-
-### 2. 不只是查出来看看，而是直接排期、拆解和复盘
-查询代码块只能“列出任务”，Task Center 让你在看板上直接行动：
-- **可视化排期**：把未排期任务直接拖进周历或月历的某一天；拖进放弃区标记放弃（保留记录，不删原文）。
-- **父子任务树**：父任务和子任务聚在同一张卡上。子任务没写排期时自动继承父任务排期；写了不同日期时自动在对应日期单独成卡。桌面端把一张卡拖到另一张卡上即可嵌套，跨文件同样支持。
-- **校准估时**：用 `[estimate:: 90m]` 和 `[actual:: 75m]` 记录计划与实际耗时，直接在区域头或复盘命令里看到实际/估时比例。
-
-### 3. 不强加方法论，视图按你的习惯组合
-插件不硬塞 GTD、固定看板列或特定四象限。每个 Tab 都是一份可自由组合的“布局 + 区域过滤”配置（支持列表 `list`、网格 `grid`、周历 `week`、月历 `month` 和放弃区 `drop`）：
-- 开箱自带**今日、本周、本月、TODO、未排期、已完成、已放弃**等视图，并提供**收件箱、今天、计划、随时、未来、已完成**工作流入口。
-- 无论是 2×2 四象限、工作/个人双栏，还是个人周复盘面板，都可以用图形界面直接搭出来，也对应同一份可校验、可复用的 Query DSL。
-
-### 4. 桌面分栏、手机触屏与 AI Agent 一套数据打通
-- **桌面分栏自适应**：宽屏铺开完整看板，并可把任务详情固定在右侧连续查看；拉窄到侧边分栏时自动切换紧凑排版，同时保留鼠标、拖拽和快捷键。
-- **手机端原生触屏体验**：单击打开任务详情面板、左滑完成、右滑放弃、长按弹操作菜单，改期与设父任务全部用点选面板完成，不拿桌面小按钮硬凑。
-- **AI Agent 原生就绪**：不让 AI 直接盲改你的 Markdown 文件，而是把完整的查询、排期、完成、复盘和视图管理注册到 Obsidian 自带命令行，让 Claude Code 等 Agent 和你操作同一份任务数据。
-
-## 留在 Obsidian 里的 OmniFocus / Things 3 / Todoist / 滴答清单替代方案
-
-如果你在寻找一个本地优先、纯 Markdown 的 **OmniFocus、Things 3、Todoist、TickTick（滴答清单）、Sunsama 或 Akiflow 的 Obsidian 替代方案（Alternative）**，Task Center 把这些成熟任务管理工具最顺手的工作流直接带进你的 Obsidian 仓库——无需离开 Markdown，也不把数据锁进私有数据库：
-
-| 参考灵感 | 在 Task Center 里你会感到熟悉的能力 |
-| --- | --- |
-| **Things 3** | 克制清爽的工作流分组（**收件箱、今天、计划、随时、未来、已完成**）、易扫读的任务卡片与流畅的快速新建 |
-| **OmniFocus** | 多层**父子任务树**、子任务日期继承、沿父级路径导航，以及类似 **Perspectives（透视）** 的自定义保存视图 |
-| **Sunsama / Akiflow / 滴答清单（TickTick）** | 从未排期托盘直接拖进**周历 / 月历可视化排期**，配合估时与实际耗时复盘工作量 |
-| **Todoist** | 一行中英文**自然语言快速新建**（`明天`、`周六`、`下周`、`tomorrow`）与灵活的标签布尔筛选表达式 |
-| **Obsidian Tasks & Dataview** | 100% 兼容原生纯 Markdown 任务语法——不建数据库、零锁定，并补齐了 AI Agent 原生命令行 |
-
 ## 安装
 
-<a href="https://obsidian.md/plugins?id=task-center"><img src="assets/install-button.svg" alt="在 Obsidian 中安装" height="52"></a>
-
-或在 **设置 → 第三方插件 → 浏览** 中搜索 **Task Center**。
-
-还需要两步准备：
-
-1. 安装并启用 [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) 或 [Dataview](https://github.com/blacksmithgu/obsidian-dataview) 其中之一。Task Center 使用它们的任务语法。
-2. 启用 Obsidian 内置的 **日记（Daily Notes）** 核心插件，并设置**新文件存放位置**。Quick Add 新建的任务会写入今天的日记。
+1. 在 **设置 → 第三方插件 → 浏览** 中搜索 **Task Center**，安装并启用。
+2. **任务语法**需要启用 [Obsidian Tasks](https://github.com/obsidian-tasks-group/obsidian-tasks) 或 [Dataview](https://github.com/blacksmithgu/obsidian-dataview)，任选其一即可。
+3. 如需使用**快速新建（Quick Add）**，请启用内置的**日记（Daily Notes）**插件，并在日记设置中指定**新文件存放位置**。新任务会写入今天的日记。
 
 ## 快速开始
 
@@ -95,12 +55,29 @@
    Review beta feedback #work tomorrow
    ```
 
-   Quick Add 支持中英文自然语言日期（`今天`、`明天`、`周六`、`下周`、`today`、`tomorrow`、`Saturday`、`next week`），会在写入前转成标准日期（`2026-05-16`）。输入关键词可直接点选打开已有任务，按回车新建任务。
+   Quick Add 支持中英文自然语言日期（`今天`、`明天`、`周六`、`下周`、`today`、`tomorrow`、`Saturday`、`next week`），会在写入前转成标准日期（`YYYY-MM-DD`）。输入关键词可直接点选打开已有任务，按回车新建任务。
 
 **日常操作：**
 - **桌面端**：拖拽改期、嵌套或放弃；单击卡片打开详情（宽屏可固定在右侧）并进入源 Markdown 编辑层；`Ctrl+1~9` 切换 Tab，`/` 搜索，`Ctrl/Cmd+Z` 撤销最近的看板写入。
 - **移动端**：单击打开详情，长按弹出操作菜单，左滑完成，右滑放弃。
 - **快捷键**：在 **设置 → 快捷键** 中搜索 “Task Center” 自行绑定。
+
+## 为什么选 Task Center
+
+- **保留笔记原文**。改期或完成任务时，只更新相关字段，保留原有标签、双链、块引用和其他行内字段。
+- **拆解任务**。子任务默认继承父任务的排期，与父任务显示在同一张卡片上。给子任务单独安排另一天，它就会在那天独立成卡。
+- **复盘耗时**。用 `[estimate:: 90m]` 和 `[actual:: 75m]` 记录估时与实际耗时，在看板区域顶部查看汇总。
+- **自定义视图**。用可视化编辑器或 Query DSL 组合列表、网格、周历、月历和放弃区。每个区域都能独立筛选、分组和排序，例如把工作和个人任务并排显示。
+
+## 同类工具的常用功能
+
+| 工具 | 在 Task Center 中的对应功能 |
+| --- | --- |
+| **Things 3** | 收件箱、今天、计划、随时、未来、已完成等工作流视图 |
+| **OmniFocus** | 多层子任务、沿父级路径导航和自定义保存视图 |
+| **Sunsama / Akiflow / TickTick（滴答清单）** | 把未排期任务拖入周历或月历，对比估时与实际耗时 |
+| **Todoist** | 用自然语言快速新建任务，组合多个标签筛选 |
+| **Obsidian Tasks / Dataview** | 读取两种任务语法，按选定格式写回笔记 |
 
 ## 任务写法
 
