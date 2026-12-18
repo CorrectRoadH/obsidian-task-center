@@ -196,3 +196,48 @@ test("eval vault fixture invariants hold under the real task-center CLI", () => 
     fs.rmSync(tmpVault, { recursive: true, force: true });
   }
 });
+
+test("historical release shims and skills build cleanly and preserve versioned CLI behavior", () => {
+  const fixtureDir = path.resolve(__dirname, "..", "fixtures", "vault");
+  const tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), "tc-versions-check-"));
+  fs.cpSync(fixtureDir, tmpVault, { recursive: true });
+  try {
+    const runVersion = (version, args) => {
+      const bin = path.join(__dirname, "dist", "versions", version, "obsidian.mjs");
+      const skillFile = path.join(__dirname, "dist", "versions", version, "skills", "obsidian-task-center", "SKILL.md");
+      assert.ok(fs.existsSync(bin), `missing built shim for ${version}: ${bin}`);
+      assert.ok(fs.existsSync(skillFile), `missing extracted skill for ${version}: ${skillFile}`);
+      const auditPath = path.join(tmpVault, `.audit-${version}.jsonl`);
+      const res = spawnSync(process.execPath, [bin, ...args], {
+        cwd: tmpVault,
+        encoding: "utf8",
+        env: { ...process.env, OBSIDIAN_AUDIT_LOG: auditPath },
+      });
+      assert.equal(res.status, 0, `${version} exited ${res.status}: ${res.stderr}`);
+      return res.stdout;
+    };
+
+    const help111 = runVersion("1.11.0", ["task-center"]);
+    assert.doesNotMatch(help111, /task-center:today/);
+    assert.doesNotMatch(help111, /effectiveStatus/);
+
+    const help200 = runVersion("2.0.0", ["task-center"]);
+    assert.match(help200, /task-center:today/);
+    assert.match(help200, /status=open/);
+    assert.doesNotMatch(help200, /effectiveStatus/);
+
+    const help230 = runVersion("2.3.0", ["task-center"]);
+    assert.match(help230, /effectiveStatus/);
+    assert.match(help230, /if-version/);
+
+    const help240 = runVersion("2.4.0", ["task-center"]);
+    assert.match(help240, /effectiveStatus/);
+    const all240 = JSON.parse(runVersion("2.4.0", ["task-center:list", "all", "format=json"]));
+    const child240 = all240.find((t) => t.title.includes("补齐告警静默回归用例"));
+    const parent240 = all240.find((t) => t.title.includes("升级告警路由规则"));
+    assert.ok(child240 && parent240);
+    assert.equal(child240.parent_id, parent240.id);
+  } finally {
+    fs.rmSync(tmpVault, { recursive: true, force: true });
+  }
+});

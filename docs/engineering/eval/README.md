@@ -42,18 +42,49 @@
 | `project-bootstrap-content-and-dashboard.eval.ts` | 新建带 frontmatter 与双链的项目文档、构建三层父子孙任务树、跨文件收拢收件箱任务、分配持久编号并建专属视图 |
 | `ambiguous-refs-conflict-and-multi-ops.eval.ts` | 已完成任务撤回（清除完成日期）、重复规则任务改名保留 `🔁` 元数据、日期区间视图核验、跨时间窗统计对比与防重新建 |
 
-## 多模型对照实验
+## 实验分组
 
-`experiments/` 按「同一模型无 skill 基线 vs 挂载 `skills/obsidian-task-center`」成对配置：
+`experiments/` 按三项独立研究分目录组织，可按目录直接批量运行或对比（允许交叉配置在不同研究目录下各自独立声明）：
 
-- `codex-astra-baseline` / `codex-astra-with-skill`：`gpt-6.3-astra`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
-- `codex-luna-baseline` / `codex-luna-with-skill`：`gpt-6-luna`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
-- `codex-deepseek-baseline` / `codex-deepseek-with-skill`：优先 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（`group/deepseek-v4-1-flash`），未配置时自动回退 `OPENCODE_API_KEY`（`deepseek-v4.1-flash`）
-- `codex-muse-baseline` / `codex-muse-with-skill`：优先 `MAGPIE_API_KEY`（`group/muse-ember-1.1`），未配置时回退 `OPENCODE_API_KEY`（`muse-ember-1.1`）
-- `codex-swe21-baseline` / `codex-swe21-with-skill`：经 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（默认 `devin/swe-2-1`，可用 `MAGPIE_SWE_MODEL` 覆盖）
+### 1. 有 Skill vs 无 Skill 对照（`experiments/skill-ab/`）
+
+按「同一模型无 skill 基线 vs 挂载当前工作区 `skills/obsidian-task-center`」成对配置：
+
+- `skill-ab/codex-astra-baseline` / `skill-ab/codex-astra-with-skill`：`gpt-6.3-astra`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
+- `skill-ab/codex-luna-baseline` / `skill-ab/codex-luna-with-skill`：`gpt-6-luna`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
+- `skill-ab/codex-deepseek-baseline` / `skill-ab/codex-deepseek-with-skill`：优先 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（`group/deepseek-v4-1-flash`），未配置时自动回退 `OPENCODE_API_KEY`（`deepseek-v4.1-flash`）
+- `skill-ab/codex-muse-baseline` / `skill-ab/codex-muse-with-skill`：优先 `MAGPIE_API_KEY`（`group/muse-ember-1.1`），未配置时回退 `OPENCODE_API_KEY`（`muse-ember-1.1`）
+- `skill-ab/codex-swe21-baseline` / `skill-ab/codex-swe21-with-skill`：经 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（默认 `devin/swe-2-1`，可用 `MAGPIE_SWE_MODEL` 覆盖）
+
+### 2. 不同模型挂载 Skill 横向对比（`experiments/models-with-skill/`）
+
+固定挂载当前工作区 `skills/obsidian-task-center` 与同一套 Codex CLI 沙箱，横向对比不同模型表现：
+
+- `models-with-skill/codex-astra`（`gpt-6.3-astra`）
+- `models-with-skill/codex-luna`（`gpt-6-luna`）
+- `models-with-skill/codex-deepseek`（`deepseek-v4.1-flash`）
+- `models-with-skill/codex-muse`（`muse-ember-1.1`）
+- `models-with-skill/codex-swe21`（`devin/swe-2-1`）
+
+### 3. 同模型同 Harness 不同插件版本纵向对比（`experiments/versions/`）
+
+固定模型为 `gpt-6.3-astra`、固定 Harness 为 Codex CLI `0.178.0`，按 Git 发布标签构建各版本对应的真实 `obsidian` CLI shim 与同版本 `skills/obsidian-task-center`，用于衡量插件自身 CLI、解析器与配套 Skill 演进对 Agent 任务完成度与效率的影响：
+
+| 实验 ID | 发布标签 | 演进节点 |
+| --- | --- | --- |
+| `versions/v1.11.0` | `1.11.0` | CLI 2.0 统一改版前基线（尚未加入每日快捷查询、分页提示、范围/状态统一） |
+| `versions/v2.0.0` | `2.0.0` | 统一任务范围、简报分组与状态筛选，移除旧 `drop` 命令并更新 Skill |
+| `versions/v2.3.0` | `2.3.0` | 区分原始与有效状态并按任务格式偏好展示日期、列表 DSL 按完成/放弃日分组 |
+| `versions/v2.4.0` | `2.4.0` | 修复跨普通列表父子任务引用与终态继承（2.3.1）后的当前稳定发布版 |
+
+历史版本构建产物由 `pnpm run eval:build-shim` 从对应 Git 标签导出到 `evals/_shim/dist/versions/<tag>/`（已被 `.gitignore` 排除，不入库）。
 
 ## 运行与验证
 
-- 构建并测试离线 CLI shim：`pnpm run eval:build-shim && pnpm run eval:test-shim`
-- 预览实验执行计划（不消耗模型费用）：`pnpm run eval:exp:dry codex-astra-with-skill`
+- 构建当前工作区及历史发布版离线 CLI shim 与 Skill 快照：`pnpm run eval:build-shim && pnpm run eval:test-shim`
+- 预览各研究组执行计划（不消耗模型费用）：
+  - `pnpm run eval:exp:dry skill-ab`
+  - `pnpm run eval:exp:dry models-with-skill`
+  - `pnpm run eval:exp:dry versions`
+- 同步评测成绩单与 README Badges（通过 NiceEval SDK 读取 `.niceeval`）：`pnpm run eval:sync-showcase`（更新 `README.md`、`README.zh-CN.md` 与 `evals/RESULTS.md`）
 - 查看历史结果：`pnpm exec niceeval show` 或 `pnpm exec niceeval view`

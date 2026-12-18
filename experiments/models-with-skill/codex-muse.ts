@@ -3,7 +3,7 @@ import {
   createCodexAdapter,
   resolveMagpieOrOpenCodeModel,
   taskCenterSandbox,
-} from "../evals/_lib/sandbox.ts";
+} from "../../evals/_lib/sandbox.ts";
 
 const target = resolveMagpieOrOpenCodeModel({
   magpieModel: "group/muse-ember-1.1",
@@ -11,8 +11,8 @@ const target = resolveMagpieOrOpenCodeModel({
 });
 
 export default defineExperiment({
-  displayName: `Codex Muse Ember 1.1 + skill (${target.provider})`,
-  description: `Codex CLI + Meta Muse Ember 1.1（${target.provider}）挂载 obsidian-task-center skill`,
+  displayName: `Models + skill · Muse Ember 1.1 (${target.provider})`,
+  description: `多模型挂载 skill 横向对比：Codex CLI + Meta Muse Ember 1.1（${target.provider}）`,
   adapter: createCodexAdapter({
     withSkill: true,
     apiKey: target.apiKey,
@@ -21,6 +21,12 @@ export default defineExperiment({
   model: target.model,
   attempts: 1,
   flags: { skill: true, provider: target.provider },
-  labels: { agent: "codex", model: "muse-ember-1.1", provider: target.provider, skill: "with-skill" },
+  labels: {
+    study: "models-with-skill",
+    agent: "codex",
+    model: "muse-ember-1.1",
+    provider: target.provider,
+    skill: "with-skill",
+  },
   sandbox: taskCenterSandbox,
 });

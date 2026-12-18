@@ -15,6 +15,10 @@
     "eval:test-shim": "node --test evals/_shim/shim.test.mjs",
     "eval:exp": "niceeval exp",
     "eval:exp:dry": "niceeval exp --dry",
+    "eval:exp:skill-ab": "niceeval exp skill-ab",
+    "eval:exp:models": "niceeval exp models-with-skill",
+    "eval:exp:versions": "niceeval exp versions",
+    "eval:sync-showcase": "node evals/_lib/sync-showcase.mts",
     "eval:show": "niceeval show",
     "eval:view": "niceeval view",
     "preversion": "echo 'Push a semver tag on main instead. Release publishes versions after download verification.' >&2 && exit 1"

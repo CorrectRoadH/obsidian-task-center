@@ -3,16 +3,16 @@ import {
   createCodexAdapter,
   resolveMagpieOrOpenCodeModel,
   taskCenterSandbox,
-} from "../evals/_lib/sandbox.ts";
+} from "../../evals/_lib/sandbox.ts";
 
 const target = resolveMagpieOrOpenCodeModel({
-  magpieModel: "group/deepseek-v4-1-flash",
-  opencodeModel: "deepseek-v4.1-flash",
+  magpieModel: "group/muse-ember-1.1",
+  opencodeModel: "muse-ember-1.1",
 });
 
 export default defineExperiment({
-  displayName: `Codex DeepSeek V4.1 Flash + skill (${target.provider})`,
-  description: `Codex CLI + DeepSeek V4.1 Flash（${target.provider}）挂载 obsidian-task-center skill`,
+  displayName: `Codex Muse Ember 1.1 + skill (${target.provider})`,
+  description: `Codex CLI + Meta Muse Ember 1.1（${target.provider}）挂载 obsidian-task-center skill`,
   adapter: createCodexAdapter({
     withSkill: true,
     apiKey: target.apiKey,
@@ -21,6 +21,12 @@ export default defineExperiment({
   model: target.model,
   attempts: 1,
   flags: { skill: true, provider: target.provider },
-  labels: { agent: "codex", model: "deepseek-v4.1-flash", provider: target.provider, skill: "with-skill" },
+  labels: {
+    study: "skill-ab",
+    agent: "codex",
+    model: "muse-ember-1.1",
+    provider: target.provider,
+    skill: "with-skill",
+  },
   sandbox: taskCenterSandbox,
 });

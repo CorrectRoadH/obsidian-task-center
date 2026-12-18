@@ -24,6 +24,7 @@ export const EVAL_VAULT_CAPABILITY = "eval-vault";
 
 export interface CodexAdapterOptions {
   withSkill: boolean;
+  skillPath?: string;
   apiKey?: string | (() => string);
   baseUrl?: string | (() => string | undefined);
   headers?: Readonly<Record<string, string>> | (() => Readonly<Record<string, string>>);
@@ -37,6 +38,7 @@ export function createCodexAdapter(options: CodexAdapterOptions) {
       : options.baseUrl === undefined
         ? cloudflareAccessHeaders()
         : undefined;
+  const skillPath = options.skillPath ?? "skills/obsidian-task-center";
   return codexAgent({
     ...(options.apiKey !== undefined ? { apiKey: options.apiKey } : {}),
     ...(baseUrl ? { baseUrl } : {}),
@@ -46,12 +48,22 @@ export function createCodexAdapter(options: CodexAdapterOptions) {
           skills: [
             {
               kind: "local" as const,
-              path: "skills/obsidian-task-center",
+              path: skillPath,
             },
           ],
         }
       : {}),
   });
+}
+
+export function releaseVersionArtifacts(version: string): {
+  shimPath: string;
+  skillPath: string;
+} {
+  return {
+    shimPath: path.resolve(__dirname, "..", "_shim", "dist", "versions", version, "obsidian.mjs"),
+    skillPath: `evals/_shim/dist/versions/${version}/skills/obsidian-task-center`,
+  };
 }
 
 /**
@@ -198,68 +210,78 @@ export function createVaultOverlay(opts: VaultOverlayOptions) {
   return layer;
 }
 
+export interface TaskCenterSandboxOptions {
+  shimPath?: string;
+}
+
 /**
  * Instabox minimal 沙箱基础层：
  * 1. 安装 Node 24 与 Codex CLI
- * 2. 上传由本仓库真实源码编译的 `obsidian` CLI shim，安装到 `/usr/local/bin/obsidian`
+ * 2. 上传指定版本的 `obsidian` CLI shim（默认当前工作区编译产物），安装到 `/usr/local/bin/obsidian`
  * 3. 声明式上传静态大评估库 `evals/fixtures/vault/` 到工作目录根
  * 4. 清理 CLI 审计日志
  */
-export const taskCenterSandbox = instaboxSandbox({
-  templateId: "minimal",
-  lifetimeMs: 60 * 60 * 1000,
-  spec: "instabox-medium",
-})
-  .before(
-    shell({
-      id: "install-node-24",
-      user: "root",
-      changeFrequency: changeFrequency.rare,
-      command:
-        "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
-    }),
-  )
-  .before(
-    shell({
-      id: "codex-cli-0.178.0",
-      user: "root",
-      changeFrequency: changeFrequency.rare,
-      command:
-        'set -eu; d=$(mktemp -d); curl -fsSL https://registry.npmjs.org/@openai/codex/-/codex-0.178.0-linux-x64.tgz -o "$d/codex.tgz"; echo "ffc85ecfa99925ddfb8b5c35b15ea407ad3b0e6b  $d/codex.tgz" | sha1sum -c -; rm -rf /usr/local/lib/codex; mkdir -p /usr/local/lib/codex; tar -xzf "$d/codex.tgz" -C /usr/local/lib/codex --strip-components=1; rm -rf "$d"; bin=/usr/local/lib/codex/vendor/x86_64-unknown-linux-musl/bin/codex; chmod +x "$bin"; ln -sfn "$bin" /usr/local/bin/codex; ln -sfn "$bin" /usr/local/bin/apply_patch; codex --version',
-    }),
-  )
-  .before(
-    uploadFile({
-      id: "upload-obsidian-shim",
-      source: pathToFileURL(path.resolve(__dirname, "..", "_shim", "dist", "obsidian.mjs")),
-      to: "/tmp/obsidian-shim.mjs",
-    }),
-  )
-  .before(
-    shell({
-      id: "install-obsidian-bin",
-      user: "root",
-      command:
-        "install -d -m 755 /usr/local/lib/obsidian-shim && install -m 755 /tmp/obsidian-shim.mjs /usr/local/lib/obsidian-shim/obsidian.mjs && rm -f /tmp/obsidian-shim.mjs && ln -sfn /usr/local/lib/obsidian-shim/obsidian.mjs /usr/local/bin/obsidian && obsidian version",
-    }),
-  )
-  .before(
-    uploadDirectory({
-      id: "upload-eval-vault",
-      label: "上传评估 Obsidian Vault",
-      source: pathToFileURL(EVAL_VAULT_DIR),
-      to: ".",
-      changeFrequency: changeFrequency.normal,
-      provides: [EVAL_VAULT_CAPABILITY],
-    }),
-  )
-  .before(
-    shell({
-      id: "reset-obsidian-audit-log",
-      label: "清理 CLI 审计日志",
-      user: "root",
-      command: `rm -f ${AUDIT_LOG_PATH}`,
-      changeFrequency: changeFrequency.frequent,
-      requires: [EVAL_VAULT_CAPABILITY],
-    }),
-  );
+export function createTaskCenterSandbox(options: TaskCenterSandboxOptions = {}) {
+  const shimPath =
+    options.shimPath ?? path.resolve(__dirname, "..", "_shim", "dist", "obsidian.mjs");
+  return instaboxSandbox({
+    templateId: "minimal",
+    lifetimeMs: 60 * 60 * 1000,
+    spec: "instabox-medium",
+  })
+    .before(
+      shell({
+        id: "install-node-24",
+        user: "root",
+        changeFrequency: changeFrequency.rare,
+        command:
+          "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
+      }),
+    )
+    .before(
+      shell({
+        id: "codex-cli-0.178.0",
+        user: "root",
+        changeFrequency: changeFrequency.rare,
+        command:
+          'set -eu; d=$(mktemp -d); curl -fsSL https://registry.npmjs.org/@openai/codex/-/codex-0.178.0-linux-x64.tgz -o "$d/codex.tgz"; echo "ffc85ecfa99925ddfb8b5c35b15ea407ad3b0e6b  $d/codex.tgz" | sha1sum -c -; rm -rf /usr/local/lib/codex; mkdir -p /usr/local/lib/codex; tar -xzf "$d/codex.tgz" -C /usr/local/lib/codex --strip-components=1; rm -rf "$d"; bin=/usr/local/lib/codex/vendor/x86_64-unknown-linux-musl/bin/codex; chmod +x "$bin"; ln -sfn "$bin" /usr/local/bin/codex; ln -sfn "$bin" /usr/local/bin/apply_patch; codex --version',
+      }),
+    )
+    .before(
+      uploadFile({
+        id: "upload-obsidian-shim",
+        source: pathToFileURL(shimPath),
+        to: "/tmp/obsidian-shim.mjs",
+      }),
+    )
+    .before(
+      shell({
+        id: "install-obsidian-bin",
+        user: "root",
+        command:
+          "install -d -m 755 /usr/local/lib/obsidian-shim && install -m 755 /tmp/obsidian-shim.mjs /usr/local/lib/obsidian-shim/obsidian.mjs && rm -f /tmp/obsidian-shim.mjs && ln -sfn /usr/local/lib/obsidian-shim/obsidian.mjs /usr/local/bin/obsidian && obsidian version",
+      }),
+    )
+    .before(
+      uploadDirectory({
+        id: "upload-eval-vault",
+        label: "上传评估 Obsidian Vault",
+        source: pathToFileURL(EVAL_VAULT_DIR),
+        to: ".",
+        changeFrequency: changeFrequency.normal,
+        provides: [EVAL_VAULT_CAPABILITY],
+      }),
+    )
+    .before(
+      shell({
+        id: "reset-obsidian-audit-log",
+        label: "清理 CLI 审计日志",
+        user: "root",
+        command: `rm -f ${AUDIT_LOG_PATH}`,
+        changeFrequency: changeFrequency.frequent,
+        requires: [EVAL_VAULT_CAPABILITY],
+      }),
+    );
+}
+
+export const taskCenterSandbox = createTaskCenterSandbox();

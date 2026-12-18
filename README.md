@@ -1,5 +1,9 @@
 # Obsidian Task Center
 
+<!-- BEGIN:eval-badges -->
+[![AI Eval (With Skill)](https://img.shields.io/static/v1?label=AI%20Eval%20(With%20Skill)&message=100.0%25%20(v2.4.0)&color=brightgreen)](#ai-agent-benchmarks) [![Skill Efficiency](https://img.shields.io/static/v1?label=Skill%20Efficiency&message=-35%25%20to%20-11%25%20reqs%20%C2%B7%20up%20to%20-55%25%20tokens&color=2563eb)](#ai-agent-benchmarks) [![Evaluated with NiceEval](https://img.shields.io/static/v1?label=Evaluated%20with&message=NiceEval&color=6366f1)](https://niceeval.com)
+<!-- END:eval-badges -->
+
 [简体中文](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.zh-CN.md) / [English](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.md)
 
 Writing `- [ ]` tasks inside Obsidian notes is effortless. Turning scattered checkboxes across daily notes, meeting notes, and project pages into a place where you can actually plan your week, break down work, and review what happened—without moving to a separate app—is the hard part.
@@ -158,6 +162,31 @@ Install the companion AI skill so your agent (e.g. Claude Code) knows the full c
 ```bash
 npx skills add CorrectRoadH/obsidian-task-center
 ```
+
+<!-- BEGIN:eval-showcase -->
+### AI Agent Benchmarks
+
+Evaluated with [NiceEval](https://niceeval.com) on a 10-task, 100+-note / 200+-task Obsidian vault (Codex CLI). Mounting the companion skill eliminates blind Markdown edits, lifts completed scores to near-100%/100%, and significantly reduces requests and tokens:
+
+| Model (Codex CLI) | Baseline | With Skill | Requests (Base → Skill) | Tokens (Base → Skill) |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 949/1010 (94.0%) | **1006/1010 (99.6%)** | 84 → 75 (-11%) | 414k → 408k (-2%) |
+| DeepSeek V4.1 Flash | 947/1010 (93.8%) | **910/910† (100.0%)** | 234 → 151 (-35%) | 1.18M → 529k (-55%) |
+| Muse Ember 1.1 | 969/1010 (95.9%) | **1010/1010 (100.0%)** | 265 → 217 (-18%) | 723k → 519k (-28%) |
+
+> † One attempt (`multi-turn-sprint-planning`) hit the 600s timeout; all completed tasks scored 100%.
+
+**Plugin CLI & Skill evolution** (same model `gpt-6.3-astra`, same Codex CLI harness, different `obsidian-task-center` releases):
+
+| Release | Score | Requests | Tokens | Milestone |
+| --- | --- | --- | --- | --- |
+| `v1.11.0` | **971/1010 (96.1%)** | 77 | 418k | Pre-2.0 CLI baseline (before `today`/`overdue`/`all`/`status=open`) |
+| `v2.0.0` | **971/1010 (96.1%)** | 79 | 431k | Unified scopes, `status=open`, `abandon`, and updated Skill |
+| `v2.3.0` | **999/1010 (98.9%)** | 83 | 441k | `identify` / persistent `uid`, `if-version` lock, `key` & `effectiveStatus` |
+| `v2.4.0` | **1010/1010 (100.0%)** | 71 | 393k | Cross-bullet parent linkage & terminal inheritance fix (2.3.1+) |
+
+See [evals/RESULTS.md](evals/RESULTS.md) for the per-task breakdown, Run IDs, and reproduction commands.
+<!-- END:eval-showcase -->
 
 <details>
 <summary>Migrating CLI usage to 2.0</summary>

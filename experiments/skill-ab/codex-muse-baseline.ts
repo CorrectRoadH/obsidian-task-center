@@ -3,7 +3,7 @@ import {
   createCodexAdapter,
   resolveMagpieOrOpenCodeModel,
   taskCenterSandbox,
-} from "../evals/_lib/sandbox.ts";
+} from "../../evals/_lib/sandbox.ts";
 
 const target = resolveMagpieOrOpenCodeModel({
   magpieModel: "group/muse-ember-1.1",
@@ -21,6 +21,12 @@ export default defineExperiment({
   model: target.model,
   attempts: 1,
   flags: { skill: false, provider: target.provider },
-  labels: { agent: "codex", model: "muse-ember-1.1", provider: target.provider, skill: "baseline" },
+  labels: {
+    study: "skill-ab",
+    agent: "codex",
+    model: "muse-ember-1.1",
+    provider: target.provider,
+    skill: "baseline",
+  },
   sandbox: taskCenterSandbox,
 });

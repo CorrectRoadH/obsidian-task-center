@@ -1,5 +1,5 @@
 import { defineExperiment } from "niceeval";
-import { createCodexAdapter, taskCenterSandbox } from "../evals/_lib/sandbox.ts";
+import { createCodexAdapter, taskCenterSandbox } from "../../evals/_lib/sandbox.ts";
 
 export default defineExperiment({
   displayName: "Codex gpt-6-luna + skill",
@@ -9,6 +9,6 @@ export default defineExperiment({
   reasoningEffort: "medium",
   attempts: 1,
   flags: { skill: true },
-  labels: { agent: "codex", model: "gpt-6-luna", skill: "with-skill" },
+  labels: { study: "skill-ab", agent: "codex", model: "gpt-6-luna", skill: "with-skill" },
   sandbox: taskCenterSandbox,
 });

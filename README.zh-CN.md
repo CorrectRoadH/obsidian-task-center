@@ -1,5 +1,9 @@
 # Obsidian Task Center
 
+<!-- BEGIN:eval-badges -->
+[![AI Eval (With Skill)](https://img.shields.io/static/v1?label=AI%20Eval%20(With%20Skill)&message=100.0%25%20(v2.4.0)&color=brightgreen)](#ai-agent-实测基准) [![Skill Efficiency](https://img.shields.io/static/v1?label=Skill%20Efficiency&message=-35%25%20to%20-11%25%20reqs%20%C2%B7%20up%20to%20-55%25%20tokens&color=2563eb)](#ai-agent-实测基准) [![Evaluated with NiceEval](https://img.shields.io/static/v1?label=Evaluated%20with&message=NiceEval&color=6366f1)](https://niceeval.com)
+<!-- END:eval-badges -->
+
 [简体中文](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.zh-CN.md) / [English](https://github.com/CorrectRoadH/obsidian-task-center/blob/main/README.md)
 
 在 Obsidian 里随手写 `- [ ]` 任务很简单；真正难的是，怎么把散落在日记、会议纪要和项目笔记里的待办收拢起来，按天/周/月排期、拆解子任务、复盘耗时，同时不用搬家到另一个待办 App。
@@ -158,6 +162,31 @@ obsidian task-center:done ref=Daily/2026-05-15.md:L12 at=2026-05-15
 ```bash
 npx skills add CorrectRoadH/obsidian-task-center
 ```
+
+<!-- BEGIN:eval-showcase -->
+### AI Agent 实测基准
+
+基于 [NiceEval](https://niceeval.com) 在包含 100+ 笔记、200+ 任务的真实规模 Obsidian Vault 上运行 10 题综合评测（Codex CLI）。挂载配套 Skill 后，模型不再绕过 CLI 盲改 Markdown，完成项几乎全满，同时显著降低请求数与 Token 消耗：
+
+| 模型（Codex CLI） | 无 Skill 基线 | 挂载 Skill | 请求数（基线 → Skill） | Token 消耗（基线 → Skill） |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 949/1010 (94.0%) | **1006/1010 (99.6%)** | 84 → 75 (-11%) | 414k → 408k (-2%) |
+| DeepSeek V4.1 Flash | 947/1010 (93.8%) | **910/910† (100.0%)** | 234 → 151 (-35%) | 1.18M → 529k (-55%) |
+| Muse Ember 1.1 | 969/1010 (95.9%) | **1010/1010 (100.0%)** | 265 → 217 (-18%) | 723k → 519k (-28%) |
+
+> † 其中 1 题（`multi-turn-sprint-planning`）触发 600s 超时；其余完成项全部满分。
+
+**插件 CLI 与 Skill 跨版本演进**（固定模型 `gpt-6.3-astra`、固定 Codex CLI，仅切换 `obsidian-task-center` 发布版）：
+
+| 版本 | 得分 | 请求数 | Token 消耗 | 关键演进 |
+| --- | --- | --- | --- | --- |
+| `v1.11.0` | **971/1010 (96.1%)** | 77 | 418k | CLI 2.0 改版前基线（无 `today` / `overdue` / `all` / `status=open`） |
+| `v2.0.0` | **971/1010 (96.1%)** | 79 | 431k | 统一任务范围、状态筛选与 `abandon`，同步更新 Skill |
+| `v2.3.0` | **999/1010 (98.9%)** | 83 | 441k | 支持 `identify` 持久 `uid`、`if-version` 乐观锁、`key` 与 `effectiveStatus` |
+| `v2.4.0` | **1010/1010 (100.0%)** | 71 | 393k | 修复跨普通列表父子任务引用与终态继承（2.3.1+） |
+
+完整逐题明细、Run ID 与本地复现命令见 [evals/RESULTS.md](evals/RESULTS.md)。
+<!-- END:eval-showcase -->
 
 <details>
 <summary>CLI 2.0 迁移说明</summary>
