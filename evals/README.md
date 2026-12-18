@@ -9,14 +9,14 @@
 
 ## 凭据准备（独立隔离，禁止多仓共用）
 
-评估在云端 Instabox 沙箱中运行，沙箱无法访问 Tailnet 内网域名（`*.350124.xyz`），因此 Codex 与 Judge 默认经公网入口 `https://ai.778917.xyz/v1`（Cloudflare Access + Sub2API 双重鉴权）访问。
+评估在云端 Instabox 沙箱中运行，沙箱无法访问 Tailnet 内网域名（`*.350124.xyz`），因此 Codex 与 Judge 默认经公网入口 `https://ai.778917.xyz/v1`（Cloudflare Access + Magpie 推理网关双重鉴权，仅开放 `/v1/` 推理路径）访问。
 
 运行前在仓库根目录维护未提交的 `.env`：
 
 | 变量 | 用途 |
 | --- | --- |
 | `CODEX_BASE_URL` | 公网 OpenAI 兼容网关地址，默认 `https://ai.778917.xyz/v1` |
-| `CODEX_API_KEY` | 本项目独立的 Sub2API API Key（带预算限额，不与其他评估仓共用） |
+| `CODEX_API_KEY` | 本项目独立的 Magpie Gateway Key（带周花费上限与模型限制，不与其他评估仓共用） |
 | `CF_ACCESS_CLIENT_ID` | 本项目独立的 Cloudflare Access Service Token Client ID |
 | `CF_ACCESS_CLIENT_SECRET` | 本项目独立的 Cloudflare Access Service Token Client Secret |
 | `INSTABOX_API_KEY` | Instabox 沙箱凭据 |
@@ -32,18 +32,16 @@ ai-key cf-access create obsidian-task-center-eval-ai --write-env .env
 ai-key cf-access test --env .env
 ```
 
-2. 登录 Sub2API 后申请本项目独立的 API Key（带预算上限）并写入 `.env`：
+2. 申请本项目独立的 Magpie Gateway Key（带预算上限与裸模型名映射）并写入 `.env`：
 
 ```sh
-ai-key sub2api login
-ai-key sub2api create obsidian-task-center-eval \
-  --group CodeX \
-  --quota 30 \
-  --rate-1d 15 \
-  --public \
+ai-key magpie create obsidian-task-center-eval \
+  --cost-week 30 \
+  --models codex/gpt-6.3-astra,codex/gpt-6-luna \
+  --alias gpt-6.3-astra=codex/gpt-6.3-astra \
+  --alias gpt-6-luna=codex/gpt-6-luna \
   --write-env .env \
-  --env-key CODEX_API_KEY \
-  --env-url-key CODEX_BASE_URL
+  --env-key CODEX_API_KEY
 ```
 
 ## 常用命令
