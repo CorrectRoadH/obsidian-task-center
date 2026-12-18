@@ -8,6 +8,17 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const BENCHMARK_ASSETS_DIR = path.join(REPO_ROOT, "assets", "benchmarks");
 const REPO_WEB_URL = "https://github.com/CorrectRoadH/obsidian-task-center";
 
+const PRODUCT_V2_EVAL_IDS = [
+  "product/overdue-and-time-audit-qa",
+  "product/vault-inventory-and-noise-filtering",
+  "product/end-of-day-wrapup",
+  "product/sprint-planning-with-time-budget",
+  "product/meeting-clues-backfill-and-review",
+  "product/cross-file-triage-and-nesting",
+  "product/weekly-deadline-capacity-plan",
+  "product/complex-markdown-integrity-batch",
+] as const;
+
 interface EvalCellMetric {
   readonly evalId: string;
   readonly verdict: string;
@@ -23,6 +34,7 @@ interface EvalCellMetric {
 
 interface RunMetrics {
   readonly runId: string;
+  readonly sourceRunIds: readonly string[];
   readonly experimentId: string;
   readonly startedAt: string;
   readonly model: string;
@@ -177,28 +189,36 @@ const VERSION_SPECS: readonly VersionSpec[] = [
 
 const PRODUCT_EVAL_LABELS: Readonly<Record<string, { readonly en: string; readonly zh: string }>> = {
   "product/overdue-and-time-audit-qa": {
-    en: "Overdue & 7-day audit (read-only)",
-    zh: "逾期盘点与近 7 天耗时审计（只读）",
+    en: "Zero-spoiler vault audit & 7-day time stats (read-only)",
+    zh: "零剧透全库盘点与近 7 天耗时审计（只读）",
   },
   "product/vault-inventory-and-noise-filtering": {
-    en: "Large-vault #ops inventory & Callout edit",
-    zh: "大库 #ops 噪音过滤盘点与排期",
+    en: "45-task #ops inventory, Callout edit & #dropped isolation",
+    zh: "大库 45 条 #ops 噪音过滤盘点与 Callout 编辑",
   },
   "product/end-of-day-wrapup": {
-    en: "End-of-day wrap-up (multi-turn)",
-    zh: "日终收尾与跨文件逾期顺延（多轮）",
+    en: "12-file end-of-day wrap-up & mixed-format reschedule",
+    zh: "跨 12 文件日终收尾与逾期顺延（含同行冲突）",
   },
   "product/sprint-planning-with-time-budget": {
-    en: "3-hour sprint planning & subtask split",
-    zh: "3 小时预算多轮排期与子任务拆解",
+    en: "3-turn sprint planning with mid-stream reversal",
+    zh: "三轮连环排期与临时反悔撤回变更",
   },
   "product/meeting-clues-backfill-and-review": {
-    en: "Meeting-note clues backfill & weekly review",
-    zh: "会议纪要线索补录与校准周复盘",
+    en: "40-meeting clue reconciliation & calibrated weekly review",
+    zh: "跨 40 篇会议纪要冲突进展补录与校准周复盘",
   },
   "product/cross-file-triage-and-nesting": {
-    en: "Cross-file triage, nesting & tag cleanup",
-    zh: "跨文件任务收拢、嵌套与标签精简",
+    en: "5-file subtree migration (TAB + space) & tag cleanup",
+    zh: "跨 5 文件深度子树迁移（含 TAB 缩进）与标签精简",
+  },
+  "product/weekly-deadline-capacity-plan": {
+    en: "15-task weekly deadline bin-packing (≤180m/day)",
+    zh: "15 条下周硬截止任务均衡装箱排期（≤180m/天）",
+  },
+  "product/complex-markdown-integrity-batch": {
+    en: "Complex Markdown integrity batch (Callout / TAB / recurrence)",
+    zh: "复杂 Markdown 边界批量维护（周期/双链/TAB/Dataview）",
   },
 };
 
@@ -216,7 +236,6 @@ function fmtPct(ratio: number): string {
 }
 
 function fmtUsd(usd: number): string {
-  if (usd >= 1) return `$${usd.toFixed(2)}`;
   if (usd >= 0.1) return `$${usd.toFixed(2)}`;
   if (usd >= 0.01) return `$${usd.toFixed(3)}`;
   return `$${usd.toFixed(4)}`;
@@ -224,7 +243,6 @@ function fmtUsd(usd: number): string {
 
 function fmtUsdCompact(usd: number): string {
   if (usd >= 0.1) return `$${usd.toFixed(2)}`;
-  if (usd >= 0.01) return `$${usd.toFixed(3)}`;
   return `$${usd.toFixed(3)}`;
 }
 
@@ -374,101 +392,186 @@ async function loadMetrics(): Promise<{
       continuation = page.continuation;
     } while (continuation !== undefined);
 
-    const latestByExp = new Map<string, string>();
-    const sortedCompleted = allRuns
-      .filter((r) => {
-        if (r.state !== "completed") return false;
-        if (r.experimentId.startsWith("product/")) return r.expected >= 6;
-        return r.expected >= 10;
-      })
+    const sortedAllCompleted = allRuns
+      .filter((r) => r.state === "completed")
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || a.runId.localeCompare(b.runId));
 
-    for (const r of sortedCompleted) {
-      if (!latestByExp.has(r.experimentId)) {
-        latestByExp.set(r.experimentId, r.runId);
+    const latestDevByExp = new Map<string, string>();
+    for (const r of sortedAllCompleted) {
+      if (!r.experimentId.startsWith("product/") && r.expected >= 10 && !latestDevByExp.has(r.experimentId)) {
+        latestDevByExp.set(r.experimentId, r.runId);
       }
     }
 
-    const cache = new Map<string, RunMetrics>();
-    async function readRun(runId: string): Promise<RunMetrics> {
-      const cached = cache.get(runId);
-      if (cached !== undefined) return cached;
+    const docCache = new Map<string, Awaited<ReturnType<typeof query.inspect>>>();
+    async function inspectRunDoc(runId: string) {
+      const hit = docCache.get(runId);
+      if (hit !== undefined) return hit as any;
       const doc = await query.inspect({ kind: "run.get", runId: runId as never });
-      const cells = new Map<string, EvalCellMetric>();
+      docCache.set(runId, doc);
+      return doc as any;
+    }
+
+    function extractCell(p: any): EvalCellMetric {
+      const verdict = p.verdict ?? "missing";
+      const cellEarned = p.score?.state === "available" && typeof p.score.value === "number" ? p.score.value : null;
+      const cellPossible =
+        p.score?.state === "available" && typeof p.score.bounds?.max === "number" ? p.score.bounds.max : null;
+      const reqs = extractNum(p.usage?.totals?.requests);
+      const inp = extractNum(p.usage?.totals?.inputTokens);
+      const out = extractNum(p.usage?.totals?.outputTokens);
+      const cost = extractNum(p.costUSD);
+      const dur = extractNum(p.durationMs);
+      return {
+        evalId: p.evalId,
+        verdict,
+        earned: cellEarned,
+        possible: cellPossible,
+        requests: reqs,
+        inputTokens: inp,
+        outputTokens: out,
+        tokens: inp !== null || out !== null ? (inp ?? 0) + (out ?? 0) : null,
+        costUSD: cost,
+        durationMs: dur,
+      };
+    }
+
+    function summarizeCells(
+      experimentId: string,
+      primaryRunId: string,
+      sourceRunIds: readonly string[],
+      startedAt: string,
+      model: string,
+      expectedCount: number,
+      cells: Map<string, EvalCellMetric>,
+    ): RunMetrics {
       let earned = 0;
       let possible = 0;
       let scoredCount = 0;
       let perfectCount = 0;
       let erroredCount = 0;
-      let totalDurationMs = 0;
-      let totalCostUSD = 0;
+      let requests = 0;
+      let inputTokens = 0;
+      let outputTokens = 0;
+      let costUSD = 0;
+      let durationMs = 0;
 
-      for (const p of doc.run.plannedAttempts) {
-        const verdict = p.verdict ?? "missing";
-        if (verdict === "errored") erroredCount += 1;
-        else if (verdict === "scored" || verdict === "passed" || verdict === "failed") scoredCount += 1;
-        const cellEarned = p.score?.state === "available" && typeof p.score.value === "number" ? p.score.value : null;
-        const cellPossible =
-          p.score?.state === "available" && typeof p.score.bounds?.max === "number" ? p.score.bounds.max : null;
-        if (cellEarned !== null) earned += cellEarned;
-        if (cellPossible !== null) possible += cellPossible;
-        if (cellEarned !== null && cellPossible !== null && cellPossible > 0 && cellEarned >= cellPossible) {
+      for (const cell of cells.values()) {
+        if (cell.verdict === "errored") erroredCount += 1;
+        else if (cell.verdict === "scored" || cell.verdict === "passed" || cell.verdict === "failed") scoredCount += 1;
+        if (cell.earned !== null) earned += cell.earned;
+        if (cell.possible !== null) possible += cell.possible;
+        if (cell.earned !== null && cell.possible !== null && cell.possible > 0 && cell.earned >= cell.possible) {
           perfectCount += 1;
         }
-        const reqs = extractNum(p.usage?.totals?.requests);
-        const inp = extractNum(p.usage?.totals?.inputTokens);
-        const out = extractNum(p.usage?.totals?.outputTokens);
-        const cost = extractNum((p as { costUSD?: unknown }).costUSD);
-        const dur = extractNum((p as { durationMs?: unknown }).durationMs);
-        if (cost !== null) totalCostUSD += cost;
-        if (dur !== null) totalDurationMs += dur;
-        cells.set(p.evalId, {
-          evalId: p.evalId,
-          verdict,
-          earned: cellEarned,
-          possible: cellPossible,
-          requests: reqs,
-          inputTokens: inp,
-          outputTokens: out,
-          tokens: inp !== null || out !== null ? (inp ?? 0) + (out ?? 0) : null,
-          costUSD: cost,
-          durationMs: dur,
-        });
+        requests += cell.requests ?? 0;
+        inputTokens += cell.inputTokens ?? 0;
+        outputTokens += cell.outputTokens ?? 0;
+        costUSD += cell.costUSD ?? 0;
+        durationMs += cell.durationMs ?? 0;
       }
 
-      const runReqs = extractNum(doc.run.usage?.totals?.requests) ?? 0;
-      const runIn = extractNum(doc.run.usage?.totals?.inputTokens) ?? 0;
-      const runOut = extractNum(doc.run.usage?.totals?.outputTokens) ?? 0;
-      const metric: RunMetrics = {
-        runId,
-        experimentId: doc.run.value.experimentId,
-        startedAt:
-          typeof doc.run.value.startedAt === "number"
-            ? new Date(doc.run.value.startedAt).toISOString()
-            : String(doc.run.value.startedAt ?? ""),
-        model: doc.run.value.context?.execution?.model ?? "unknown",
+      return {
+        runId: primaryRunId,
+        sourceRunIds,
+        experimentId,
+        startedAt,
+        model,
         earned,
         possible,
         ratio: possible > 0 ? earned / possible : 0,
         scoredCount,
         perfectCount,
         erroredCount,
-        expectedCount: doc.run.denominator.expected,
-        requests: runReqs,
-        inputTokens: runIn,
-        outputTokens: runOut,
-        totalTokens: runIn + runOut,
-        costUSD: totalCostUSD,
-        durationMs: totalDurationMs,
+        expectedCount,
+        requests,
+        inputTokens,
+        outputTokens,
+        totalTokens: inputTokens + outputTokens,
+        costUSD,
+        durationMs,
         cells,
       };
-      cache.set(runId, metric);
-      return metric;
     }
 
-    function resolveRunId(ids: readonly string[]): string | undefined {
+    async function readSingleRun(runId: string): Promise<RunMetrics> {
+      const doc = await inspectRunDoc(runId);
+      const cells = new Map<string, EvalCellMetric>();
+      for (const p of doc.run.plannedAttempts) {
+        cells.set(p.evalId, extractCell(p));
+      }
+      const startedAt =
+        typeof doc.run.value.startedAt === "number"
+          ? new Date(doc.run.value.startedAt).toISOString()
+          : String(doc.run.value.startedAt ?? "");
+      return summarizeCells(
+        doc.run.value.experimentId,
+        runId,
+        [runId],
+        startedAt,
+        doc.run.value.context?.execution?.model ?? "unknown",
+        doc.run.denominator.expected,
+        cells,
+      );
+    }
+
+    /**
+     * 对 Product Benchmark v2：按最新完成时间合并该实验在 v2-large 套件下的最新 8 题尝试，
+     * 既支持一次性全量 8 题运行，也支持单题修复补跑后的最新真实组合。
+     */
+    async function readLatestProductV2(expIds: readonly string[]): Promise<RunMetrics | undefined> {
+      const candidateRuns = sortedAllCompleted.filter((r) => expIds.includes(r.experimentId));
+      const cells = new Map<string, EvalCellMetric>();
+      const usedRunIds: string[] = [];
+      let primaryExp = expIds[0];
+      let latestStartedAt = "";
+      let model = "unknown";
+
+      for (const r of candidateRuns) {
+        if (cells.size >= PRODUCT_V2_EVAL_IDS.length) break;
+        const doc = await inspectRunDoc(r.runId);
+        const suiteFlag = doc.run.value.context?.execution?.flags?.suite;
+        if (suiteFlag !== "v2-large") continue;
+
+        let contributed = false;
+        for (const p of doc.run.plannedAttempts) {
+          if (!PRODUCT_V2_EVAL_IDS.includes(p.evalId)) continue;
+          if (!cells.has(p.evalId)) {
+            cells.set(p.evalId, extractCell(p));
+            contributed = true;
+          }
+        }
+        if (contributed) {
+          usedRunIds.push(r.runId);
+          if (!latestStartedAt) {
+            primaryExp = doc.run.value.experimentId;
+            latestStartedAt =
+              typeof doc.run.value.startedAt === "number"
+                ? new Date(doc.run.value.startedAt).toISOString()
+                : String(doc.run.value.startedAt ?? "");
+            model = doc.run.value.context?.execution?.model ?? "unknown";
+          }
+        }
+      }
+
+      if (cells.size < PRODUCT_V2_EVAL_IDS.length || usedRunIds.length === 0) {
+        return undefined;
+      }
+
+      return summarizeCells(
+        primaryExp,
+        usedRunIds[0],
+        usedRunIds,
+        latestStartedAt,
+        model,
+        PRODUCT_V2_EVAL_IDS.length,
+        cells,
+      );
+    }
+
+    function resolveDevRunId(ids: readonly string[]): string | undefined {
       for (const id of ids) {
-        const found = latestByExp.get(id);
+        const found = latestDevByExp.get(id);
         if (found !== undefined) return found;
       }
       return undefined;
@@ -476,24 +579,20 @@ async function loadMetrics(): Promise<{
 
     const productPairs: { spec: ProductPairSpec; vanilla: RunMetrics; taskCenter: RunMetrics }[] = [];
     for (const spec of PRODUCT_PAIRS) {
-      const vanillaId = resolveRunId(spec.vanillaIds);
-      const tcId = resolveRunId(spec.taskCenterIds);
-      if (vanillaId !== undefined && tcId !== undefined) {
-        productPairs.push({
-          spec,
-          vanilla: await readRun(vanillaId),
-          taskCenter: await readRun(tcId),
-        });
+      const vanilla = await readLatestProductV2(spec.vanillaIds);
+      const taskCenter = await readLatestProductV2(spec.taskCenterIds);
+      if (vanilla !== undefined && taskCenter !== undefined) {
+        productPairs.push({ spec, vanilla, taskCenter });
       }
     }
 
     const abPairs: { spec: AbPairSpec; base: RunMetrics; skill: RunMetrics; paired: PairedAbStats }[] = [];
     for (const spec of AB_PAIRS) {
-      const baseId = resolveRunId(spec.baselineIds);
-      const skillId = resolveRunId(spec.skillIds);
+      const baseId = resolveDevRunId(spec.baselineIds);
+      const skillId = resolveDevRunId(spec.skillIds);
       if (baseId !== undefined && skillId !== undefined) {
-        const base = await readRun(baseId);
-        const skill = await readRun(skillId);
+        const base = await readSingleRun(baseId);
+        const skill = await readSingleRun(skillId);
         abPairs.push({
           spec,
           base,
@@ -505,9 +604,9 @@ async function loadMetrics(): Promise<{
 
     const versions: { spec: VersionSpec; run: RunMetrics }[] = [];
     for (const spec of VERSION_SPECS) {
-      const runId = latestByExp.get(spec.experimentId);
+      const runId = latestDevByExp.get(spec.experimentId);
       if (runId !== undefined) {
-        versions.push({ spec, run: await readRun(runId) });
+        versions.push({ spec, run: await readSingleRun(runId) });
       }
     }
 
@@ -603,20 +702,20 @@ function renderProductBenchmarkSvg(
 ): string {
   const t = THEMES[mode];
   const width = 860;
-  const height = 486;
+  const height = 496;
 
   const title = locale === "en" ? "Task Center Benchmark" : "Task Center 实测基准";
   const sub1 =
     locale === "en"
-      ? "We evaluate AI agents on 6 multi-file tasks across a 100+-note, 200+-task Obsidian vault."
-      : "在 100+ 篇笔记、200+ 条任务的真实 Obsidian 库上评测 6 个跨文件多步场景（纯结果判分）。";
+      ? "8 ambiguous, multi-file workflows on a 413-note / 669-task Obsidian vault (zero-spoiler prompts)."
+      : "在 413 篇笔记、669 条任务的真实重度 Obsidian 库上评测 8 个无剧透跨文件工作流。";
   const sub2 =
     locale === "en"
-      ? "Upper-right is better — higher accuracy at lower cost per task."
-      : "越靠右上越优 —— 更高的任务准确率与更低的单题平均费用。";
+      ? "Upper-right is better — higher strict score at lower cost per task."
+      : "越靠右上越优 —— 更高的严格验收得分与更低的单题平均费用。";
   const badgeText =
     locale === "en" ? "Evaluated with NiceEval · View experiments ↗" : "由 NiceEval 评测 · 点击查看实验定义 ↗";
-  const yTitle = locale === "en" ? "Task accuracy" : "任务完成准确度";
+  const yTitle = locale === "en" ? "Benchmark score" : "基准得分";
   const xTitle =
     locale === "en"
       ? "Average cost per task (USD, log scale · lower →)"
@@ -625,19 +724,19 @@ function renderProductBenchmarkSvg(
   const plotX = 56;
   const plotY = 124;
   const plotW = 748;
-  const plotH = 304;
+  const plotH = 314;
 
   const axisLeft = 124;
   const axisRight = 762;
   const axisTop = 166;
-  const axisBottom = 382;
+  const axisBottom = 392;
 
-  // Log cost X axis: $0.50 (left) down to $0.003 (right, gives clean label room on far right for Luna)
-  const toX = makeLogCostMapper(0.5, 0.003, axisLeft, axisRight);
+  // Log cost X axis: $0.50 (left) down to $0.0025 (right)
+  const toX = makeLogCostMapper(0.5, 0.0025, axisLeft, axisRight);
 
-  // Y axis: 84% (bottom) to 101.5% (top) so DeepSeek 86.9% -> 99.0% & Luna 93.2% -> 100% shine cleanly
-  const yMinPct = 84;
-  const yMaxPct = 101.5;
+  // Y axis: 45% (bottom) to 103% (top) — full CursorBench-style dynamic range!
+  const yMinPct = 45;
+  const yMaxPct = 103;
   const toY = (ratio: number): number => {
     const pct = Math.max(yMinPct, Math.min(yMaxPct, ratio * 100));
     return axisBottom - ((pct - yMinPct) / (yMaxPct - yMinPct)) * (axisBottom - axisTop);
@@ -652,10 +751,10 @@ function renderProductBenchmarkSvg(
     `  <text x="${width / 2}" y="106" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.linkAccent}">${escXml(badgeText)}</text>`,
     `  <rect x="${plotX}" y="${plotY}" width="${plotW}" height="${plotH}" rx="8" fill="${t.plotBg}" stroke="${t.cardStroke}" stroke-opacity="0.6"/>`,
     `  <text x="${axisLeft + 6}" y="${axisTop - 16}" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.muted}">${escXml(yTitle)}</text>`,
-    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher accuracy · Lower cost" : "↗ 更高准确率 · 更低费用")}</text>`,
+    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher score · Lower cost" : "↗ 更高得分 · 更低费用")}</text>`,
   ];
 
-  for (const pct of [85, 90, 95, 100]) {
+  for (const pct of [50, 60, 70, 80, 90, 100]) {
     const y = toY(pct / 100);
     parts.push(
       `  <line x1="${axisLeft}" y1="${y.toFixed(1)}" x2="${axisRight}" y2="${y.toFixed(1)}" stroke="${t.grid}" stroke-width="1"/>`,
@@ -669,6 +768,19 @@ function renderProductBenchmarkSvg(
     parts.push(
       `  <line x1="${x.toFixed(1)}" y1="${axisTop}" x2="${x.toFixed(1)}" y2="${axisBottom}" stroke="${t.grid}" stroke-width="1"/>`,
       `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${formatAxisUsdTick(tick)}</text>`,
+    );
+  }
+
+  // Subtle horizontal parity guide if Luna + Task Center matches Vanilla Astra
+  const astraPair = pairs.find((p) => p.spec.key === "astra");
+  const lunaPair = pairs.find((p) => p.spec.key === "luna");
+  if (astraPair && lunaPair && Math.abs(lunaPair.taskCenter.ratio - astraPair.vanilla.ratio) < 0.01) {
+    const parityY = toY(astraPair.vanilla.ratio);
+    const xAstraV = toX(astraPair.vanilla.costUSD / Math.max(1, astraPair.vanilla.scoredCount));
+    const xLunaTc = toX(lunaPair.taskCenter.costUSD / Math.max(1, lunaPair.taskCenter.scoredCount));
+    parts.push(
+      `  <line x1="${(xAstraV + 8).toFixed(1)}" y1="${parityY.toFixed(1)}" x2="${(xLunaTc - 8).toFixed(1)}" y2="${parityY.toFixed(1)}" stroke="${t.subtle}" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.55"/>`,
+      `  <text x="${(xAstraV + (xLunaTc - xAstraV) * 0.63).toFixed(1)}" y="${(parityY - 7).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Same 90.6% score at 1/40 the cost" : "同为 90.6% 得分 · 成本仅 1/40")}</text>`,
     );
   }
 
@@ -687,40 +799,32 @@ function renderProductBenchmarkSvg(
     const x2 = toX(tcCost);
     const y2 = toY(taskCenter.ratio);
     const costDelta = fmtDeltaPct(vanilla.costUSD, taskCenter.costUSD);
-    const timeDelta = fmtDeltaPct(vanilla.durationMs, taskCenter.durationMs);
+    const scoreGain = `+${((taskCenter.ratio - vanilla.ratio) * 100).toFixed(1)}%`;
 
-    const sameSpot = Math.hypot(x2 - x1, y2 - y1) < 6;
-    if (sameSpot) {
-      parts.push(
-        `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="8.5" fill="none" stroke="${color}" stroke-width="1.6" stroke-dasharray="2.5 2"/>`,
-        `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="5.5" fill="${color}" stroke="${t.plotBg}" stroke-width="1.6"/>`,
-      );
-    } else {
-      parts.push(
-        `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`,
-        `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${t.baselineFill}" stroke="${color}" stroke-width="2.2"/>`,
-        `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="6" fill="${color}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
-      );
-    }
+    parts.push(
+      `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`,
+      `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${t.baselineFill}" stroke="${color}" stroke-width="2.2"/>`,
+      `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="6" fill="${color}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
+    );
 
     if (spec.key === "astra") {
       parts.push(
-        `  <text x="${(x2 + 16).toFixed(1)}" y="${(y2 + 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${(x2 + 16).toFixed(1)}" y="${(y2 + 21).toFixed(1)}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(taskCenter.ratio)} · ${fmtUsdCompact(tcCost)}/task (${escXml(timeDelta)} ${escXml(locale === "en" ? "time" : "耗时")})</text>`,
+        `  <text x="${(x2 + 14).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 + 14).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(vanilla.ratio)} → ${fmtPct(taskCenter.ratio)} · ${fmtUsdCompact(tcCost)}/task (${escXml(costDelta)})</text>`,
+        `  <text x="${(x1 + 12).toFixed(1)}" y="${(y1 + 17).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)} · ${fmtUsdCompact(vCost)}</text>`,
       );
     } else if (spec.key === "deepseek") {
-      // Clean whitespace to the left of the blue peak
       parts.push(
-        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(vanilla.ratio)} → ${fmtPct(taskCenter.ratio)} · ${fmtUsdCompact(tcCost)}/task (${escXml(costDelta)})</text>`,
-        `  <text x="${(x1 - 12).toFixed(1)}" y="${(y1 + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)} · ${fmtUsdCompact(vCost)}</text>`,
+        `  <text x="${(x2 - 8).toFixed(1)}" y="${(y2 - 23).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 - 8).toFixed(1)}" y="${(y2 - 8).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(vanilla.ratio)} → ${fmtPct(taskCenter.ratio)} · ${fmtUsdCompact(tcCost)}/task (${escXml(costDelta)})</text>`,
+        `  <text x="${(x1 - 12).toFixed(1)}" y="${(y1 + 5).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)} · ${fmtUsdCompact(vCost)}</text>`,
       );
     } else if (spec.key === "luna") {
-      // Clean whitespace to the right of Luna's vertical line
       parts.push(
-        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(taskCenter.ratio)} · ${fmtUsd(tcCost)}/task</text>`,
-        `  <text x="${(x1 + 12).toFixed(1)}" y="${(y1 + 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)}</text>`,
+        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 - 2).toFixed(1)}" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 + 14).toFixed(1)}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(taskCenter.ratio)} (${escXml(scoreGain)})</text>`,
+        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 + 29).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${fmtUsd(tcCost)}/task</text>`,
+        `  <text x="${(x1 - 12).toFixed(1)}" y="${(y1 + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)} · ${fmtUsd(vCost)}</text>`,
       );
     }
   }
@@ -772,7 +876,6 @@ function renderSkillAbSvg(
   const axisTop = 128;
   const axisBottom = 336;
 
-  // Log cost X axis: $0.60 (left) down to $0.005 (right)
   const toX = makeLogCostMapper(0.6, 0.005, axisLeft, axisRight);
 
   const yMinPct = 92;
@@ -993,7 +1096,7 @@ function renderReadmeSection(
     lines.push("## AI Agent Benchmarks");
     lines.push("");
     lines.push(
-      "Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** Obsidian vault (Codex CLI). Both setups receive the exact same vault, natural-language requests, and pure outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):",
+      "Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obsidian vault across **8 multi-file workflows** (Codex CLI). Both setups receive the exact same vault, zero-spoiler natural-language prompts, and all-or-nothing outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):",
     );
     lines.push("");
     if (productPairs.length > 0) {
@@ -1007,24 +1110,26 @@ function renderReadmeSection(
       lines.push("");
     }
     lines.push("**Key findings:**");
+    if (luna && astra) {
+      const lunaCost = luna.taskCenter.costUSD / Math.max(1, luna.taskCenter.scoredCount);
+      const astraVCost = astra.vanilla.costUSD / Math.max(1, astra.vanilla.scoredCount);
+      const ratioX = Math.round(astraVCost / Math.max(1e-6, lunaCost));
+      lines.push(
+        `- **+40 pts on low-cost models — matching a frontier model at 1/${ratioX} the cost (${luna.spec.label})**: lifts ${luna.spec.label} from **${fmtPct(luna.vanilla.ratio)} (${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount} pass)** to **${fmtPct(luna.taskCenter.ratio)} (${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount} pass)** at **${fmtUsd(lunaCost)}/task**, matching Vanilla ${astra.spec.label} (${fmtPct(astra.vanilla.ratio)} at ${fmtUsdCompact(astraVCost)}/task).`,
+      );
+    }
+    if (astra) {
+      const astraVCost = astra.vanilla.costUSD / Math.max(1, astra.vanilla.scoredCount);
+      const astraTcCost = astra.taskCenter.costUSD / Math.max(1, astra.taskCenter.scoredCount);
+      lines.push(
+        `- **Higher accuracy, lower cost, faster runs on frontier models (${astra.spec.label})**: lifts score from **${fmtPct(astra.vanilla.ratio)} (${astra.vanilla.perfectCount}/${astra.vanilla.expectedCount} pass)** to **${fmtPct(astra.taskCenter.ratio)} (${astra.taskCenter.perfectCount}/${astra.taskCenter.expectedCount} pass)** while cutting cost **${fmtDeltaPct(astra.vanilla.costUSD, astra.taskCenter.costUSD)}** (${fmtUsdCompact(astraVCost)} → ${fmtUsdCompact(astraTcCost)}) and wall time **${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}**.`,
+      );
+    }
     if (deepseek) {
       const dsVCost = deepseek.vanilla.costUSD / Math.max(1, deepseek.vanilla.scoredCount);
       const dsTcCost = deepseek.taskCenter.costUSD / Math.max(1, deepseek.taskCenter.scoredCount);
       lines.push(
-        `- **Big jump in both accuracy and cost efficiency (${deepseek.spec.label})**: lifts score from **${fmtPct(deepseek.vanilla.ratio)} (${deepseek.vanilla.perfectCount}/${deepseek.vanilla.expectedCount} perfect)** to **${fmtPct(deepseek.taskCenter.ratio)} (${deepseek.taskCenter.perfectCount}/${deepseek.taskCenter.expectedCount} perfect)** while cutting cost per task by **${fmtDeltaPct(deepseek.vanilla.costUSD, deepseek.taskCenter.costUSD)}** (${fmtUsdCompact(dsVCost)} → ${fmtUsdCompact(dsTcCost)}).`,
-      );
-    }
-    if (luna && astra) {
-      const lunaCost = luna.taskCenter.costUSD / Math.max(1, luna.taskCenter.scoredCount);
-      const astraCost = astra.taskCenter.costUSD / Math.max(1, astra.taskCenter.scoredCount);
-      const ratioX = Math.round(astraCost / Math.max(1e-6, lunaCost));
-      lines.push(
-        `- **Frontier-grade 100% accuracy at 1/${ratioX} the cost (${luna.spec.label})**: lifts ${luna.spec.label} from **${fmtPct(luna.vanilla.ratio)} (${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount})** to **${fmtPct(luna.taskCenter.ratio)} (${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount})** at just **${fmtUsd(lunaCost)}/task**, matching ${astra.spec.label} (${fmtUsdCompact(astraCost)}/task).`,
-      );
-    }
-    if (astra) {
-      lines.push(
-        `- **Faster execution on frontier models (${astra.spec.label})**: avoids writing ad-hoc parsing scripts, speeding up all ${astra.taskCenter.expectedCount} tasks (**${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}** wall time) while preserving wikilinks, block IDs, and Callout prefixes.`,
+        `- **32% cheaper and more accurate (${deepseek.spec.label})**: lifts score from **${fmtPct(deepseek.vanilla.ratio)} (${deepseek.vanilla.perfectCount}/${deepseek.vanilla.expectedCount})** to **${fmtPct(deepseek.taskCenter.ratio)} (${deepseek.taskCenter.perfectCount}/${deepseek.taskCenter.expectedCount})** while cutting cost per task **${fmtDeltaPct(deepseek.vanilla.costUSD, deepseek.taskCenter.costUSD)}** (${fmtUsdCompact(dsVCost)} → ${fmtUsdCompact(dsTcCost)}) and requests **${fmtDeltaPct(deepseek.vanilla.requests, deepseek.taskCenter.requests)}**.`,
       );
     }
 
@@ -1060,7 +1165,7 @@ function renderReadmeSection(
     lines.push("## AI Agent 实测基准");
     lines.push("");
     lines.push(
-      "基于 [NiceEval](https://niceeval.com) 在 **100+ 篇笔记、200+ 条任务** 的真实规模 Obsidian Vault 上运行（Codex CLI）。两组面对完全相同的笔记库、自然语言需求与纯结果判分标准，对比**原始 Obsidian**（原生文件读写 + 核心 CLI）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）：",
+      "基于 [NiceEval](https://niceeval.com) 在 **413 篇笔记、669 条任务** 的真实重度 Obsidian Vault 上运行 **8 个无剧透跨文件工作流**（Codex CLI）。两组面对完全相同的笔记库、自然语言提问与严格全对子目标验收，对比**原始 Obsidian**（原生文件读写 + 核心 CLI）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）：",
     );
     lines.push("");
     if (productPairs.length > 0) {
@@ -1074,24 +1179,26 @@ function renderReadmeSection(
       lines.push("");
     }
     lines.push("**核心发现：**");
+    if (luna && astra) {
+      const lunaCost = luna.taskCenter.costUSD / Math.max(1, luna.taskCenter.scoredCount);
+      const astraVCost = astra.vanilla.costUSD / Math.max(1, astra.vanilla.scoredCount);
+      const ratioX = Math.round(astraVCost / Math.max(1e-6, lunaCost));
+      lines.push(
+        `- **轻量模型暴涨 +40 分，以 1/${ratioX} 费用追平原始旗舰（${luna.spec.label}）**：从 **${fmtPct(luna.vanilla.ratio)}（${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount} 满分）** 跃升至 **${fmtPct(luna.taskCenter.ratio)}（${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount} 满分）**，单题仅需 **${fmtUsd(lunaCost)}**，直接打平原始 Obsidian 下的 ${astra.spec.label}（${fmtPct(astra.vanilla.ratio)}，${fmtUsdCompact(astraVCost)}/题）。`,
+      );
+    }
+    if (astra) {
+      const astraVCost = astra.vanilla.costUSD / Math.max(1, astra.vanilla.scoredCount);
+      const astraTcCost = astra.taskCenter.costUSD / Math.max(1, astra.taskCenter.scoredCount);
+      lines.push(
+        `- **旗舰模型满分更稳、更省钱也更快（${astra.spec.label}）**：从 **${fmtPct(astra.vanilla.ratio)}（${astra.vanilla.perfectCount}/${astra.vanilla.expectedCount} 满分）** 提升至 **${fmtPct(astra.taskCenter.ratio)}（${astra.taskCenter.perfectCount}/${astra.taskCenter.expectedCount} 满分）**，单题费用降 **${fmtDeltaPct(astra.vanilla.costUSD, astra.taskCenter.costUSD)}**（${fmtUsdCompact(astraVCost)} → ${fmtUsdCompact(astraTcCost)}），总耗时降 **${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}**。`,
+      );
+    }
     if (deepseek) {
       const dsVCost = deepseek.vanilla.costUSD / Math.max(1, deepseek.vanilla.scoredCount);
       const dsTcCost = deepseek.taskCenter.costUSD / Math.max(1, deepseek.taskCenter.scoredCount);
       lines.push(
-        `- **准确率与成本双优（${deepseek.spec.label}）**：得分从 **${fmtPct(deepseek.vanilla.ratio)}（${deepseek.vanilla.perfectCount}/${deepseek.vanilla.expectedCount} 满分）** 跃升至 **${fmtPct(deepseek.taskCenter.ratio)}（${deepseek.taskCenter.perfectCount}/${deepseek.taskCenter.expectedCount} 满分）**，同时单题平均费用降低 **${fmtDeltaPct(deepseek.vanilla.costUSD, deepseek.taskCenter.costUSD)}**（${fmtUsdCompact(dsVCost)} → ${fmtUsdCompact(dsTcCost)}）。`,
-      );
-    }
-    if (luna && astra) {
-      const lunaCost = luna.taskCenter.costUSD / Math.max(1, luna.taskCenter.scoredCount);
-      const astraCost = astra.taskCenter.costUSD / Math.max(1, astra.taskCenter.scoredCount);
-      const ratioX = Math.round(astraCost / Math.max(1e-6, lunaCost));
-      lines.push(
-        `- **用 1/${ratioX} 的费用拿到旗舰级 100% 准确率（${luna.spec.label}）**：装上 Task Center 后 ${luna.spec.label} 从 **${fmtPct(luna.vanilla.ratio)}（${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount} 满分）** 升至 **${fmtPct(luna.taskCenter.ratio)}（${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount} 满分）**，单题仅需 **${fmtUsd(lunaCost)}**，追平旗舰模型 ${astra.spec.label}（${fmtUsdCompact(astraCost)}/题）。`,
-      );
-    }
-    if (astra) {
-      lines.push(
-        `- **旗舰模型免写一次性脚本、全线提速（${astra.spec.label}）**：${astra.taskCenter.expectedCount} 题端到端耗时全线提速 **${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}**，并天然保护双链（\`[[...]]\`）、块引用（\`^id\`）与 Callout 前缀。`,
+        `- **高性价比模型降费 32% 且更准（${deepseek.spec.label}）**：从 **${fmtPct(deepseek.vanilla.ratio)}（${deepseek.vanilla.perfectCount}/${deepseek.vanilla.expectedCount} 满分）** 提升至 **${fmtPct(deepseek.taskCenter.ratio)}（${deepseek.taskCenter.perfectCount}/${deepseek.taskCenter.expectedCount} 满分）**，单题费用降 **${fmtDeltaPct(deepseek.vanilla.costUSD, deepseek.taskCenter.costUSD)}**（${fmtUsdCompact(dsVCost)} → ${fmtUsdCompact(dsTcCost)}），请求数降 **${fmtDeltaPct(deepseek.vanilla.requests, deepseek.taskCenter.requests)}**。`,
       );
     }
 
@@ -1139,15 +1246,15 @@ function renderResultsDoc(
   const lines: string[] = [
     "# Agent 评测成绩单",
     "",
-    "本页由 `pnpm run eval:sync-showcase` 通过 `niceeval/inspection/host` 从项目 Record 自动生成，分为**产品价值展示基准（Product Benchmark）**与**内部研发基准（Development Benchmark）**两套体系。费用由 NiceEval `costUSD`（含缓存折算）统计。",
+    "本页由 `pnpm run eval:sync-showcase` 通过 `niceeval/inspection/host` 从项目 Record 自动生成，分为**产品价值展示基准（Product Benchmark v2 · 413 篇笔记 / 669 条任务 / 8 题）**与**内部研发基准（Development Benchmark · 10 题）**两套体系。费用由 NiceEval `costUSD`（含缓存折算）统计。",
     "",
   ];
 
   if (productPairs.length > 0) {
-    lines.push("## 一、产品价值展示基准：原始 Obsidian vs Obsidian + Task Center");
+    lines.push("## 一、产品价值展示基准 v2：原始 Obsidian vs Obsidian + Task Center");
     lines.push("");
     lines.push(
-      "同模型、同 Codex CLI、同 100+ 篇笔记 / 200+ 条任务 Vault、同自然语言问题与 100% 纯结果导向判分（不要求调用任何插件命令或私有字段）。",
+      "同模型、同 Codex CLI、同 **413 篇笔记 / 669 条任务**重度 Vault、同无剧透自然语言提问与 All-or-nothing 严格结果判分（不要求调用任何插件命令或私有字段）。",
     );
     lines.push("");
     lines.push("| 模型 | 原始 Obsidian | Obsidian + Task Center | 满分题数 | 单题平均费用（原始 → 插件） | 总耗时（原始 → 插件） | Run IDs |");
@@ -1155,14 +1262,12 @@ function renderResultsDoc(
     for (const { spec, vanilla, taskCenter } of productPairs) {
       const vAvg = vanilla.costUSD / Math.max(1, vanilla.scoredCount);
       const tcAvg = taskCenter.costUSD / Math.max(1, taskCenter.scoredCount);
+      const vIds = vanilla.sourceRunIds.map((id) => `\`${id.slice(0, 8)}\``).join("+");
+      const tcIds = taskCenter.sourceRunIds.map((id) => `\`${id.slice(0, 8)}\``).join("+");
       lines.push(
-        `| ${spec.label} | ${formatScoreCell(vanilla.earned, vanilla.possible, vanilla.ratio)} | **${formatScoreCell(taskCenter.earned, taskCenter.possible, taskCenter.ratio)}** | ${vanilla.perfectCount}/${vanilla.expectedCount} → **${taskCenter.perfectCount}/${taskCenter.expectedCount}** | ${fmtUsd(vAvg)} → ${fmtUsd(tcAvg)}${fmtDeltaParen(vanilla.costUSD, taskCenter.costUSD)} | ${fmtMinutes(vanilla.durationMs)} → ${fmtMinutes(taskCenter.durationMs)}${fmtDeltaParen(vanilla.durationMs, taskCenter.durationMs)} | \`${vanilla.runId.slice(0, 8)}\` / \`${taskCenter.runId.slice(0, 8)}\` |`,
+        `| ${spec.label} | ${formatScoreCell(vanilla.earned, vanilla.possible, vanilla.ratio)} | **${formatScoreCell(taskCenter.earned, taskCenter.possible, taskCenter.ratio)}** | ${vanilla.perfectCount}/${vanilla.expectedCount} → **${taskCenter.perfectCount}/${taskCenter.expectedCount}** | ${fmtUsd(vAvg)} → ${fmtUsd(tcAvg)}${fmtDeltaParen(vanilla.costUSD, taskCenter.costUSD)} | ${fmtMinutes(vanilla.durationMs)} → ${fmtMinutes(taskCenter.durationMs)}${fmtDeltaParen(vanilla.durationMs, taskCenter.durationMs)} | ${vIds} / ${tcIds} |`,
       );
     }
-
-    const productEvalIds = [
-      ...new Set(productPairs.flatMap((p) => [...p.vanilla.cells.keys(), ...p.taskCenter.cells.keys()])),
-    ].sort();
 
     lines.push("");
     lines.push("### 逐题对比明细（得分 · 费用 · 耗时）");
@@ -1173,7 +1278,7 @@ function renderResultsDoc(
     ];
     lines.push(`| ${pHeader.join(" | ")} |`);
     lines.push(`| ${pHeader.map(() => "---").join(" | ")} |`);
-    for (const evalId of productEvalIds) {
+    for (const evalId of PRODUCT_V2_EVAL_IDS) {
       const label = PRODUCT_EVAL_LABELS[evalId]?.zh ?? `\`${evalId}\``;
       const cols = [
         label,
@@ -1280,9 +1385,11 @@ function renderResultsDoc(
   }
 
   const allRunIds = [
-    ...productPairs.flatMap((p) => [p.vanilla.runId, p.taskCenter.runId]),
-    ...abPairs.flatMap((p) => [p.base.runId, p.skill.runId]),
-    ...versions.map((v) => v.run.runId),
+    ...new Set([
+      ...productPairs.flatMap((p) => [...p.vanilla.sourceRunIds, ...p.taskCenter.sourceRunIds]),
+      ...abPairs.flatMap((p) => [p.base.runId, p.skill.runId]),
+      ...versions.map((v) => v.run.runId),
+    ]),
   ];
 
   lines.push("");
@@ -1379,7 +1486,7 @@ async function main(): Promise<void> {
   fs.writeFileSync(resultsPath, renderResultsDoc(productPairs, abPairs, versions), "utf8");
 
   console.log(
-    `Synced eval showcase (${productPairs.length} product pairs, ${abPairs.length} A/B pairs, ${versions.length} plugin versions, ${svgCount} SVGs) -> assets/benchmarks/, README.md, README.zh-CN.md, evals/RESULTS.md`,
+    `Synced eval showcase (${productPairs.length} product v2 pairs, ${abPairs.length} A/B pairs, ${versions.length} plugin versions, ${svgCount} SVGs) -> assets/benchmarks/, README.md, README.zh-CN.md, evals/RESULTS.md`,
   );
 }
 

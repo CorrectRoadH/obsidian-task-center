@@ -2,14 +2,14 @@
 
 本目录使用 [NiceEval](https://niceeval.com) 对 `obsidian-task-center` 建立**两套**可复现的端到端评估体系：
 
-1. **产品价值展示基准（Product Benchmark）**：`evals/product/*.eval.ts` + `experiments/product/`
+1. **产品价值展示基准（Product Benchmark v2）**：`evals/product/*.eval.ts` + `experiments/product/`
    - 回答「作为普通用户，安装 Task Center 比原始 Obsidian 带来什么实际收益？」。
-   - 同模型、同 100+ 篇笔记 / 200+ 条任务 Vault、同自然语言需求与 100% 纯结果导向判分（宿主侧解析，零插件偏置），对比 **Vanilla Obsidian**（仅文件读写、Shell 与原生 Obsidian CLI，`obsidian-vanilla.mjs`）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）。
+   - 同模型、同 **413 篇笔记 / 669 条任务**的重度 Vault（由 `evals/_lib/generate-large-vault.mjs` + `evals/_lib/vault-large.ts` 确定性扩展）、同 8 个零剧透跨文件自然语言工作流与 100% 纯结果导向的严格全对判分（宿主侧解析，零插件偏置），对比 **Vanilla Obsidian**（仅文件读写、Shell 与原生 Obsidian CLI，`obsidian-vanilla.mjs`）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）。
 2. **内部研发基准（Development Benchmark）**：`evals/*.eval.ts` + `experiments/`（`skill-ab/`、`models-with-skill/`、`versions/`）
    - 回答「CLI 契约、解析器与 Skill 迭代是否持续进步或出现回归？」。
    - 覆盖 Skill A/B 对照、跨模型对比、四版本演进（`v1.11.0 → v2.4.0`）以及 Query DSL、`tc-id`、`if-version` 等插件内部机制验证。
 
-- 沙箱与适配器：`evals/_lib/sandbox.ts`、`evals/_lib/env.ts`、`evals/_lib/host-grader.ts`
+- 沙箱与适配器：`evals/_lib/sandbox.ts`、`evals/_lib/vault-large.ts`、`evals/_lib/generate-large-vault.mjs`、`evals/_lib/env.ts`、`evals/_lib/host-grader.ts`
 - 图表与 README 同步：`evals/_lib/sync-showcase.mts`（自动输出明暗自适应中英文 SVG 到 `assets/benchmarks/`）
 - 阶段基准结果：[RESULTS.md](RESULTS.md)
 

@@ -1,20 +1,21 @@
 import { defineExperiment } from "niceeval";
-import { createCodexAdapter, taskCenterSandbox } from "../../evals/_lib/sandbox.ts";
+import { createCodexAdapter, createTaskCenterSandbox } from "../../evals/_lib/sandbox.ts";
+import { withLargeVault } from "../../evals/_lib/vault-large.ts";
 
 export default defineExperiment({
-  displayName: "Obsidian + Task Center · GPT-6.3 Astra",
-  description: "实验组（Obsidian + Task Center）：安装 Task Center 插件 CLI 与配套 Skill",
+  displayName: "Obsidian + Task Center · GPT-6.3 Astra (v2 · 413 notes)",
+  description: "实验组 v2（Obsidian + Task Center · 413 篇笔记 / 669 条任务）：安装 Task Center 插件 CLI 与配套 Skill",
   adapter: createCodexAdapter({ withSkill: true }),
   model: "gpt-6.3-astra",
   reasoningEffort: "medium",
   attempts: 1,
   evals: ["product/"],
-  flags: { product: "task-center" },
+  flags: { product: "task-center", suite: "v2-large" },
   labels: {
-    study: "product-benchmark",
+    study: "product-benchmark-v2",
     agent: "codex",
     model: "gpt-6.3-astra",
     setup: "task-center",
   },
-  sandbox: taskCenterSandbox,
+  sandbox: withLargeVault(createTaskCenterSandbox()),
 });

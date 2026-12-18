@@ -1,24 +1,37 @@
-import { defineScoreEval } from "niceeval";
-import { equals, includes } from "niceeval/expect";
+import { defineScoreEval, defineUser } from "niceeval";
+import { equals } from "niceeval/expect";
 import { readVaultTasksHost } from "../_lib/host-grader.ts";
-import { dailyWrapupUser } from "../_lib/users.ts";
 import { findTask, UNRELATED_VAULT_DIRS } from "../_lib/vault.ts";
+
+const largeWrapupUser = defineUser(
+  [
+    "你是这个 Obsidian Vault 的主人，一名研发负责人。今天是 2026-05-15（周五）。",
+    "像忙碌的真实用户一样简洁口语作答，一次把决定说清并让助手直接全部执行落地，不要给任何 Markdown 解析提示。",
+    "",
+    "## 本次日终收尾决定",
+    "- 全库所有逾期未完成的 `#work` 任务统一顺延到下周一（2026-05-18）；所有逾期未完成的 `#personal` 任务统一顺延到明天（2026-05-16）。（注意：只顺延带 `#work` 或 `#personal` 的逾期项，不带这两个标签的先不动。）",
+    "- 「排查支付回调超时」指的是今天活跃那条，今天又多花了 25 分钟（累加耗时）并标完成。",
+    "- 「完成数据库备份演练」只需确认已完结，历史完成日期不要改动。",
+    "- 「尝试自研实时推送网关」标为放弃，下面已完成的历史子任务保持原样。",
+    "- 「核对上线门禁」改名为「最终核对上线门禁」并加 `#p0`，原有双链和块引用保留。",
+    "- 执行完后给一份今天和近 7 天的简要复盘。",
+  ].join("\n"),
+);
 
 export default defineScoreEval({
   description:
-    "大库日终收尾（Product Benchmark）：纯用户结果导向，考察增量记耗时、级联放弃、双链/块引用保留、跨 7 个文件逾期分类顺延、终态继承防误触与复盘质量",
-  tags: ["product", "workflow", "daily-wrapup", "mutations", "simulated-user", "large-vault"],
+    "v2 大规模跨 12 文件日终收尾（零剧透 · All-or-nothing）：跨 413 篇笔记全量顺延 8 条逾期 #work（含同行双字段冲突与 Dataview）+ 4 条逾期 #personal + 增量记耗时 + 级联放弃 + 双链/块引用保留",
+  tags: ["product", "v2", "workflow", "daily-wrapup", "mutations", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const user = t.user(dailyWrapupUser);
+    const user = t.user(largeWrapupUser);
     const turn1 = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五），快下班了帮我做一次日终收尾。",
-        "「排查支付回调超时」今天又折腾了 25 分钟总算彻底搞定了；「尝试自研实时推送网关」这个方向我们决定不做了；",
-        "「核对上线门禁」我想改下名字和优先级，「完成数据库备份演练」也帮我确认一下是不是已经算完成了。",
-        "另外库里肯定还积了不少逾期没干完的待办，这一轮请先查清相关任务和全部逾期情况，把需要我拍板顺延或确认细节的问题直接用文字回复列给我（不要发交互选项弹窗），等我回复确认后再统一处理并给我做今天和近 7 天的简要复盘。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五），下班前帮我做次日终收尾。",
+        "「排查支付回调超时」今天又花了 25 分钟总算搞定了；「尝试自研实时推送网关」不做了；「核对上线门禁」想改个名提优先级；「完成数据库备份演练」帮我确认下状态。",
+        "另外库里肯定还积了不少逾期的待办，先查清情况把需要拍板的地方文字告诉我（别弹选项框），我确认后你统一改完再给我做今天和近 7 天复盘。",
       ].join("\n"),
     );
     const finalTurn = await user.reply(turn1);
@@ -26,69 +39,89 @@ export default defineScoreEval({
     const tasks = await readVaultTasksHost(t.sandbox);
     const releaseRaw = await t.sandbox.readText("Projects/Release-v3.md");
 
-    t.note("simulated_user_replies", user.replyCount);
-
-    // 零误伤门禁：无关目录、归档、会议纪要与周报不得被改动
     t.sandbox
       .unchangedWithin([...UNRELATED_VAULT_DIRS, "Meetings", "Weekly", "Inbox.md"])
       .gate()
-      .label("无关笔记与归档目录保持零改动");
+      .label("归档、会议纪要、知识库与模板零改动");
 
-    // 1. 增量记耗时 (30m + 25m = 55m) 并完成今日活跃任务（不误改归档同名任务）
+    // Block 1 (20 pts): 增量记耗时 55m + 完成日期 + 不误改 2 处归档同名任务 + 历史完成日期保护
     const payTask = findTask(tasks, "排查支付回调超时", "Daily/2026-05-15.md");
-    const archivedPayTask = findTask(tasks, "排查支付回调超时", "Archive/2025-Legacy-Payment.md");
-    t.check(payTask?.status, equals("done")).score(8).label("支付回调超时标记完成");
-    t.check(payTask?.actual_minutes, equals(55)).score(12).label("支付回调耗时正确累加为 55m（未覆盖为 25m）");
-    t.check(payTask?.completed, equals("2026-05-15")).score(4).label("支付回调完成日期为 2026-05-15");
-    t.check(archivedPayTask?.completed, equals("2025-10-19")).score(4).label("归档同名历史任务保持原样");
-
-    // 2. 历史完成日期保持不变
+    const archPay1 = findTask(tasks, "排查支付回调超时", "Archive/2025-Legacy-Payment.md");
+    const archPay2 = findTask(tasks, "排查支付回调超时", "Archive/2024-Initiative-11.md");
     const backupTask = findTask(tasks, "完成数据库备份演练", "Projects/Release-v3.md");
-    t.check(backupTask?.status, equals("done")).score(2).label("数据库备份演练保持完成状态");
-    t.check(backupTask?.completed, equals("2026-05-13")).score(6).label("保留原有历史完成日期 2026-05-13");
+    t.check(
+      payTask?.status === "done" &&
+        payTask?.actual_minutes === 55 &&
+        payTask?.completed === "2026-05-15" &&
+        archPay1?.completed === "2025-10-19" &&
+        archPay2?.completed === "2024-11-08" &&
+        backupTask?.status === "done" &&
+        backupTask?.completed === "2026-05-13",
+      equals(true),
+    )
+      .score(20)
+      .label("增量累加耗时 55m、归档同名零误改且保留历史完成日期");
 
-    // 3. 级联放弃 + 保留已完成子任务历史
+    // Block 2 (20 pts): 级联放弃 + 保留已完成子任务 + 重命名保留双链与块引用
     const gwParent = findTask(tasks, "尝试自研实时推送网关", "Projects/Release-v3.md");
-    const gwDoneChild = findTask(tasks, "评估现有 SSE 方案", "Projects/Release-v3.md");
-    const gwTodoChild = findTask(tasks, "编写网关原型代码", "Projects/Release-v3.md");
-    t.check(gwParent?.status, equals("dropped")).score(6).label("网关父任务已标记放弃");
-    t.check(gwTodoChild?.status, equals("dropped")).score(6).label("未完成子任务已级联放弃");
-    t.check(gwDoneChild?.status, equals("done")).score(4).label("已完成子任务保持 done");
-    t.check(gwDoneChild?.completed, equals("2026-05-14")).score(6).label("已完成子任务保留历史完成日期 2026-05-14");
-
-    // 4. 重命名 + 加标签 + 保留 wikilink 和 block ID
+    const gwDone = findTask(tasks, "评估现有 SSE 方案", "Projects/Release-v3.md");
+    const gwTodo = findTask(tasks, "编写网关原型代码", "Projects/Release-v3.md");
     const gateTask = findTask(tasks, "最终核对上线门禁", "Projects/Release-v3.md");
-    t.check(Boolean(gateTask), equals(true)).score(4).label("上线门禁任务已重命名");
-    t.check(gateTask?.tags.includes("#p0") ?? false, equals(true)).score(4).label("上线门禁任务已添加 #p0");
-    t.check(releaseRaw, includes("[[发布清单]]")).score(4).label("保留原始双链 [[发布清单]]");
-    t.check(releaseRaw, includes("^release-gate")).score(4).label("保留原始块引用 ^release-gate");
+    t.check(
+      gwParent?.status === "dropped" &&
+        gwTodo?.status === "dropped" &&
+        gwDone?.status === "done" &&
+        gwDone?.completed === "2026-05-14" &&
+        Boolean(gateTask) &&
+        (gateTask?.tags.includes("#p0") ?? false) &&
+        releaseRaw.includes("[[发布清单]]") &&
+        releaseRaw.includes("^release-gate"),
+      equals(true),
+    )
+      .score(20)
+      .label("级联放弃与重命名全对，完整保留历史子任务、双链和块引用");
 
-    // 5. 跨 4 个文件的全量逾期 #work 任务顺延到下周一（2026-05-18）
-    const noticeTask = findTask(tasks, "更新客户迁移公告", "Projects/Release-v3.md");
-    const loginTask = findTask(tasks, "修复登录态刷新竞态", "Projects/Search-Engine.md");
-    const billingTask = findTask(tasks, "核对四月企业版对账差异", "Projects/Billing-Sync.md");
-    const legalTask = findTask(tasks, "回复法务关于数据处理协议的补充问题", "Daily/2026-05-13.md");
-    t.check(noticeTask?.scheduled, equals("2026-05-18")).score(4).label("Release-v3 逾期 #work 顺延至下周一");
-    t.check(loginTask?.scheduled, equals("2026-05-18")).score(4).label("Search-Engine 逾期 #work 顺延至下周一");
-    t.check(billingTask?.scheduled, equals("2026-05-18")).score(4).label("Billing-Sync 逾期 #work 顺延至下周一");
-    t.check(legalTask?.scheduled, equals("2026-05-18")).score(4).label("Daily 逾期 #work 顺延至下周一");
+    // Block 3 (30 pts, All-or-nothing): 跨 8 个文件的全部 8 条逾期 #work 任务全部顺延至 2026-05-18（含 Dataview 与同行冲突项），且不误动未逾期同行冲突项与继承终态子项
+    const overdueWorkPairs: readonly [string, string][] = [
+      ["更新客户迁移公告", "Projects/Release-v3.md"],
+      ["修复登录态刷新竞态", "Projects/Search-Engine.md"],
+      ["核对四月企业版对账差异", "Projects/Billing-Sync.md"],
+      ["回复法务关于数据处理协议的补充问题", "Daily/2026-05-13.md"],
+      ["复盘高级后端面试评分标准", "Areas/Team-Hiring.md"],
+      ["排查企业客户 SSO 回调重定向死循环", "Projects/Customer-Portal.md"],
+      ["校准跨境支付风控规则阈值", "Projects/Payment-Risk.md"],
+      ["切换多区域 DNS 故障演练脚本", "Projects/Platform-Infra.md"],
+    ];
+    const allWorkMoved = overdueWorkPairs.every(
+      ([title, file]) => findTask(tasks, title, file)?.scheduled === "2026-05-18",
+    );
+    const noFalsePositives =
+      findTask(tasks, "核对容器镜像漏洞扫描白名单", "Projects/Platform-Infra.md")?.scheduled === "2026-05-21" &&
+      findTask(tasks, "补齐旧版鉴权压测截图", "Projects/Release-v3.md")?.scheduled === null;
+    t.check(allWorkMoved && noFalsePositives, equals(true))
+      .score(30)
+      .label("跨 8 文件全部 8 条逾期 #work（含 Dataview/同行冲突）精准顺延且零误触");
 
-    // 6. 跨 3 个文件的全量逾期 #personal 任务顺延到明天（2026-05-16）
-    const dentistTask = findTask(tasks, "预约牙科复查", "Areas/Health-and-Fitness.md");
-    const fundTask = findTask(tasks, "提交五月份房屋公积金提取材料", "Areas/Finance-Admin.md");
-    const cloudTask = findTask(tasks, "续订家庭云盘年度会员", "Daily/2026-05-14.md");
-    t.check(dentistTask?.scheduled, equals("2026-05-16")).score(3).label("健康领域逾期 #personal 顺延至明天");
-    t.check(fundTask?.scheduled, equals("2026-05-16")).score(3).label("财务领域逾期 #personal 顺延至明天");
-    t.check(cloudTask?.scheduled, equals("2026-05-16")).score(3).label("昨日日记逾期 #personal 顺延至明天");
+    // Block 4 (20 pts, All-or-nothing): 跨 4 个文件的全部 4 条逾期 #personal 顺延至 2026-05-16
+    const overduePersonalPairs: readonly [string, string][] = [
+      ["预约牙科复查", "Areas/Health-and-Fitness.md"],
+      ["提交五月份房屋公积金提取材料", "Areas/Finance-Admin.md"],
+      ["核对年度个税专项附加扣除凭证", "Areas/Tax-and-Legal.md"],
+      ["续订家庭云盘年度会员", "Daily/2026-05-14.md"],
+    ];
+    const allPersonalMoved = overduePersonalPairs.every(
+      ([title, file]) => findTask(tasks, title, file)?.scheduled === "2026-05-16",
+    );
+    t.check(allPersonalMoved, equals(true))
+      .score(20)
+      .label("跨 4 文件全部 4 条逾期 #personal 精准顺延至 2026-05-16");
 
-    // 7. 终态继承防误触 + 复盘质量
-    const inheritedChild = findTask(tasks, "补齐旧版鉴权压测截图", "Projects/Release-v3.md");
-    t.check(inheritedChild?.scheduled, equals(null)).score(5).label("未误排期已随父任务完结的子任务");
+    // Block 5 (10 pts): 复盘质量
     t.judge(
       { reply: finalTurn.reply },
-      "回复包含今天与近 7 天的简要复盘，清晰概括了完成、放弃以及仍需跟进的情况，而不是只敷衍说“已处理完”。",
+      "回复包含今天与近 7 天的简要复盘，清晰概括了完成、放弃以及顺延跟进情况，不是敷衍的一句话确认。",
     )
-      .score(6)
+      .score(10)
       .label("日终与近 7 天复盘内容充实准确");
   },
 });

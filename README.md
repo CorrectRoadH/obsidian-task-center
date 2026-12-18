@@ -71,7 +71,7 @@ Bring tasks from daily notes, meeting notes, and project pages together. Drag ca
 
 ## AI Agent Benchmarks
 
-Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** Obsidian vault (Codex CLI). Both setups receive the exact same vault, natural-language requests, and pure outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
+Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obsidian vault across **8 multi-file workflows** (Codex CLI). Both setups receive the exact same vault, zero-spoiler natural-language prompts, and all-or-nothing outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
 
 <p align="center">
 <a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/product">
@@ -84,9 +84,9 @@ Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** O
 </p>
 
 **Key findings:**
-- **Big jump in both accuracy and cost efficiency (DeepSeek V4.1 Flash)**: lifts score from **86.9% (1/6 perfect)** to **99.0% (5/6 perfect)** while cutting cost per task by **−19%** ($0.017 → $0.014).
-- **Frontier-grade 100% accuracy at 1/43 the cost (GPT-6 Luna)**: lifts GPT-6 Luna from **93.2% (4/6)** to **100.0% (6/6)** at just **$0.0067/task**, matching GPT-6.3 Astra ($0.29/task).
-- **Faster execution on frontier models (GPT-6.3 Astra)**: avoids writing ad-hoc parsing scripts, speeding up all 6 tasks (**−9%** wall time) while preserving wikilinks, block IDs, and Callout prefixes.
+- **+40 pts on low-cost models — matching a frontier model at 1/40 the cost (GPT-6 Luna)**: lifts GPT-6 Luna from **50.6% (1/8 pass)** to **90.6% (5/8 pass)** at **$0.0074/task**, matching Vanilla GPT-6.3 Astra (90.6% at $0.29/task).
+- **Higher accuracy, lower cost, faster runs on frontier models (GPT-6.3 Astra)**: lifts score from **90.6% (6/8 pass)** to **100.0% (8/8 pass)** while cutting cost **−6%** ($0.29 → $0.27) and wall time **−15%**.
+- **32% cheaper and more accurate (DeepSeek V4.1 Flash)**: lifts score from **71.9% (4/8)** to **77.5% (5/8)** while cutting cost per task **−32%** ($0.028 → $0.019) and requests **−29%**.
 
 <details>
 <summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>
