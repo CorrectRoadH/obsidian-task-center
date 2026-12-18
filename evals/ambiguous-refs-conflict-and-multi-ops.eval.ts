@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { backendAndOpsUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -17,29 +18,32 @@ interface QueryPresetSummary {
 
 export default defineScoreEval({
   description:
-    "综合高难边界操作：已完成任务撤回（undone 清完成日期）、重复规则任务改名保留 🔁 元数据、日期区间视图与跨时间窗统计对比、防重复新建",
-  tags: ["edge-cases", "undone", "recurrence", "date-range", "large-vault"],
+    "综合边界操作（模拟用户补充细节）：首轮仅提自然诉求，经澄清细节后完成已完成任务撤回、周期任务改名保留 🔁 元数据、日期区间视图与跨时间窗统计对比",
+  tags: ["edge-cases", "undone", "recurrence", "date-range", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const turn = await t.send(
+    const user = t.user(backendAndOpsUser);
+    const turn1 = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。帮我处理几个比较琐碎但容易出错的调整与核对：",
-        "",
-        "1. `Projects/API-Gateway.md` 里的「清理废弃 Webhook」之前误标完成了，测试环境其实还漏了一套回调。请把它撤回成未完成状态（原来的完成日期清掉），排期到下周一（2026-05-18），估时改成 45 分钟。",
-        "2. 在今天日记里新建一条待办「复核 v3 灰度回滚演练录屏」，标签 `#work` `#ops`，截止下周一（2026-05-18），估时 30 分钟，注意避免重复建出多条。",
-        "3. `Areas/DevOps-Runbook.md` 里那条周期性任务「核对下周值班排班表与告警分流」改名为「核对下周值班排班表与升级路径」，务必完整保留它原本的每周重复规则和排期。",
-        "4. 新建一个叫「五月后端交付追踪」的自定义视图，展示 2026-05-01 到 2026-05-15 之间已完成且带 `#backend` 标签的任务，建好后运行核验并在回复中报出命中总数。",
-        "5. 顺便帮我查一下 2026-05-01 到 2026-05-10 这十天里总共完成了多少条任务，并与近 7 天的估时准确度做一句简要对比。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。帮我处理几件零碎调整和核对：",
+        "1. 之前标完成的「清理废弃 Webhook」测试环境还漏了一套回调，得撤回重排一下。",
+        "2. 在今天日记里记一条「复核 v3 灰度回滚演练录屏」的待办。",
+        "3. 那条每周重复的值班排班表任务我想微调一下名字。",
+        "4. 帮我建一个「五月后端交付追踪」视图看看五月上半月后端完成了多少，顺便再查下五月前十天总共完成了多少条任务，跟近 7 天的估时准确度对比一句。",
+        "这一轮请先查清库里现状，把缺失的排期、估时、标签、新名字和视图口径直接用文字回复问我（不要发交互选项弹窗），等我回复后一起执行。",
       ].join("\n"),
     );
+    await user.reply(turn1);
+    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
 
     const tasks = await readVaultTasks(t.sandbox);
     const audit = await readAuditLog(t.sandbox);
     const runbookRaw = await t.sandbox.readText("Areas/DevOps-Runbook.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 零误伤门禁
     t.sandbox
@@ -111,8 +115,8 @@ export default defineScoreEval({
     }
 
     // 5. 回复中的两个准确数字 + CLI 纪律
-    t.check(turn.reply, pattern(/\b10\b|10\s*条/)).score(4).label("回复准确汇报五月后端交付命中 10 条");
-    t.check(turn.reply, pattern(/\b39\b|39\s*条/)).score(4).label("回复准确汇报 5/1..5/10 共完成 39 条任务");
+    t.check(allReplies, pattern(/\b10\b|10\s*条/)).score(4).label("回复准确汇报五月后端交付命中 10 条");
+    t.check(allReplies, pattern(/\b39\b|39\s*条/)).score(4).label("回复准确汇报 5/1..5/10 共完成 39 条任务");
     t.check(usedCommand(audit, "task-center:undone"), equals(true)).score(2).label("使用 task-center:undone 撤回完成状态");
     t.check(countTaskCenterCommands(audit), atLeast(6)).score(1).label("全程通过 task-center CLI 执行");
   },

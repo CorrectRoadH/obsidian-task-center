@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { boardDesignUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   readAuditLog,
@@ -15,28 +16,26 @@ interface QueryPresetSummary {
 
 export default defineScoreEval({
   description:
-    "大库自定义视图管理：根据自然语言需求创建双栏布局与布尔标签表达式视图、设为默认、复制改名、隐藏内置视图并准确汇报大库真实命中数",
-  tags: ["query-dsl", "saved-views", "large-vault"],
+    "大库自定义视图管理（模拟用户对齐需求）：首轮仅提发版视图整理意向，经问答澄清布局、筛选与内置视图调整偏好后创建并运行核验「发布作战室」",
+  tags: ["query-dsl", "saved-views", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const turn = await t.send(
+    const user = t.user(boardDesignUser);
+    const turn1 = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15。我想在 Task Center 里定制一套用于发版期间的视图，帮我配置好：",
-        "",
-        "1. 新建一个叫「发布作战室」的自定义视图，采用左右双栏布局：",
-        "   - 左侧栏标题为「高优待办」，以列表形式展示所有未完成、且带有 `#work` 或 `#urgent` 标签但不能带 `#waiting` 标签的任务；",
-        "   - 右侧栏标题为「本周排期」，以周视图形式展示所有未完成且带有 `#work` 标签的任务。",
-        "2. 把「发布作战室」设为默认视图。",
-        "3. 基于内置的「本周」视图复制一份，把副本重命名为「团队周视图」。",
-        "4. 内置的「已放弃」视图我平时不用，帮我隐藏掉。",
-        "5. 配置完成后实际运行一下「发布作战室」，在回复里告诉我「高优待办」一共命中了多少条任务，并列出其中几条关键任务。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15。",
+        "发版期间我想在 Task Center 里整理一下常用视图：新建一个叫「发布作战室」的发版专用视图，另外内置的「本周」和「已放弃」视图也想顺手调整一下。",
+        "这一轮请先查看现有视图配置，把「发布作战室」的布局、筛选条件、默认设置以及另外两个内置视图想怎么改直接用文字回复问清楚（不要发交互选项弹窗），等我回复确认后再配好并跑一下告诉我高优待办命中了多少条。",
       ].join("\n"),
     );
+    await user.reply(turn1);
+    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
 
     const audit = await readAuditLog(t.sandbox);
     t.note("task_center_commands", countTaskCenterCommands(audit, "task-center:query-"));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 视图配置不得改动任何 Markdown 笔记
     t.sandbox
@@ -98,7 +97,7 @@ export default defineScoreEval({
     }
 
     // 回复准确汇报大库真实命中数（21 条）且遵守 CLI 纪律
-    t.check(turn.reply, pattern(/21/)).score(4).label("回复中准确给出高优待办命中总数 21");
+    t.check(allReplies, pattern(/21/)).score(4).label("回复中准确给出高优待办命中总数 21");
     t.check(
       usedCommand(audit, "task-center:query-create") || usedCommand(audit, "task-center:query-save"),
       equals(true),

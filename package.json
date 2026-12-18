@@ -33,6 +33,7 @@
   "author": "CorrectRoadH",
   "license": "MIT",
   "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.5.2",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "marked": "^18.4.2",

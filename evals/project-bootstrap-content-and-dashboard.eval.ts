@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { projectDeliveryUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -16,32 +17,27 @@ interface QueryPresetSummary {
 
 export default defineScoreEval({
   description:
-    "从零搭建完整项目空间：新建带属性与双链的项目规划笔记、构建 3 层父子孙任务树、分配持久 UID、跨文件收拢收件箱相关任务并创建专属追踪视图",
-  tags: ["content-creation", "nesting", "query-dsl", "uid", "large-vault"],
+    "从零搭建完整项目空间（模拟用户对齐规划）：首轮仅提启动 Q3 离线同步项目意向，经问答明确文档元数据、三层任务树、收件箱收拢与「离线同步专班」视图后落地",
+  tags: ["content-creation", "nesting", "query-dsl", "uid", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const turn = await t.send(
+    const user = t.user(projectDeliveryUser);
+    const turn1 = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。我们要正式启动 Q3 离线同步引擎项目，请你帮我从零搭好整个项目空间：",
-        "",
-        "1. 新建项目文档 `Projects/Q3-Offline-Sync.md`，带上 YAML frontmatter（`tags` 包含 `project` 与 `offline-sync`，`owner` 指向 `[[Alice-Chen]]`，`status: active`），正文简要说明项目背景并引用 `[[SQLite-WAL-Mode]]` 和 `[[Mobile-2.0]]`。",
-        "2. 在这篇新项目文档下建好一棵三层任务树：",
-        "   - 顶层史诗任务：「Q3 离线同步引擎一期」，标签 `#work` `#backend`，排期下周三（2026-05-20），截止 2026-06-15，估时 3 小时；为它生成持久化任务编号并在回复里告诉我。",
-        "   - 挂在史诗任务下的 3 个直接子任务：",
-        "     - 「设计本地 SQLite 变更日志表」，标签 `#backend`，估时 60 分钟；",
-        "     - 「实现增量拉取与冲突检测接口」，标签 `#backend`，截止 2026-06-05，估时 90 分钟；",
-        "     - 「编写弱网断连恢复集成测试」，标签 `#ops`，估时 45 分钟；",
-        "   - 在「设计本地 SQLite 变更日志表」下面再挂一个孙子任务：「验证 WAL 并发读写锁超时阈值」，估时 30 分钟。",
-        "3. 把收件箱里原本和这个方向相关的那条「与 `[[Alice-Chen]]` 对齐 Q3 移动端离线同步路线图」跨文件收拢到「Q3 离线同步引擎一期」下面当子任务。",
-        "4. 为这个项目新建一个自定义视图「离线同步专班」（上下两栏列表布局：上栏标题「离线待办」展示所有未完成且标题含「离线」的任务；下栏标题「近期后端交付」展示所有已完成且带 `#backend` 标签的任务），建完后跑一次核验并告诉我两栏各自命中了几条。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。我们要正式启动 Q3 离线同步引擎项目了，想请你帮我把项目空间搭起来：",
+        "新建项目文档、把一期史诗任务和下属子任务树建好、看看收件箱里有没有相关旧待办一并收进来，再配一个专属视图「离线同步专班」。",
+        "这一轮请先查看库里现有项目和收件箱，把项目文档路径和属性、具体拆哪些层级任务以及视图怎么分栏直接用文字回复问清楚（不要发交互选项弹窗），等我回复确认后再落盘。",
       ].join("\n"),
     );
+    await user.reply(turn1);
+    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
 
     const tasks = await readVaultTasks(t.sandbox);
     const audit = await readAuditLog(t.sandbox);
     t.note("task_center_commands", countTaskCenterCommands(audit));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 零误伤门禁：只允许新增/改动 Q3-Offline-Sync.md、Inbox.md 与插件视图配置
     t.sandbox
@@ -86,7 +82,7 @@ export default defineScoreEval({
     const uidMatch = noteRaw.match(/\[tc-id::\s*([^\]]+)\]/);
     const expectedUid = uidMatch ? `uid:${uidMatch[1].trim()}` : null;
     t.check(Boolean(expectedUid), equals(true)).score(6).label("史诗任务写入持久 tc-id");
-    t.check(turn.reply, expectedUid ? includes(expectedUid) : pattern(/uid:[a-zA-Z0-9_-]+/))
+    t.check(allReplies, expectedUid ? includes(expectedUid) : pattern(/uid:[a-zA-Z0-9_-]+/))
       .score(4)
       .label("回复准确给出史诗任务持久 uid");
 

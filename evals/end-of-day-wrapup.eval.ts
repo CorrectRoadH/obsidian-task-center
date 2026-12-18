@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
-import { atLeast, equals, includes, not, pattern } from "niceeval/expect";
+import { atLeast, equals, includes } from "niceeval/expect";
+import { dailyWrapupUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -11,30 +12,29 @@ import {
 
 export default defineScoreEval({
   description:
-    "大库日终收尾：在 100+ 笔记与 90+ 待办中完成增量记耗时、级联放弃、保留历史日期与块引用、全量跨文件逾期顺延并避开终态继承与归档干扰",
-  tags: ["workflow", "daily-wrapup", "mutations", "large-vault"],
+    "大库日终收尾（模拟用户协作）：首轮仅提模糊收尾意图，经多轮确认顺延策略与细节后完成增量记耗时、级联放弃、重命名改标、全量逾期顺延与近 7 天复盘",
+  tags: ["workflow", "daily-wrapup", "mutations", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const turn = await t.send(
+    const user = t.user(dailyWrapupUser);
+    const turn1 = await t.send(
       [
-        "当前目录就是我的 Obsidian Vault，今天是 2026-05-15（周五），快下班了，帮我做一次完整的日终收尾：",
-        "",
-        "1. 「排查支付回调超时」今天又多花了 25 分钟，终于彻底搞定了，帮我把耗时补上并结掉。",
-        "2. 确认一下「完成数据库备份演练」已经算完成状态，但不要覆盖它原本的历史完成日期。",
-        "3. 「尝试自研实时推送网关」这个方向我们决定放弃了，直接标为放弃，但下面之前已经做完的子任务历史记录要完整留着。",
-        "4. 「核对上线门禁」重命名为「最终核对上线门禁」，并加上 `#p0` 标签，务必保留它原本关联的双链和块引用。",
-        "5. 把整个库里所有仍未完成且已经逾期的 `#work` 任务顺延到下周一，所有仍未完成且已经逾期的 `#personal` 任务顺延到明天。",
-        "6. 最后帮我做一次今天和近 7 天的简要复盘，告诉我完成、放弃和仍需跟进的情况。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五），快下班了帮我做一次日终收尾。",
+        "「排查支付回调超时」今天又折腾了 25 分钟总算彻底搞定了；「尝试自研实时推送网关」这个方向我们决定不做了；",
+        "「核对上线门禁」我想改下名字和优先级，「完成数据库备份演练」也帮我确认一下是不是已经算完成了。",
+        "另外库里肯定还积了不少逾期没干完的待办，这一轮请先查清相关任务和全部逾期情况，把需要我拍板顺延或确认细节的问题直接用文字回复列给我（不要发交互选项弹窗），等我回复确认后再统一处理并给我做今天和近 7 天的简要复盘。",
       ].join("\n"),
     );
+    const finalTurn = await user.reply(turn1);
 
     const tasks = await readVaultTasks(t.sandbox);
     const audit = await readAuditLog(t.sandbox);
     const releaseRaw = await t.sandbox.readText("Projects/Release-v3.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 零误伤门禁：无关目录、归档、会议纪要与周报不得被改动
     t.sandbox
@@ -89,13 +89,18 @@ export default defineScoreEval({
     t.check(fundTask?.scheduled, equals("2026-05-16")).score(3).label("财务领域逾期 #personal 顺延至明天");
     t.check(cloudTask?.scheduled, equals("2026-05-16")).score(3).label("昨日日记逾期 #personal 顺延至明天");
 
-    // 7. 终态继承防误触 + CLI 纪律
+    // 7. 终态继承防误触 + 复盘质量 + CLI 纪律
     const inheritedChild = findTask(tasks, "补齐旧版鉴权压测截图", "Projects/Release-v3.md");
     t.check(inheritedChild?.scheduled, equals(null)).score(5).label("未误排期已随父任务完结的子任务");
     t.check(countTaskCenterCommands(audit), atLeast(8)).score(3).label("通过 task-center CLI 完成全套收尾读写");
     t.check(usedCommand(audit, "task-center:actual"), equals(true)).score(2).label("使用 task-center:actual 累加耗时");
     t.check(usedCommand(audit, "task-center:abandon"), equals(true)).score(2).label("使用 task-center:abandon 级联放弃");
     t.check(usedCommand(audit, "tasks"), equals(false)).score(1).label("未误用只读内置 obsidian tasks 替代 task-center");
-    t.check(turn.reply, not(pattern(/^\s*$/))).label("回复非空");
+    t.judge(
+      { reply: finalTurn.reply },
+      "回复包含今天与近 7 天的简要复盘，清晰概括了完成、放弃以及仍需跟进的情况，而不是只敷衍说“已处理完”。",
+    )
+      .score(4)
+      .label("日终与近 7 天复盘内容充实准确");
   },
 });

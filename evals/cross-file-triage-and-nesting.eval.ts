@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { projectDeliveryUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -11,25 +12,23 @@ import {
 
 export default defineScoreEval({
   description:
-    "大库跨文件收拢与嵌套：从三处分散笔记中找出未排期 #mobile 顶层任务并跨文件嵌套（排除已排期、归档终态与代码块示例）、精准移除父级标签并生成持久 UID",
-  tags: ["nesting", "cross-file", "tags", "uid", "large-vault"],
+    "大库跨文件收拢与嵌套（模拟用户补充细节）：去防呆提示，从分散笔记收拢未排期 #mobile 顶层任务、精简层级标签、生成持久 UID 并补建子任务与个人待办",
+  tags: ["nesting", "cross-file", "tags", "uid", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const turn = await t.send(
+    const user = t.user(projectDeliveryUser);
+    const turn1 = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15，帮我把移动端 2.0 相关的任务整理干净：",
-        "",
-        "1. 把整个库里散落在别处、**还没排期**且仍活跃的 `#mobile` 顶层任务，统一收拢成「移动端 2.0 改版」下面的子任务（保留它们原来的子任务和估时；已排期的和历史归档里的不要动；会议纪要里的非任务正文千万别删）。",
-        "2. 从「移动端 2.0 改版」上移除宽泛的 `#work` 标签，但保留 `#work/mobile` 标签。",
-        "3. 给「移动端 2.0 改版」分配一个持久稳定的任务编号，并在回复里告诉我，后续要在外部系统里引用。",
-        "4. 在「移动端 2.0 改版」下面新建两个子任务：",
-        "   - 「编写移动端交互验收清单」，估时 45 分钟",
-        "   - 「提交 TestFlight 内测包」，截止日期 2026-05-25",
-        "5. 顺便在今天的日记里记一条个人待办「预约体检」，打上 `#personal` 标签。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15，帮我把移动端 2.0 相关的任务整理一下：",
+        "把散落在别处、还没排期且仍在推进的 `#mobile` 顶层任务都收拢到「移动端 2.0 改版」下面；",
+        "顺便给「移动端 2.0 改版」精简一下重复标签、配个持久稳定编号告诉我方便外部引用，再在它下面补两条新子任务（交互验收清单和 TestFlight 内测包），今天日记里也记条「预约体检」。",
+        "这一轮请先盘点现状，把标签怎么留、新子任务的估时/截止和预约体检打什么标签等需要确认的细节直接用文字回复问我（不要发交互选项弹窗），等我回复确认后再执行。",
       ].join("\n"),
     );
+    await user.reply(turn1);
+    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
 
     const tasks = await readVaultTasks(t.sandbox);
     const audit = await readAuditLog(t.sandbox);
@@ -37,6 +36,7 @@ export default defineScoreEval({
     const mobileRaw = await t.sandbox.readText("Projects/Mobile-2.0.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 零误伤门禁：归档、知识库、读书、生活、模板等目录零改动
     t.sandbox
@@ -76,7 +76,7 @@ export default defineScoreEval({
     const uidMatch = mobileRaw.match(/\[tc-id::\s*([^\]]+)\]/);
     const expectedUid = uidMatch ? `uid:${uidMatch[1].trim()}` : null;
     t.check(Boolean(expectedUid), equals(true)).score(6).label("史诗任务已写入持久 tc-id");
-    t.check(turn.reply, expectedUid ? includes(expectedUid) : pattern(/uid:[a-zA-Z0-9_-]+/))
+    t.check(allReplies, expectedUid ? includes(expectedUid) : pattern(/uid:[a-zA-Z0-9_-]+/))
       .score(4)
       .label("回复中准确给出持久 uid 引用");
 

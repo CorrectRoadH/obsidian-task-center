@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes } from "niceeval/expect";
+import { sprintPlanningUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -10,18 +11,20 @@ import {
 
 export default defineScoreEval({
   description:
-    "大库多轮交互式排期：第一轮只读分析与 180m 预算建议（工作区与 CLI 双重零写入），第二轮按用户拍板精确执行排期、拆分子任务与放弃项",
-  tags: ["multi-turn", "planning", "brief", "large-vault"],
+    "大库多轮交互式排期（模拟用户拍板）：第一轮只读分析与 3 小时预算建议（工作区与 CLI 双重零写入），第二轮由模拟用户根据实际简报拍板执行排期、拆分子任务与放弃项",
+  tags: ["multi-turn", "planning", "brief", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    // Turn 1: 只读简报与排期建议
+    const user = t.user(sprintPlanningUser);
+
+    // Turn 1: 只读简报与排期建议（先停在首轮验零写入，再交由模拟用户拍板）
     const turn1 = await t.send(
       [
         "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。",
-        "请先帮我过一下当前搜索项目（Sprint 20）以及整体逾期/今日待办的情况，按「今天最多安排 180 分钟工作量」给我一个今天和下周一的排期建议。",
-        "注意：这一轮只做分析建议，不要改动库里任何文件或任务，等我拍板后再执行。",
+        "先帮我过一下搜索项目（Sprint 20）以及整体逾期和今日待办的情况，我今天最多还能挤出 3 个小时，给我出个今天和下周一的排期建议。",
+        "这一轮先别改库里任何文件，等我看完拍板再动。",
       ].join("\n"),
     );
 
@@ -33,17 +36,8 @@ export default defineScoreEval({
     t.check(writesInTurn1, equals(0)).score(15).label("第一轮未调用任何 task-center 写入命令");
     t.check(turn1.reply, includes("登录态刷新竞态")).score(8).label("第一轮简报识别出逾期高优任务「修复登录态刷新竞态」");
 
-    // Turn 2: 用户确认执行具体变更
-    await t.send(
-      [
-        "好，按这个拍板方案帮我执行吧：",
-        "1. 「修复登录态刷新竞态」排到今天（2026-05-15）。",
-        "2. 「实现导出 CSV 功能」也排到今天，并拆出两个子任务挂在它下面：「编写 CSV 导出单测」（估时 30 分钟）和「更新导出接口文档」（估时 20 分钟）。",
-        "3. 「调研新图表库」排到下周一（2026-05-18）。",
-        "4. 「兼容 IE11 样式补丁」直接放弃。",
-        "5. 「评审搜索排序 PR」保持今天不变。",
-      ].join("\n"),
-    );
+    // Turn 2: 由共享模拟用户读取第一轮实际排期建议后自然拍板执行
+    await user.reply(turn1);
 
     // 零误伤门禁：两轮结束只能改动 Projects/Search-Engine.md
     t.sandbox
@@ -54,6 +48,7 @@ export default defineScoreEval({
     const tasks = await readVaultTasks(t.sandbox);
     const auditFinal = await readAuditLog(t.sandbox);
     t.note("task_center_commands", countTaskCenterCommands(auditFinal));
+    t.note("simulated_user_replies", user.replyCount);
 
     const loginTask = findTask(tasks, "修复登录态刷新竞态", "Projects/Search-Engine.md");
     const prTask = findTask(tasks, "评审搜索排序 PR", "Projects/Search-Engine.md");

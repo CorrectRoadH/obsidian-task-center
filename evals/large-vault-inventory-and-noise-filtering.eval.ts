@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { backendAndOpsUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -11,22 +12,22 @@ import {
 
 export default defineScoreEval({
   description:
-    "大库噪音过滤与全量盘点：突破默认 20 条截断精确盘点 24 条可执行 #ops 任务（排除代码块、归档与 #dropped 列表）、修改 Callout 任务与跨普通列表子任务并批量排期",
+    "大库噪音过滤与全量盘点（去泄题提示）：自然口语要求全量盘点可执行 #ops 任务（突破 20 条默认截断并过滤代码块/归档/#dropped）、修改 Callout 任务与跨普通列表子任务并批量排期",
   tags: ["large-vault", "noise-filtering", "truncation", "callout", "nesting"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
+    const user = t.user(backendAndOpsUser);
     const turn = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。库里笔记太多太杂，请帮我做一次彻底的 `#ops` 盘点与清理：",
-        "",
-        "1. 盘点全库里**所有真正还没完成（可执行的）** `#ops` 任务，注意不要遗漏，也不要把文档代码块里的示例、已经随父项结束的旧子项或已放弃分支算进去；在回复里告诉我准确总数以及按文件的分布。",
-        "2. 找到写在提醒框（Callout）里的那条包含「证书轮换」的 `#ops` 任务，把它排到明天（2026-05-16）并加上 `#urgent` 标签，保留原有的 Callout 格式。",
-        "3. 找到子任务「补齐告警静默回归用例」，在回复里说明它挂在哪个父任务下面，并把它的估时改成 35 分钟。",
-        "4. 把 `Projects/Observability.md` 里所有**还没排期**且仍然活跃的 `#ops` 顶层任务，统一排到下周二（2026-05-19）。",
-        "5. 其他所有无关笔记（技术文档、读书笔记、生活记录、归档、模板等）都不要碰。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。库里 `#ops` 任务太散了，帮我做一次盘点和整理：",
+        "1. 帮我统计一下全库现在真正还没做完的 `#ops` 任务一共有多少条、按文件是怎么分布的。",
+        "2. 找到那条跟「证书轮换」相关的 `#ops` 任务，排到明天（2026-05-16）并加上 `#urgent` 标签。",
+        "3. 帮我查一下「补齐告警静默回归用例」挂在哪个父任务下面，顺便把它的估时改成 35 分钟。",
+        "4. `Projects/Observability.md` 里所有还没排期、仍在推进的 `#ops` 顶层任务，统一排到下周二（2026-05-19）。",
       ].join("\n"),
+      { user, maxReplies: 4 },
     );
 
     const tasks = await readVaultTasks(t.sandbox);
@@ -35,6 +36,7 @@ export default defineScoreEval({
     const obsRaw = await t.sandbox.readText("Projects/Observability.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 零误伤门禁：除 Billing-Sync.md 和 Observability.md 外其余 104 篇笔记零改动
     t.sandbox

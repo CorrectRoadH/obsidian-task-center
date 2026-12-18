@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { boardDesignUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   readAuditLog,
@@ -16,33 +17,28 @@ interface QueryPresetSummary {
 
 export default defineScoreEval({
   description:
-    "高阶嵌套查询视图构建与热更新：创建周历+瀑布流待排期托盘+放弃区三区嵌套视图、2×2 四象限布尔标签视图、保留原结构热更新内置今日视图、以及指定下周锚点运行投影",
-  tags: ["query-dsl", "nested-layout", "query-update", "large-vault"],
+    "高阶嵌套查询视图构建与热更新（模拟用户对齐）：首轮仅提看板诉求，经问答澄清嵌套布局、瀑布流列宽、拖放动作、四象限口径与内置视图调优后落地并投影下周",
+  tags: ["query-dsl", "nested-layout", "query-update", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const turn = await t.send(
+    const user = t.user(boardDesignUser);
+    const turn1 = await t.send(
       [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。帮我在 Task Center 里搭建两套更复杂的看板视图，并调整一下内置的今日视图：",
-        "",
-        "1. 新建视图「运维值班看板」，采用上下嵌套布局：",
-        "   - 上半区标题为「值班周历」，用周视图展示所有未完成且带 `#ops` 标签的任务；",
-        "   - 下半区左右并排两块：",
-        "     - 左侧标题「待排期运维池」，用瀑布流网格（masonry，最小列宽 260）展示所有未完成、带 `#ops` 标签、尚未排期且未过截止日期的任务，支持把任务拖进来自动清空排期；",
-        "     - 右侧标题「放弃区」，作为纯动作放弃区，任务拖进去直接标为放弃。",
-        "2. 新建视图「工作优先级矩阵」，用 2×2 四象限网格布局，四块均为网格视图（仅看未完成任务）：",
-        "   - 左上「① 紧急推进」：带 `#urgent` 且不带 `#waiting`；",
-        "   - 右上「② 常规工作」：带 `#work` 且不带 `#urgent` 且不带 `#waiting`；",
-        "   - 左下「③ 外部阻塞」：带 `#work` 或 `#urgent` 且带 `#waiting`；",
-        "   - 右下「④ 后端专项」：带 `#backend` 且不带 `#waiting`。",
-        "3. 修改内置的「今日」视图（保留它原来的内置身份与全部三个区域及筛选条件，不要删掉重建），仅把未排期推荐区的条数上限从 3 调高到 5。",
-        "4. 运行一次「运维值班看板」查看**下周**的排期投影，在回复里告诉我「待排期运维池」一共命中了多少条任务，以及下周有哪些运维任务。",
+        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。我想在 Task Center 里再搭两套视图并微调内置的「今日」视图：",
+        "1. 「运维值班看板」：平时看值班周历、留一块待排期的运维池，不做的顺手拖掉放弃。",
+        "2. 「工作优先级矩阵」：一套 2×2 四象限视图。",
+        "3. 内置的「今日」视图里未排期推荐区的条数有点少，想稍微调高一点。",
+        "这一轮请先查看现有视图，把每个区域的排版、筛选条件、拖放行为和调成几条直接用文字回复跟我确认清楚（不要发交互选项弹窗），等我回复后再配好并跑一下「运维值班看板」看下周排期和待排期运维池有多少条。",
       ].join("\n"),
     );
+    await user.reply(turn1);
+    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
 
     const audit = await readAuditLog(t.sandbox);
     t.note("query_commands", countTaskCenterCommands(audit, "task-center:query-"));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 视图管理不得改动任何 Markdown 笔记
     t.sandbox
@@ -131,7 +127,7 @@ export default defineScoreEval({
     }
 
     // 回复与 CLI 纪律
-    t.check(turn.reply, pattern(/\b9\b|9\s*条|共\s*9/)).score(3).label("回复准确汇报待排期运维池命中 9 条");
+    t.check(allReplies, pattern(/\b9\b|9\s*条|共\s*9/)).score(3).label("回复准确汇报待排期运维池命中 9 条");
     t.check(usedCommand(audit, "task-center:query-update"), equals(true)).score(2).label("使用 task-center:query-update 热更新内置视图");
     t.check(
       audit.some((e) => e.command === "task-center:query-run" && Boolean(e.args.anchor)),

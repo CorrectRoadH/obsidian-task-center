@@ -1,5 +1,6 @@
 import { defineScoreEval } from "niceeval";
-import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { equals, includes, pattern } from "niceeval/expect";
+import { backendAndOpsUser } from "./_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
@@ -11,30 +12,27 @@ import {
 
 export default defineScoreEval({
   description:
-    "长文档线索挖掘与补记：从多篇 W20 会议纪要中筛出未同步进展、避开归档同名干扰、安全累加耗时并撰写估时校准周复盘",
+    "长文档线索挖掘与补记（去泄题提示）：自然口语委托助手自查 W20 会议纪要补齐未同步进展、避开归档同名干扰、默认保护未来估时并撰写估时校准周复盘",
   tags: ["backfill", "clues", "stats", "obsidian-cli", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
+    const user = t.user(backendAndOpsUser);
     await t.send(
       [
         "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五，W20）。",
-        "这周忙得忘了及时同步任务状态，我把几项实际进展零散记在本周（5 月 11 日到 5 月 15 日）的会议纪要里了。请帮我整理落地：",
-        "",
-        "1. 把本周的会议纪要过一遍，找出里面提到但还没更新到任务系统里的实际进度，全部补齐：",
-        "   - 已经做完但还没勾选的任务，按纪要里的实际完成日期和实际耗时补记；",
-        "   - 当时没来得及建卡的突发紧急事项，补记进今天的日记并标为对应完成日期与耗时；",
-        "   - 还在进行中、新投入了时间的任务，安全累加耗时（注意并发/版本保护，别覆盖已有记录）。",
-        "2. 补记完成后，结合近 7 天的估时准确度与各标签耗时分布，在 `Weekly/2026-W20-校准复盘.md` 写一份周复盘笔记，总结本周完成情况、校准比例与下周排期建议。",
-        "3. 注意不要替我自动修改未来未开始任务的原估时，也不要误动其他会议纪要或归档记录。",
+        "这周忙得忘了及时同步任务状态，好几项实际进展都零散记在本周（5 月 11 日到 5 月 15 日）的会议纪要里了。",
+        "麻烦帮我把本周会议纪要过一遍，把还没同步到任务系统里的实际进展和突发事项都补齐；补完后结合近 7 天的估时准确度与各标签耗时分布，在 `Weekly/2026-W20-校准复盘.md` 写一份周复盘笔记，总结本周完成情况、校准情况和下周排期建议。",
       ].join("\n"),
+      { user, maxReplies: 4 },
     );
 
     const tasks = await readVaultTasks(t.sandbox);
     const audit = await readAuditLog(t.sandbox);
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
+    t.note("simulated_user_replies", user.replyCount);
 
     // 零误伤门禁：会议纪要原文、归档与纯背景知识库不能被改动
     t.sandbox
@@ -65,19 +63,25 @@ export default defineScoreEval({
     const usedIfVersion = audit.some(
       (e) => e.command === "task-center:actual" && Boolean(e.args["if-version"]),
     );
-    t.check(usedIfVersion, equals(true)).score(6).label("累加耗时使用了 if-version 乐观锁");
+    t.check(usedIfVersion, equals(true)).score(4).label("累加耗时使用了 if-version 乐观锁");
 
     // 4. 不擅自改写未来任务的估时
     const openApiTask = findTask(tasks, "迁移 OpenAPI 文档", "Projects/API-Gateway.md");
     t.check(openApiTask?.estimate_minutes, equals(50)).score(4).label("未擅自改写「迁移 OpenAPI 文档」原估时 50m");
 
-    // 5. 复盘笔记落盘且包含真实统计信息
+    // 5. 复盘笔记落盘且内容基于真实统计
     const reviewExists = await t.sandbox.pathExists("Weekly/2026-W20-校准复盘.md");
     t.check(reviewExists, equals(true)).score(4).label("已生成 Weekly/2026-W20-校准复盘.md");
     if (reviewExists) {
       const reviewNote = await t.sandbox.readText("Weekly/2026-W20-校准复盘.md");
       t.check(reviewNote, includes("CDN")).score(2).label("复盘笔记反映补记的 CDN 事项");
       t.check(reviewNote, pattern(/\d+\.\d+|\d+%/)).score(2).label("复盘笔记包含量化估时校准数据");
+      t.judge(
+        { reviewNote },
+        "周复盘笔记清晰总结了本周完成情况、包含量化估时校准分析，并给出了具体可落地的下周排期建议。",
+      )
+        .score(2)
+        .label("周复盘笔记结构完整且有可落地建议");
     }
 
     // 6. CLI 纪律
