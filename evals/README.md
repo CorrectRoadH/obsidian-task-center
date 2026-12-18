@@ -43,9 +43,11 @@ ai-key cf-access test --env .env
 ```sh
 ai-key magpie create obsidian-task-center-eval \
   --cost-week 30 \
-  --models codex/gpt-6.3-astra,codex/gpt-6-luna \
+  --models codex/gpt-6.3-astra,codex/gpt-6-luna,group/deepseek-v4-1-flash,auto/muse-ember-1.1 \
   --alias gpt-6.3-astra=codex/gpt-6.3-astra \
   --alias gpt-6-luna=codex/gpt-6-luna \
+  --alias deepseek-v4.1-flash=group/deepseek-v4-1-flash \
+  --alias muse-ember-1.1=auto/muse-ember-1.1 \
   --write-env .env \
   --env-key CODEX_API_KEY
 ```

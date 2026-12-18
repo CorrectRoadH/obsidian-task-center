@@ -6,6 +6,7 @@ import { withInspectionQuery } from "niceeval/inspection/host";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const BENCHMARK_ASSETS_DIR = path.join(REPO_ROOT, "assets", "benchmarks");
+const REPO_WEB_URL = "https://github.com/CorrectRoadH/obsidian-task-center";
 
 interface EvalCellMetric {
   readonly evalId: string;
@@ -16,6 +17,7 @@ interface EvalCellMetric {
   readonly inputTokens: number | null;
   readonly outputTokens: number | null;
   readonly tokens: number | null;
+  readonly costUSD: number | null;
   readonly durationMs: number | null;
 }
 
@@ -35,6 +37,7 @@ interface RunMetrics {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly totalTokens: number;
+  readonly costUSD: number;
   readonly durationMs: number;
   readonly cells: ReadonlyMap<string, EvalCellMetric>;
 }
@@ -68,6 +71,8 @@ interface PairedAbStats {
   readonly skillRequests: number;
   readonly baseTokens: number;
   readonly skillTokens: number;
+  readonly baseCostUSD: number;
+  readonly skillCostUSD: number;
   readonly erroredEvals: readonly string[];
 }
 
@@ -81,20 +86,28 @@ interface VersionSpec {
 
 const PRODUCT_PAIRS: readonly ProductPairSpec[] = [
   {
-    key: "luna",
-    label: "GPT-6 Luna",
-    tierEn: "Fast everyday model",
-    tierZh: "轻量日常模型",
-    vanillaIds: ["product/vanilla-obsidian-luna"],
-    taskCenterIds: ["product/task-center-luna"],
-  },
-  {
     key: "astra",
     label: "GPT-6.3 Astra",
     tierEn: "Frontier coding model",
     tierZh: "旗舰编程模型",
     vanillaIds: ["product/vanilla-obsidian-astra"],
     taskCenterIds: ["product/task-center-astra"],
+  },
+  {
+    key: "deepseek",
+    label: "DeepSeek V4.1 Flash",
+    tierEn: "Cost-efficient reasoning",
+    tierZh: "高性价比推理模型",
+    vanillaIds: ["product/vanilla-obsidian-deepseek"],
+    taskCenterIds: ["product/task-center-deepseek"],
+  },
+  {
+    key: "luna",
+    label: "GPT-6 Luna",
+    tierEn: "Ultra-low-cost fast model",
+    tierZh: "超低成本轻量模型",
+    vanillaIds: ["product/vanilla-obsidian-luna"],
+    taskCenterIds: ["product/task-center-luna"],
   },
 ];
 
@@ -106,16 +119,16 @@ const AB_PAIRS: readonly AbPairSpec[] = [
     skillIds: ["skill-ab/codex-astra-with-skill", "codex-astra-with-skill"],
   },
   {
-    key: "muse",
-    label: "Muse Ember 1.1",
-    baselineIds: ["skill-ab/codex-muse-baseline", "codex-muse-baseline"],
-    skillIds: ["skill-ab/codex-muse-with-skill", "codex-muse-with-skill"],
-  },
-  {
     key: "deepseek",
     label: "DeepSeek V4.1 Flash",
     baselineIds: ["skill-ab/codex-deepseek-baseline", "codex-deepseek-baseline"],
     skillIds: ["skill-ab/codex-deepseek-with-skill", "codex-deepseek-with-skill"],
+  },
+  {
+    key: "muse",
+    label: "Muse Ember 1.1",
+    baselineIds: ["skill-ab/codex-muse-baseline", "codex-muse-baseline"],
+    skillIds: ["skill-ab/codex-muse-with-skill", "codex-muse-with-skill"],
   },
   {
     key: "luna",
@@ -202,10 +215,17 @@ function fmtPct(ratio: number): string {
   return `${(ratio * 100).toFixed(1)}%`;
 }
 
-function fmtTokens(tokens: number): string {
-  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(2)}M`;
-  if (tokens >= 10_000) return `${(tokens / 1_000).toFixed(1)}k`;
-  return `${(tokens / 1_000).toFixed(1)}k`;
+function fmtUsd(usd: number): string {
+  if (usd >= 1) return `$${usd.toFixed(2)}`;
+  if (usd >= 0.1) return `$${usd.toFixed(2)}`;
+  if (usd >= 0.01) return `$${usd.toFixed(3)}`;
+  return `$${usd.toFixed(4)}`;
+}
+
+function fmtUsdCompact(usd: number): string {
+  if (usd >= 0.1) return `$${usd.toFixed(2)}`;
+  if (usd >= 0.01) return `$${usd.toFixed(3)}`;
+  return `$${usd.toFixed(3)}`;
 }
 
 function fmtMinutes(ms: number): string {
@@ -280,6 +300,8 @@ function computePairedAb(base: RunMetrics, skill: RunMetrics): PairedAbStats {
   let skillRequests = 0;
   let baseTokens = 0;
   let skillTokens = 0;
+  let baseCostUSD = 0;
+  let skillCostUSD = 0;
   const erroredEvals: string[] = [];
 
   for (const id of allIds) {
@@ -298,6 +320,8 @@ function computePairedAb(base: RunMetrics, skill: RunMetrics): PairedAbStats {
     skillRequests += sc.requests ?? 0;
     baseTokens += bc.tokens ?? 0;
     skillTokens += sc.tokens ?? 0;
+    baseCostUSD += bc.costUSD ?? 0;
+    skillCostUSD += sc.costUSD ?? 0;
   }
 
   return {
@@ -313,6 +337,8 @@ function computePairedAb(base: RunMetrics, skill: RunMetrics): PairedAbStats {
     skillRequests,
     baseTokens,
     skillTokens,
+    baseCostUSD,
+    skillCostUSD,
     erroredEvals,
   };
 }
@@ -375,6 +401,7 @@ async function loadMetrics(): Promise<{
       let perfectCount = 0;
       let erroredCount = 0;
       let totalDurationMs = 0;
+      let totalCostUSD = 0;
 
       for (const p of doc.run.plannedAttempts) {
         const verdict = p.verdict ?? "missing";
@@ -391,7 +418,9 @@ async function loadMetrics(): Promise<{
         const reqs = extractNum(p.usage?.totals?.requests);
         const inp = extractNum(p.usage?.totals?.inputTokens);
         const out = extractNum(p.usage?.totals?.outputTokens);
+        const cost = extractNum((p as { costUSD?: unknown }).costUSD);
         const dur = extractNum((p as { durationMs?: unknown }).durationMs);
+        if (cost !== null) totalCostUSD += cost;
         if (dur !== null) totalDurationMs += dur;
         cells.set(p.evalId, {
           evalId: p.evalId,
@@ -402,6 +431,7 @@ async function loadMetrics(): Promise<{
           inputTokens: inp,
           outputTokens: out,
           tokens: inp !== null || out !== null ? (inp ?? 0) + (out ?? 0) : null,
+          costUSD: cost,
           durationMs: dur,
         });
       }
@@ -428,6 +458,7 @@ async function loadMetrics(): Promise<{
         inputTokens: runIn,
         outputTokens: runOut,
         totalTokens: runIn + runOut,
+        costUSD: totalCostUSD,
         durationMs: totalDurationMs,
         cells,
       };
@@ -485,7 +516,7 @@ async function loadMetrics(): Promise<{
 }
 
 // ============================================================================
-// SVG Theme & Chart Generators (Light / Dark, EN / ZH)
+// SVG Theme & CursorBench-style Cost-Frontier Chart Generators (Light / Dark, EN / ZH)
 // ============================================================================
 
 interface SvgTheme {
@@ -504,7 +535,6 @@ interface SvgTheme {
   readonly seriesGreen: string;
   readonly seriesBlue: string;
   readonly baselineFill: string;
-  readonly badgeFill: string;
 }
 
 const THEMES: Readonly<Record<"light" | "dark", SvgTheme>> = {
@@ -524,7 +554,6 @@ const THEMES: Readonly<Record<"light" | "dark", SvgTheme>> = {
     seriesGreen: "#15803d",
     seriesBlue: "#2563eb",
     baselineFill: "#ffffff",
-    badgeFill: "#f5f3ff",
   },
   dark: {
     outerBg: "#111110",
@@ -542,11 +571,30 @@ const THEMES: Readonly<Record<"light" | "dark", SvgTheme>> = {
     seriesGreen: "#5cc98f",
     seriesBlue: "#60a5fa",
     baselineFill: "#070707",
-    badgeFill: "#1c1917",
   },
 };
 
 const FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+function makeLogCostMapper(
+  maxUsd: number,
+  minUsd: number,
+  axisLeft: number,
+  axisRight: number,
+): (usd: number) => number {
+  const logMax = Math.log10(maxUsd);
+  const logMin = Math.log10(minUsd);
+  return (usd: number) => {
+    const clamped = Math.max(minUsd, Math.min(maxUsd, usd));
+    return axisLeft + ((logMax - Math.log10(clamped)) / (logMax - logMin)) * (axisRight - axisLeft);
+  };
+}
+
+function formatAxisUsdTick(usd: number): string {
+  if (usd >= 0.1) return `$${usd.toFixed(2).replace(/0$/, "")}`;
+  if (usd >= 0.01) return `$${usd.toFixed(2)}`;
+  return `$${usd.toFixed(3)}`;
+}
 
 function renderProductBenchmarkSvg(
   locale: "en" | "zh",
@@ -555,7 +603,7 @@ function renderProductBenchmarkSvg(
 ): string {
   const t = THEMES[mode];
   const width = 860;
-  const height = 476;
+  const height = 486;
 
   const title = locale === "en" ? "Task Center Benchmark" : "Task Center 实测基准";
   const sub1 =
@@ -564,36 +612,32 @@ function renderProductBenchmarkSvg(
       : "在 100+ 篇笔记、200+ 条任务的真实 Obsidian 库上评测 6 个跨文件多步场景（纯结果判分）。";
   const sub2 =
     locale === "en"
-      ? "Upper-right is better — higher accuracy with fewer output tokens."
-      : "越靠右上越优 —— 更高的任务准确率与更低的输出 Token 消耗。";
-  const badgeText = locale === "en" ? "Evaluated with NiceEval ↗" : "由 NiceEval 评测 ↗";
+      ? "Upper-right is better — higher accuracy at lower cost per task."
+      : "越靠右上越优 —— 更高的任务准确率与更低的单题平均费用。";
+  const badgeText =
+    locale === "en" ? "Evaluated with NiceEval · View experiments ↗" : "由 NiceEval 评测 · 点击查看实验定义 ↗";
   const yTitle = locale === "en" ? "Task accuracy" : "任务完成准确度";
   const xTitle =
     locale === "en"
-      ? "Average output tokens per task (lower →)"
-      : "单题平均输出 Token（越往右越省 →）";
+      ? "Average cost per task (USD, log scale · lower →)"
+      : "单题平均费用（美元，对数刻度 · 越往右越便宜 →）";
 
   const plotX = 56;
   const plotY = 124;
   const plotW = 748;
-  const plotH = 296;
+  const plotH = 304;
 
-  const axisLeft = 128;
-  const axisRight = 760;
+  const axisLeft = 124;
+  const axisRight = 762;
   const axisTop = 166;
-  const axisBottom = 374;
+  const axisBottom = 382;
 
-  // X axis: avg output tokens/task from 5.0k (left) down to 2.0k (right)
-  const xMaxTok = 5000;
-  const xMinTok = 2000;
-  const toX = (avgTok: number): number => {
-    const clamped = Math.max(xMinTok, Math.min(xMaxTok, avgTok));
-    return axisLeft + ((xMaxTok - clamped) / (xMaxTok - xMinTok)) * (axisRight - axisLeft);
-  };
+  // Log cost X axis: $0.50 (left) down to $0.003 (right, gives clean label room on far right for Luna)
+  const toX = makeLogCostMapper(0.5, 0.003, axisLeft, axisRight);
 
-  // Y axis: 90% (bottom) to 101% (top, gives headroom at 100%)
-  const yMinPct = 90;
-  const yMaxPct = 101;
+  // Y axis: 84% (bottom) to 101.5% (top) so DeepSeek 86.9% -> 99.0% & Luna 93.2% -> 100% shine cleanly
+  const yMinPct = 84;
+  const yMaxPct = 101.5;
   const toY = (ratio: number): number => {
     const pct = Math.max(yMinPct, Math.min(yMaxPct, ratio * 100));
     return axisBottom - ((pct - yMinPct) / (yMaxPct - yMinPct)) * (axisBottom - axisTop);
@@ -602,80 +646,85 @@ function renderProductBenchmarkSvg(
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escXml(title)}">`,
     `  <rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="14" fill="${t.outerBg}" stroke="${t.cardStroke}"/>`,
-    // Centered CursorBench-style header
     `  <text x="${width / 2}" y="42" text-anchor="middle" font-family="${FONT_STACK}" font-size="23" font-weight="600" fill="${t.title}">${escXml(title)}</text>`,
     `  <text x="${width / 2}" y="66" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" fill="${t.muted}">${escXml(sub1)}</text>`,
     `  <text x="${width / 2}" y="84" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" fill="${t.muted}">${escXml(sub2)}</text>`,
     `  <text x="${width / 2}" y="106" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.linkAccent}">${escXml(badgeText)}</text>`,
-    // Inner dark/clean plot panel
     `  <rect x="${plotX}" y="${plotY}" width="${plotW}" height="${plotH}" rx="8" fill="${t.plotBg}" stroke="${t.cardStroke}" stroke-opacity="0.6"/>`,
-    // Y-axis top title
     `  <text x="${axisLeft + 6}" y="${axisTop - 16}" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.muted}">${escXml(yTitle)}</text>`,
-    // Subtle Pareto hint in top-right of plot
-    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher accuracy · Fewer tokens" : "↗ 更高准确率 · 更少 Token")}</text>`,
+    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher accuracy · Lower cost" : "↗ 更高准确率 · 更低费用")}</text>`,
   ];
 
-  // Horizontal grid lines (90%..100%)
-  for (const pct of [90, 92, 94, 96, 98, 100]) {
+  for (const pct of [85, 90, 95, 100]) {
     const y = toY(pct / 100);
     parts.push(
-      `  <line x1="${axisLeft}" y1="${y.toFixed(1)}" x2="${axisRight}" y2="${y.toFixed(1)}" stroke="${pct === 90 ? t.axis : t.grid}" stroke-width="1"/>`,
+      `  <line x1="${axisLeft}" y1="${y.toFixed(1)}" x2="${axisRight}" y2="${y.toFixed(1)}" stroke="${t.grid}" stroke-width="1"/>`,
       `  <text x="${axisLeft - 14}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${pct}%</text>`,
     );
   }
+  parts.push(`  <line x1="${axisLeft}" y1="${axisBottom}" x2="${axisRight}" y2="${axisBottom}" stroke="${t.axis}" stroke-width="1"/>`);
 
-  // Vertical grid lines (5.0k down to 2.0k)
-  for (const tok of [5000, 4500, 4000, 3500, 3000, 2500, 2000]) {
-    const x = toX(tok);
+  for (const tick of [0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005]) {
+    const x = toX(tick);
     parts.push(
       `  <line x1="${x.toFixed(1)}" y1="${axisTop}" x2="${x.toFixed(1)}" y2="${axisBottom}" stroke="${t.grid}" stroke-width="1"/>`,
-      `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${(tok / 1000).toFixed(1)}k</text>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${formatAxisUsdTick(tick)}</text>`,
     );
   }
 
-  // Plot series
   const colorByKey: Readonly<Record<string, string>> = {
     astra: t.seriesOrange,
+    deepseek: t.seriesBlue,
     luna: t.seriesPurple,
   };
 
   for (const { spec, vanilla, taskCenter } of pairs) {
-    const color = colorByKey[spec.key] ?? t.seriesBlue;
-    const vAvg = vanilla.outputTokens / Math.max(1, vanilla.scoredCount);
-    const tcAvg = taskCenter.outputTokens / Math.max(1, taskCenter.scoredCount);
-    const x1 = toX(vAvg);
+    const color = colorByKey[spec.key] ?? t.seriesGreen;
+    const vCost = vanilla.costUSD / Math.max(1, vanilla.scoredCount);
+    const tcCost = taskCenter.costUSD / Math.max(1, taskCenter.scoredCount);
+    const x1 = toX(vCost);
     const y1 = toY(vanilla.ratio);
-    const x2 = toX(tcAvg);
+    const x2 = toX(tcCost);
     const y2 = toY(taskCenter.ratio);
-    const outDelta = fmtDeltaPct(vanilla.outputTokens, taskCenter.outputTokens);
+    const costDelta = fmtDeltaPct(vanilla.costUSD, taskCenter.costUSD);
     const timeDelta = fmtDeltaPct(vanilla.durationMs, taskCenter.durationMs);
 
-    // Connecting line with subtle arrow feel
-    parts.push(
-      `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`,
-      // Vanilla point (hollow)
-      `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${t.baselineFill}" stroke="${color}" stroke-width="2.2"/>`,
-      // Task Center point (solid with ring)
-      `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="6" fill="${color}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
-    );
-
-    if (spec.key === "luna") {
-      // Place label in clean whitespace above-left of destination (never crossing the purple line)
+    const sameSpot = Math.hypot(x2 - x1, y2 - y1) < 6;
+    if (sameSpot) {
       parts.push(
-        `  <text x="${x1.toFixed(1)}" y="${(y1 + 22).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${escXml(locale === "en" ? "Vanilla" : "原始 Obsidian")} · ${fmtPct(vanilla.ratio)}</text>`,
-        `  <text x="${(x2 - 22).toFixed(1)}" y="${(y2 - 11).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${(x2 - 22).toFixed(1)}" y="${(y2 + 5).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">Task Center · ${fmtPct(taskCenter.ratio)} (${escXml(outDelta)} ${escXml(locale === "en" ? "tokens" : "输出")}, ${taskCenter.perfectCount}/${taskCenter.expectedCount})</text>`,
+        `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="8.5" fill="none" stroke="${color}" stroke-width="1.6" stroke-dasharray="2.5 2"/>`,
+        `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="5.5" fill="${color}" stroke="${t.plotBg}" stroke-width="1.6"/>`,
       );
     } else {
-      // Astra along 100% top frontier
       parts.push(
-        `  <text x="${x2.toFixed(1)}" y="${(y2 + 25).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${x2.toFixed(1)}" y="${(y2 + 41).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${escXml(outDelta)} ${escXml(locale === "en" ? "output" : "输出")} · ${escXml(timeDelta)} ${escXml(locale === "en" ? "time" : "耗时")}</text>`,
+        `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`,
+        `  <circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${t.baselineFill}" stroke="${color}" stroke-width="2.2"/>`,
+        `  <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="6" fill="${color}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
+      );
+    }
+
+    if (spec.key === "astra") {
+      parts.push(
+        `  <text x="${(x2 + 16).toFixed(1)}" y="${(y2 + 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 + 16).toFixed(1)}" y="${(y2 + 21).toFixed(1)}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(taskCenter.ratio)} · ${fmtUsdCompact(tcCost)}/task (${escXml(timeDelta)} ${escXml(locale === "en" ? "time" : "耗时")})</text>`,
+      );
+    } else if (spec.key === "deepseek") {
+      // Clean whitespace to the left of the blue peak
+      parts.push(
+        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(vanilla.ratio)} → ${fmtPct(taskCenter.ratio)} · ${fmtUsdCompact(tcCost)}/task (${escXml(costDelta)})</text>`,
+        `  <text x="${(x1 - 12).toFixed(1)}" y="${(y1 + 4).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)} · ${fmtUsdCompact(vCost)}</text>`,
+      );
+    } else if (spec.key === "luna") {
+      // Clean whitespace to the right of Luna's vertical line
+      parts.push(
+        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" font-family="${FONT_STACK}" font-size="13" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 + 12).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" font-family="${FONT_STACK}" font-size="11" fill="${t.muted}">${fmtPct(taskCenter.ratio)} · ${fmtUsd(tcCost)}/task</text>`,
+        `  <text x="${(x1 + 12).toFixed(1)}" y="${(y1 + 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.subtle}">${escXml(locale === "en" ? "Vanilla" : "原始")} ${fmtPct(vanilla.ratio)}</text>`,
       );
     }
   }
 
-  // Bottom axis title + clean legend
   const leg1 = locale === "en" ? "Vanilla Obsidian (open circle)" : "原始 Obsidian（空心点）";
   const leg2 = locale === "en" ? "Obsidian + Task Center (solid dot)" : "Obsidian + Task Center（实心点）";
   parts.push(
@@ -706,34 +755,28 @@ function renderSkillAbSvg(
   const subtitle =
     locale === "en"
       ? "10-task development suite · Task Center CLI enabled in both runs · Upper-right is better"
-      : "10 题内部研发套件 · 两组均开启 Task Center CLI · 越靠右上越优（更高得分、更少 Token）";
+      : "10 题内部研发套件 · 两组均开启 Task Center CLI · 越靠右上越优（更高得分、更低费用）";
   const yTitle = locale === "en" ? "Paired score" : "配对得分";
   const xTitle =
     locale === "en"
-      ? "Average tokens per completed task (lower →)"
-      : "单题平均 Token 消耗（越往右越省 →）";
+      ? "Average cost per completed task (USD, log scale · lower →)"
+      : "单题平均费用（美元，对数刻度 · 越往右越便宜 →）";
 
   const plotX = 56;
   const plotY = 86;
   const plotW = 748;
   const plotH = 296;
 
-  const axisLeft = 128;
-  const axisRight = 760;
+  const axisLeft = 124;
+  const axisRight = 762;
   const axisTop = 128;
   const axisBottom = 336;
 
-  // X axis: 130k (left) down to 30k (right)
-  const xMaxTok = 130_000;
-  const xMinTok = 30_000;
-  const toX = (avgTok: number): number => {
-    const clamped = Math.max(xMinTok, Math.min(xMaxTok, avgTok));
-    return axisLeft + ((xMaxTok - clamped) / (xMaxTok - xMinTok)) * (axisRight - axisLeft);
-  };
+  // Log cost X axis: $0.60 (left) down to $0.005 (right)
+  const toX = makeLogCostMapper(0.6, 0.005, axisLeft, axisRight);
 
-  // Y axis: 92% to 101%
   const yMinPct = 92;
-  const yMaxPct = 101;
+  const yMaxPct = 101.2;
   const toY = (ratio: number): number => {
     const pct = Math.max(yMinPct, Math.min(yMaxPct, ratio * 100));
     return axisBottom - ((pct - yMinPct) / (yMaxPct - yMinPct)) * (axisBottom - axisTop);
@@ -746,7 +789,7 @@ function renderSkillAbSvg(
     `  <text x="${width / 2}" y="62" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" fill="${t.muted}">${escXml(subtitle)}</text>`,
     `  <rect x="${plotX}" y="${plotY}" width="${plotW}" height="${plotH}" rx="8" fill="${t.plotBg}" stroke="${t.cardStroke}" stroke-opacity="0.6"/>`,
     `  <text x="${axisLeft + 6}" y="${axisTop - 16}" font-family="${FONT_STACK}" font-size="12" font-weight="500" fill="${t.muted}">${escXml(yTitle)}</text>`,
-    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher score · Fewer tokens" : "↗ 更高得分 · 更少 Token")}</text>`,
+    `  <text x="${axisRight}" y="${axisTop - 16}" text-anchor="end" font-family="${FONT_STACK}" font-size="11" fill="${t.subtle}">${escXml(locale === "en" ? "↗ Higher score · Lower cost" : "↗ 更高得分 · 更低费用")}</text>`,
   ];
 
   for (const pct of [92, 94, 96, 98, 100]) {
@@ -757,30 +800,29 @@ function renderSkillAbSvg(
     );
   }
 
-  for (const tok of [130_000, 110_000, 90_000, 70_000, 50_000, 30_000]) {
-    const x = toX(tok);
+  for (const tick of [0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005]) {
+    const x = toX(tick);
     parts.push(
       `  <line x1="${x.toFixed(1)}" y1="${axisTop}" x2="${x.toFixed(1)}" y2="${axisBottom}" stroke="${t.grid}" stroke-width="1"/>`,
-      `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${Math.round(tok / 1000)}k</text>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 22}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" fill="${t.muted}">${formatAxisUsdTick(tick)}</text>`,
     );
   }
 
   const colorByKey: Readonly<Record<string, string>> = {
     astra: t.seriesOrange,
-    muse: t.seriesGreen,
     deepseek: t.seriesBlue,
+    muse: t.seriesGreen,
   };
 
   for (const { spec, paired } of abPairs) {
     const color = colorByKey[spec.key] ?? t.seriesPurple;
-    const baseAvg = paired.baseTokens / Math.max(1, paired.pairedCount);
-    const skillAvg = paired.skillTokens / Math.max(1, paired.pairedCount);
+    const baseAvg = paired.baseCostUSD / Math.max(1, paired.pairedCount);
+    const skillAvg = paired.skillCostUSD / Math.max(1, paired.pairedCount);
     const x1 = toX(baseAvg);
     const y1 = toY(paired.baseRatio);
     const x2 = toX(skillAvg);
     const y2 = toY(paired.skillRatio);
-    const tokDelta = fmtDeltaPct(paired.baseTokens, paired.skillTokens);
-    const reqDelta = fmtDeltaPct(paired.baseRequests, paired.skillRequests);
+    const costDelta = fmtDeltaPct(paired.baseCostUSD, paired.skillCostUSD);
 
     parts.push(
       `  <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`,
@@ -789,29 +831,24 @@ function renderSkillAbSvg(
     );
 
     if (spec.key === "astra") {
+      const midY = (y1 + y2) / 2;
       parts.push(
-        `  <text x="${(x2 + 14).toFixed(1)}" y="${(y2 + 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${(x2 + 14).toFixed(1)}" y="${(y2 + 20).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${escXml(reqDelta)} reqs</text>`,
+        `  <text x="${(x2 + 14).toFixed(1)}" y="${(midY - 4).toFixed(1)}" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 + 14).toFixed(1)}" y="${(midY + 12).toFixed(1)}" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.baseRatio)} → ${fmtPct(paired.skillRatio)} · ${fmtUsdCompact(skillAvg)}/task (${escXml(costDelta)})</text>`,
       );
-    } else if (spec.key === "muse") {
-      // Clean whitespace below the green line
-      const mx = (x1 + x2) / 2 + 24;
-      const my = (y1 + y2) / 2 + 44;
-      parts.push(
-        `  <text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${mx.toFixed(1)}" y="${(my + 16).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${escXml(tokDelta)} tokens</text>`,
-      );
-    } else {
-      // Clean whitespace above the blue line
+    } else if (spec.key === "deepseek") {
       const pairNote =
         paired.erroredEvals.length > 0
           ? ` (${paired.pairedCount}/${paired.totalCount}${locale === "en" ? " paired" : " 配对"})`
           : "";
-      const dx = (x1 + x2) / 2 - 22;
-      const dy = (y1 + y2) / 2 - 42;
       parts.push(
-        `  <text x="${dx.toFixed(1)}" y="${dy.toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
-        `  <text x="${dx.toFixed(1)}" y="${(dy + 16).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${escXml(tokDelta)} tokens${escXml(pairNote)}</text>`,
+        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${fmtUsdCompact(skillAvg)}/task (${escXml(costDelta)})${escXml(pairNote)}</text>`,
+      );
+    } else {
+      parts.push(
+        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="12.5" font-weight="600" fill="${color}">${escXml(spec.label)}</text>`,
+        `  <text x="${(x2 - 16).toFixed(1)}" y="${(y2 + 19).toFixed(1)}" text-anchor="end" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${fmtPct(paired.skillRatio)} · ${fmtUsd(skillAvg)}/task (${escXml(costDelta)})</text>`,
       );
     }
   }
@@ -894,11 +931,13 @@ function renderEvolutionSvg(
 
   for (const { x, y, v } of points) {
     const isLatest = v === versions[versions.length - 1];
+    const avgCost = v.run.costUSD / Math.max(1, v.run.scoredCount);
+    const subLabel = avgCost > 0 ? `${fmtUsdCompact(avgCost)}/task · ${v.run.requests} reqs` : `${v.run.requests} reqs`;
     parts.push(
       `  <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isLatest ? 5.8 : 4.6}" fill="${t.seriesOrange}" stroke="${t.plotBg}" stroke-width="1.8"/>`,
       `  <text x="${x.toFixed(1)}" y="${(y - 12).toFixed(1)}" text-anchor="middle" font-family="${FONT_STACK}" font-size="11.5" font-weight="${isLatest ? "700" : "500"}" fill="${isLatest ? t.seriesOrange : t.text}">${fmtPct(v.run.ratio)}</text>`,
       `  <text x="${x.toFixed(1)}" y="${axisBottom + 19}" text-anchor="middle" font-family="${FONT_STACK}" font-size="12" font-weight="600" fill="${t.text}">${escXml(v.spec.shortLabel)}</text>`,
-      `  <text x="${x.toFixed(1)}" y="${axisBottom + 35}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${v.run.requests} reqs · ${fmtTokens(v.run.totalTokens)}</text>`,
+      `  <text x="${x.toFixed(1)}" y="${axisBottom + 35}" text-anchor="middle" font-family="${FONT_STACK}" font-size="10.5" fill="${t.muted}">${escXml(subLabel)}</text>`,
     );
   }
 
@@ -906,14 +945,16 @@ function renderEvolutionSvg(
   return parts.join("\n") + "\n";
 }
 
-function pictureTag(baseName: string, alt: string): string {
+function clickablePictureTag(baseName: string, alt: string, href: string): string {
   return [
     `<p align="center">`,
+    `<a href="${escXml(href)}">`,
     `<picture>`,
     `  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/${baseName}-dark.svg">`,
     `  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/${baseName}-light.svg">`,
     `  <img alt="${escXml(alt)}" src="assets/benchmarks/${baseName}-light.svg">`,
     `</picture>`,
+    `</a>`,
     `</p>`,
   ].join("\n");
 }
@@ -926,7 +967,7 @@ function renderBadges(): string {
   const manifest = readManifestMeta();
   const row1 = [
     `[![Obsidian](${shieldUrl("Obsidian", `${manifest.minAppVersion}+`, "7c3aed", { logo: "obsidian", logoColor: "white" })})](https://obsidian.md/plugins?id=task-center)`,
-    `[![Release](${shieldUrl("Release", `v${manifest.version}`, "6c4ee0")})](https://github.com/CorrectRoadH/obsidian-task-center/releases)`,
+    `[![Release](${shieldUrl("Release", `v${manifest.version}`, "6c4ee0")})](${REPO_WEB_URL}/releases)`,
     `[![Platform](${shieldUrl("Platform", "Desktop · Mobile", "0f766e")})](https://obsidian.md/plugins?id=task-center)`,
     `[![License](${shieldUrl("License", "MIT", "334155")})](LICENSE)`,
   ];
@@ -941,7 +982,12 @@ function renderReadmeSection(
 ): string {
   const lines: string[] = [];
   const luna = productPairs.find((p) => p.spec.key === "luna");
+  const deepseek = productPairs.find((p) => p.spec.key === "deepseek");
   const astra = productPairs.find((p) => p.spec.key === "astra");
+
+  const productHref = `${REPO_WEB_URL}/tree/main/experiments/product`;
+  const skillHref = `${REPO_WEB_URL}/tree/main/experiments/skill-ab`;
+  const versionsHref = `${REPO_WEB_URL}/tree/main/experiments/versions`;
 
   if (locale === "en") {
     lines.push("## AI Agent Benchmarks");
@@ -951,23 +997,36 @@ function renderReadmeSection(
     );
     lines.push("");
     if (productPairs.length > 0) {
-      lines.push(pictureTag("product-en", "AI Agent Product Benchmark: Vanilla Obsidian vs. Obsidian + Task Center"));
+      lines.push(
+        clickablePictureTag(
+          "product-en",
+          "AI Agent Product Benchmark: Vanilla Obsidian vs. Obsidian + Task Center",
+          productHref,
+        ),
+      );
       lines.push("");
     }
     lines.push("**Key findings:**");
-    if (luna) {
+    if (deepseek) {
+      const dsVCost = deepseek.vanilla.costUSD / Math.max(1, deepseek.vanilla.scoredCount);
+      const dsTcCost = deepseek.taskCenter.costUSD / Math.max(1, deepseek.taskCenter.scoredCount);
       lines.push(
-        `- **Higher accuracy on fast everyday models (${luna.spec.label})**: lifts multi-file triage and weekly review from **${fmtPct(luna.vanilla.ratio)} (${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount} perfect)** to **${fmtPct(luna.taskCenter.ratio)} (${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount} perfect)** while cutting output tokens by **${fmtDeltaPct(luna.vanilla.outputTokens, luna.taskCenter.outputTokens)}**.`,
+        `- **Big jump in both accuracy and cost efficiency (${deepseek.spec.label})**: lifts score from **${fmtPct(deepseek.vanilla.ratio)} (${deepseek.vanilla.perfectCount}/${deepseek.vanilla.expectedCount} perfect)** to **${fmtPct(deepseek.taskCenter.ratio)} (${deepseek.taskCenter.perfectCount}/${deepseek.taskCenter.expectedCount} perfect)** while cutting cost per task by **${fmtDeltaPct(deepseek.vanilla.costUSD, deepseek.taskCenter.costUSD)}** (${fmtUsdCompact(dsVCost)} → ${fmtUsdCompact(dsTcCost)}).`,
+      );
+    }
+    if (luna && astra) {
+      const lunaCost = luna.taskCenter.costUSD / Math.max(1, luna.taskCenter.scoredCount);
+      const astraCost = astra.taskCenter.costUSD / Math.max(1, astra.taskCenter.scoredCount);
+      const ratioX = Math.round(astraCost / Math.max(1e-6, lunaCost));
+      lines.push(
+        `- **Frontier-grade 100% accuracy at 1/${ratioX} the cost (${luna.spec.label})**: lifts ${luna.spec.label} from **${fmtPct(luna.vanilla.ratio)} (${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount})** to **${fmtPct(luna.taskCenter.ratio)} (${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount})** at just **${fmtUsd(lunaCost)}/task**, matching ${astra.spec.label} (${fmtUsdCompact(astraCost)}/task).`,
       );
     }
     if (astra) {
       lines.push(
-        `- **Faster execution with fewer generated scripts (${astra.spec.label})**: even when a frontier coding model achieves ${fmtPct(astra.vanilla.ratio)} in vanilla Obsidian by writing ad-hoc parsers, Task Center cuts output tokens by **${fmtDeltaPct(astra.vanilla.outputTokens, astra.taskCenter.outputTokens)}** and speeds up all ${astra.taskCenter.expectedCount} tasks (**${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}** wall time).`,
+        `- **Faster execution on frontier models (${astra.spec.label})**: avoids writing ad-hoc parsing scripts, speeding up all ${astra.taskCenter.expectedCount} tasks (**${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}** wall time) while preserving wikilinks, block IDs, and Callout prefixes.`,
       );
     }
-    lines.push(
-      "- **Zero collateral note damage**: structured task writes preserve wikilinks (`[[...]]`), block IDs (`^id`), Callout `> ` prefixes, and unrelated notes across the vault.",
-    );
 
     if (abPairs.length > 0 || versions.length > 0) {
       lines.push("");
@@ -975,11 +1034,19 @@ function renderReadmeSection(
       lines.push("<summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>");
       lines.push("");
       if (abPairs.length > 0) {
-        lines.push(pictureTag("skill-ab-en", "Companion Skill A/B Benchmark (Strict Same-Model Paired Tasks)"));
+        lines.push(
+          clickablePictureTag(
+            "skill-ab-en",
+            "Companion Skill Frontier (Strict Same-Model Paired Tasks)",
+            skillHref,
+          ),
+        );
         lines.push("");
       }
       if (versions.length > 0) {
-        lines.push(pictureTag("evolution-en", "Plugin CLI & Skill Evolution (v1.11 to v2.4)"));
+        lines.push(
+          clickablePictureTag("evolution-en", "Plugin CLI & Skill Evolution (v1.11 to v2.4)", versionsHref),
+        );
         lines.push("");
       }
       lines.push("</details>");
@@ -997,23 +1064,36 @@ function renderReadmeSection(
     );
     lines.push("");
     if (productPairs.length > 0) {
-      lines.push(pictureTag("product-zh", "AI Agent 产品价值基准：原始 Obsidian 对比 Obsidian + Task Center"));
+      lines.push(
+        clickablePictureTag(
+          "product-zh",
+          "AI Agent 产品价值基准：原始 Obsidian 对比 Obsidian + Task Center",
+          productHref,
+        ),
+      );
       lines.push("");
     }
     lines.push("**核心发现：**");
-    if (luna) {
+    if (deepseek) {
+      const dsVCost = deepseek.vanilla.costUSD / Math.max(1, deepseek.vanilla.scoredCount);
+      const dsTcCost = deepseek.taskCenter.costUSD / Math.max(1, deepseek.taskCenter.scoredCount);
       lines.push(
-        `- **日常轻量模型准确率显著提升（${luna.spec.label}）**：跨文件整理与会议纪要复盘从 **${fmtPct(luna.vanilla.ratio)}（${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount} 满分）** 提升至 **${fmtPct(luna.taskCenter.ratio)}（${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount} 满分）**，同时输出 Token 降低 **${fmtDeltaPct(luna.vanilla.outputTokens, luna.taskCenter.outputTokens)}**。`,
+        `- **准确率与成本双优（${deepseek.spec.label}）**：得分从 **${fmtPct(deepseek.vanilla.ratio)}（${deepseek.vanilla.perfectCount}/${deepseek.vanilla.expectedCount} 满分）** 跃升至 **${fmtPct(deepseek.taskCenter.ratio)}（${deepseek.taskCenter.perfectCount}/${deepseek.taskCenter.expectedCount} 满分）**，同时单题平均费用降低 **${fmtDeltaPct(deepseek.vanilla.costUSD, deepseek.taskCenter.costUSD)}**（${fmtUsdCompact(dsVCost)} → ${fmtUsdCompact(dsTcCost)}）。`,
+      );
+    }
+    if (luna && astra) {
+      const lunaCost = luna.taskCenter.costUSD / Math.max(1, luna.taskCenter.scoredCount);
+      const astraCost = astra.taskCenter.costUSD / Math.max(1, astra.taskCenter.scoredCount);
+      const ratioX = Math.round(astraCost / Math.max(1e-6, lunaCost));
+      lines.push(
+        `- **用 1/${ratioX} 的费用拿到旗舰级 100% 准确率（${luna.spec.label}）**：装上 Task Center 后 ${luna.spec.label} 从 **${fmtPct(luna.vanilla.ratio)}（${luna.vanilla.perfectCount}/${luna.vanilla.expectedCount} 满分）** 升至 **${fmtPct(luna.taskCenter.ratio)}（${luna.taskCenter.perfectCount}/${luna.taskCenter.expectedCount} 满分）**，单题仅需 **${fmtUsd(lunaCost)}**，追平旗舰模型 ${astra.spec.label}（${fmtUsdCompact(astraCost)}/题）。`,
       );
     }
     if (astra) {
       lines.push(
-        `- **旗舰模型免写一次性脚本、全线更快（${astra.spec.label}）**：即使强编程模型在原始 Obsidian 里靠现场写解析脚本也能拿到 ${fmtPct(astra.vanilla.ratio)}，装上 Task Center 后输出 Token 降低 **${fmtDeltaPct(astra.vanilla.outputTokens, astra.taskCenter.outputTokens)}**，${astra.taskCenter.expectedCount} 题总耗时全线提速 **${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}**。`,
+        `- **旗舰模型免写一次性脚本、全线提速（${astra.spec.label}）**：${astra.taskCenter.expectedCount} 题端到端耗时全线提速 **${fmtDeltaPct(astra.vanilla.durationMs, astra.taskCenter.durationMs)}**，并天然保护双链（\`[[...]]\`）、块引用（\`^id\`）与 Callout 前缀。`,
       );
     }
-    lines.push(
-      "- **零误伤保护**：结构化任务读写天然保留原始双链（`[[...]]`）、块引用（`^id`）、Callout `> ` 前缀及全库无关笔记。",
-    );
 
     if (abPairs.length > 0 || versions.length > 0) {
       lines.push("");
@@ -1021,11 +1101,19 @@ function renderReadmeSection(
       lines.push("<summary>展开查看内部研发基准：配套 Skill A/B 对照与版本演进（v1.11 → v2.4）</summary>");
       lines.push("");
       if (abPairs.length > 0) {
-        lines.push(pictureTag("skill-ab-zh", "配套 Skill 收益对照（同模型同完成题严格配对）"));
+        lines.push(
+          clickablePictureTag(
+            "skill-ab-zh",
+            "配套 Skill 帕累托前沿（同模型同完成题严格配对）",
+            skillHref,
+          ),
+        );
         lines.push("");
       }
       if (versions.length > 0) {
-        lines.push(pictureTag("evolution-zh", "插件 CLI 与 Skill 跨版本演进（v1.11 → v2.4）"));
+        lines.push(
+          clickablePictureTag("evolution-zh", "插件 CLI 与 Skill 跨版本演进（v1.11 → v2.4）", versionsHref),
+        );
         lines.push("");
       }
       lines.push("</details>");
@@ -1051,11 +1139,10 @@ function renderResultsDoc(
   const lines: string[] = [
     "# Agent 评测成绩单",
     "",
-    "本页由 `pnpm run eval:sync-showcase` 通过 `niceeval/inspection/host` 从项目 Record 自动生成，分为**产品价值展示基准（Product Benchmark）**与**内部研发基准（Development Benchmark）**两套体系。",
+    "本页由 `pnpm run eval:sync-showcase` 通过 `niceeval/inspection/host` 从项目 Record 自动生成，分为**产品价值展示基准（Product Benchmark）**与**内部研发基准（Development Benchmark）**两套体系。费用由 NiceEval `costUSD`（含缓存折算）统计。",
     "",
   ];
 
-  // Section 1: Product Benchmark
   if (productPairs.length > 0) {
     lines.push("## 一、产品价值展示基准：原始 Obsidian vs Obsidian + Task Center");
     lines.push("");
@@ -1063,11 +1150,13 @@ function renderResultsDoc(
       "同模型、同 Codex CLI、同 100+ 篇笔记 / 200+ 条任务 Vault、同自然语言问题与 100% 纯结果导向判分（不要求调用任何插件命令或私有字段）。",
     );
     lines.push("");
-    lines.push("| 模型 | 原始 Obsidian | Obsidian + Task Center | 满分题数 | 输出 Token（原始 → 插件） | 总耗时（原始 → 插件） | Run IDs |");
+    lines.push("| 模型 | 原始 Obsidian | Obsidian + Task Center | 满分题数 | 单题平均费用（原始 → 插件） | 总耗时（原始 → 插件） | Run IDs |");
     lines.push("| --- | --- | --- | --- | --- | --- | --- |");
     for (const { spec, vanilla, taskCenter } of productPairs) {
+      const vAvg = vanilla.costUSD / Math.max(1, vanilla.scoredCount);
+      const tcAvg = taskCenter.costUSD / Math.max(1, taskCenter.scoredCount);
       lines.push(
-        `| ${spec.label} | ${formatScoreCell(vanilla.earned, vanilla.possible, vanilla.ratio)} | **${formatScoreCell(taskCenter.earned, taskCenter.possible, taskCenter.ratio)}** | ${vanilla.perfectCount}/${vanilla.expectedCount} → **${taskCenter.perfectCount}/${taskCenter.expectedCount}** | ${fmtTokens(vanilla.outputTokens)} → ${fmtTokens(taskCenter.outputTokens)}${fmtDeltaParen(vanilla.outputTokens, taskCenter.outputTokens)} | ${fmtMinutes(vanilla.durationMs)} → ${fmtMinutes(taskCenter.durationMs)}${fmtDeltaParen(vanilla.durationMs, taskCenter.durationMs)} | \`${vanilla.runId.slice(0, 8)}\` / \`${taskCenter.runId.slice(0, 8)}\` |`,
+        `| ${spec.label} | ${formatScoreCell(vanilla.earned, vanilla.possible, vanilla.ratio)} | **${formatScoreCell(taskCenter.earned, taskCenter.possible, taskCenter.ratio)}** | ${vanilla.perfectCount}/${vanilla.expectedCount} → **${taskCenter.perfectCount}/${taskCenter.expectedCount}** | ${fmtUsd(vAvg)} → ${fmtUsd(tcAvg)}${fmtDeltaParen(vanilla.costUSD, taskCenter.costUSD)} | ${fmtMinutes(vanilla.durationMs)} → ${fmtMinutes(taskCenter.durationMs)}${fmtDeltaParen(vanilla.durationMs, taskCenter.durationMs)} | \`${vanilla.runId.slice(0, 8)}\` / \`${taskCenter.runId.slice(0, 8)}\` |`,
       );
     }
 
@@ -1076,7 +1165,7 @@ function renderResultsDoc(
     ].sort();
 
     lines.push("");
-    lines.push("### 逐题对比明细（得分 · 输出 Token · 耗时）");
+    lines.push("### 逐题对比明细（得分 · 费用 · 耗时）");
     lines.push("");
     const pHeader = [
       "场景",
@@ -1093,9 +1182,9 @@ function renderResultsDoc(
             if (cell === undefined) return "—";
             if (cell.verdict === "errored") return "timeout/err";
             const score = cell.earned !== null && cell.possible !== null ? `${cell.earned}/${cell.possible}` : cell.verdict;
-            const out = cell.outputTokens !== null ? ` · ${fmtTokens(cell.outputTokens)} out` : "";
+            const cost = cell.costUSD !== null ? ` · ${fmtUsd(cell.costUSD)}` : "";
             const dur = cell.durationMs !== null ? ` · ${fmtSeconds(cell.durationMs)}` : "";
-            return `${score}${out}${dur}`;
+            return `${score}${cost}${dur}`;
           }),
         ),
       ];
@@ -1104,22 +1193,23 @@ function renderResultsDoc(
     lines.push("");
   }
 
-  // Section 2: Internal Skill A/B (strictly paired)
   lines.push("## 二、内部研发基准：配套 Skill A/B 对照（严格同题配对）");
   lines.push("");
   lines.push(
-    "两组均启用 Task Center CLI，仅对比是否挂载配套 Skill。如某题触发超时，则仅按两边共同完成的题目严格配对计算得分、请求数与 Token 消耗。",
+    "两组均启用 Task Center CLI，仅对比是否挂载配套 Skill。如某题触发超时，则仅按两边共同完成的题目严格配对计算得分、请求数与费用。",
   );
   lines.push("");
-  lines.push("| 模型 | 配对题数 | 无 Skill 基线 | 挂载 Skill | 请求数（基线 → Skill） | Token 消耗（基线 → Skill） | Run IDs |");
+  lines.push("| 模型 | 配对题数 | 无 Skill 基线 | 挂载 Skill | 请求数（基线 → Skill） | 单题平均费用（基线 → Skill） | Run IDs |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- |");
   for (const { spec, base, skill, paired } of abPairs) {
     const pairNote =
       paired.erroredEvals.length > 0
         ? `${paired.pairedCount}/${paired.totalCount}（${paired.erroredEvals.length} 超时）`
         : `${paired.pairedCount}/${paired.totalCount}`;
+    const bAvg = paired.baseCostUSD / Math.max(1, paired.pairedCount);
+    const sAvg = paired.skillCostUSD / Math.max(1, paired.pairedCount);
     lines.push(
-      `| ${spec.label} | ${pairNote} | ${formatScoreCell(paired.baseEarned, paired.basePossible, paired.baseRatio)} | **${formatScoreCell(paired.skillEarned, paired.skillPossible, paired.skillRatio, paired.erroredEvals.length)}** | ${paired.baseRequests} → ${paired.skillRequests}${fmtDeltaParen(paired.baseRequests, paired.skillRequests)} | ${fmtTokens(paired.baseTokens)} → ${fmtTokens(paired.skillTokens)}${fmtDeltaParen(paired.baseTokens, paired.skillTokens)} | \`${base.runId.slice(0, 8)}\` / \`${skill.runId.slice(0, 8)}\` |`,
+      `| ${spec.label} | ${pairNote} | ${formatScoreCell(paired.baseEarned, paired.basePossible, paired.baseRatio)} | **${formatScoreCell(paired.skillEarned, paired.skillPossible, paired.skillRatio, paired.erroredEvals.length)}** | ${paired.baseRequests} → ${paired.skillRequests}${fmtDeltaParen(paired.baseRequests, paired.skillRequests)} | ${fmtUsd(bAvg)} → ${fmtUsd(sAvg)}${fmtDeltaParen(paired.baseCostUSD, paired.skillCostUSD)} | \`${base.runId.slice(0, 8)}\` / \`${skill.runId.slice(0, 8)}\` |`,
     );
   }
 
@@ -1154,16 +1244,16 @@ function renderResultsDoc(
     }
   }
 
-  // Section 3: Plugin Versions Evolution
   if (versions.length > 0) {
     lines.push("");
     lines.push("## 三、内部研发基准：插件 CLI 与 Skill 跨版本演进（`gpt-6.3-astra` · Codex CLI）");
     lines.push("");
-    lines.push("| 版本 | 得分 | 请求数 | Token 消耗 | Run ID | 关键演进 |");
+    lines.push("| 版本 | 得分 | 请求数 | 单题平均费用 | Run ID | 关键演进 |");
     lines.push("| --- | --- | --- | --- | --- | --- |");
     for (const { spec, run } of versions) {
+      const avgCost = run.costUSD / Math.max(1, run.scoredCount);
       lines.push(
-        `| \`v${spec.version}\` | **${formatScoreCell(run.earned, run.possible, run.ratio)}** | ${run.requests} | ${fmtTokens(run.totalTokens)} | \`${run.runId.slice(0, 8)}\` | ${spec.milestoneZh} |`,
+        `| \`v${spec.version}\` | **${formatScoreCell(run.earned, run.possible, run.ratio)}** | ${run.requests} | ${avgCost > 0 ? fmtUsd(avgCost) : "—"} | \`${run.runId.slice(0, 8)}\` | ${spec.milestoneZh} |`,
       );
     }
 

@@ -74,35 +74,41 @@
 基于 [NiceEval](https://niceeval.com) 在 **100+ 篇笔记、200+ 条任务** 的真实规模 Obsidian Vault 上运行（Codex CLI）。两组面对完全相同的笔记库、自然语言需求与纯结果判分标准，对比**原始 Obsidian**（原生文件读写 + 核心 CLI）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）：
 
 <p align="center">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/product">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/product-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/product-zh-light.svg">
   <img alt="AI Agent 产品价值基准：原始 Obsidian 对比 Obsidian + Task Center" src="assets/benchmarks/product-zh-light.svg">
 </picture>
+</a>
 </p>
 
 **核心发现：**
-- **日常轻量模型准确率显著提升（GPT-6 Luna）**：跨文件整理与会议纪要复盘从 **93.2%（4/6 满分）** 提升至 **100.0%（6/6 满分）**，同时输出 Token 降低 **−22%**。
-- **旗舰模型免写一次性脚本、全线更快（GPT-6.3 Astra）**：即使强编程模型在原始 Obsidian 里靠现场写解析脚本也能拿到 100.0%，装上 Task Center 后输出 Token 降低 **−14%**，6 题总耗时全线提速 **−9%**。
-- **零误伤保护**：结构化任务读写天然保留原始双链（`[[...]]`）、块引用（`^id`）、Callout `> ` 前缀及全库无关笔记。
+- **准确率与成本双优（DeepSeek V4.1 Flash）**：得分从 **86.9%（1/6 满分）** 跃升至 **99.0%（5/6 满分）**，同时单题平均费用降低 **−19%**（$0.017 → $0.014）。
+- **用 1/43 的费用拿到旗舰级 100% 准确率（GPT-6 Luna）**：装上 Task Center 后 GPT-6 Luna 从 **93.2%（4/6 满分）** 升至 **100.0%（6/6 满分）**，单题仅需 **$0.0067**，追平旗舰模型 GPT-6.3 Astra（$0.29/题）。
+- **旗舰模型免写一次性脚本、全线提速（GPT-6.3 Astra）**：6 题端到端耗时全线提速 **−9%**，并天然保护双链（`[[...]]`）、块引用（`^id`）与 Callout 前缀。
 
 <details>
 <summary>展开查看内部研发基准：配套 Skill A/B 对照与版本演进（v1.11 → v2.4）</summary>
 
 <p align="center">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/skill-ab">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-zh-light.svg">
-  <img alt="配套 Skill 收益对照（同模型同完成题严格配对）" src="assets/benchmarks/skill-ab-zh-light.svg">
+  <img alt="配套 Skill 帕累托前沿（同模型同完成题严格配对）" src="assets/benchmarks/skill-ab-zh-light.svg">
 </picture>
+</a>
 </p>
 
 <p align="center">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/versions">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-zh-light.svg">
   <img alt="插件 CLI 与 Skill 跨版本演进（v1.11 → v2.4）" src="assets/benchmarks/evolution-zh-light.svg">
 </picture>
+</a>
 </p>
 
 </details>

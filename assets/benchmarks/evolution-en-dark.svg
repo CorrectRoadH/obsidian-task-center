@@ -14,17 +14,17 @@
   <circle cx="128.0" cy="179.2" r="4.6" fill="#e87040" stroke="#070707" stroke-width="1.8"/>
   <text x="128.0" y="167.2" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#e7e5e4">96.1%</text>
   <text x="128.0" y="219" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e7e5e4">v1.11</text>
-  <text x="128.0" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">77 reqs · 417.9k</text>
+  <text x="128.0" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">$0.44/task · 77 reqs</text>
   <circle cx="338.7" cy="179.2" r="4.6" fill="#e87040" stroke="#070707" stroke-width="1.8"/>
   <text x="338.7" y="167.2" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#e7e5e4">96.1%</text>
   <text x="338.7" y="219" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e7e5e4">v2.0</text>
-  <text x="338.7" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">79 reqs · 431.3k</text>
+  <text x="338.7" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">$0.45/task · 79 reqs</text>
   <circle cx="549.3" cy="128.5" r="4.6" fill="#e87040" stroke="#070707" stroke-width="1.8"/>
   <text x="549.3" y="116.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#e7e5e4">98.9%</text>
   <text x="549.3" y="219" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e7e5e4">v2.3</text>
-  <text x="549.3" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">83 reqs · 440.7k</text>
+  <text x="549.3" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">$0.46/task · 83 reqs</text>
   <circle cx="760.0" cy="108.6" r="5.8" fill="#e87040" stroke="#070707" stroke-width="1.8"/>
   <text x="760.0" y="96.6" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#e87040">100.0%</text>
   <text x="760.0" y="219" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e7e5e4">v2.4</text>
-  <text x="760.0" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">71 reqs · 393.0k</text>
+  <text x="760.0" y="235" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#9a9894">$0.41/task · 71 reqs</text>
 </svg>
