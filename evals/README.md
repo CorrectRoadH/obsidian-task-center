@@ -1,10 +1,16 @@
 # Obsidian Task Center 评估指南
 
-本目录使用 [NiceEval](https://niceeval.com) 对 `obsidian-task-center` 的 CLI、Skill 与多版本行为做可复现的端到端评估。
+本目录使用 [NiceEval](https://niceeval.com) 对 `obsidian-task-center` 建立**两套**可复现的端到端评估体系：
 
-- 评估用例：`evals/*.eval.ts`
-- 实验定义：`experiments/`（`skill-ab/`、`models-with-skill/`、`versions/`）
-- 沙箱与适配器：`evals/_lib/sandbox.ts`、`evals/_lib/env.ts`
+1. **产品价值展示基准（Product Benchmark）**：`evals/product/*.eval.ts` + `experiments/product/`
+   - 回答「作为普通用户，安装 Task Center 比原始 Obsidian 带来什么实际收益？」。
+   - 同模型、同 100+ 篇笔记 / 200+ 条任务 Vault、同自然语言需求与 100% 纯结果导向判分（宿主侧解析，零插件偏置），对比 **Vanilla Obsidian**（仅文件读写、Shell 与原生 Obsidian CLI，`obsidian-vanilla.mjs`）与 **Obsidian + Task Center**（插件 CLI + 配套 Skill）。
+2. **内部研发基准（Development Benchmark）**：`evals/*.eval.ts` + `experiments/`（`skill-ab/`、`models-with-skill/`、`versions/`）
+   - 回答「CLI 契约、解析器与 Skill 迭代是否持续进步或出现回归？」。
+   - 覆盖 Skill A/B 对照、跨模型对比、四版本演进（`v1.11.0 → v2.4.0`）以及 Query DSL、`tc-id`、`if-version` 等插件内部机制验证。
+
+- 沙箱与适配器：`evals/_lib/sandbox.ts`、`evals/_lib/env.ts`、`evals/_lib/host-grader.ts`
+- 图表与 README 同步：`evals/_lib/sync-showcase.mts`（自动输出明暗自适应中英文 SVG 到 `assets/benchmarks/`）
 - 阶段基准结果：[RESULTS.md](RESULTS.md)
 
 ## 凭据准备（独立隔离，禁止多仓共用）
@@ -47,11 +53,21 @@ ai-key magpie create obsidian-task-center-eval \
 ## 常用命令
 
 ```sh
+# 构建并验证 Task Center / 原始 Obsidian 两套 CLI shim
+pnpm run eval:build-shim && pnpm run eval:test-shim
+
+# 运行产品价值展示基准（原始 Obsidian vs Obsidian + Task Center）
+pnpm run eval:exp:product
+
 # 预览某实验会跑哪些题（不花钱）
+pnpm exec niceeval exp product --dry
 pnpm exec niceeval exp skill-ab/codex-astra-with-skill --dry
 
 # 只跑指定题目验证改动
-pnpm exec niceeval exp skill-ab/codex-astra-with-skill end-of-day-wrapup
+pnpm exec niceeval exp product/task-center-astra product/overdue-and-time-audit-qa
+
+# 自动生成中英文明暗主题 SVG 并同步 README 与 evals/RESULTS.md
+pnpm run eval:sync-showcase
 
 # 查看运行结果与用量/缓存命中率
 pnpm exec niceeval show

@@ -9,6 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const DIST_DIR = path.join(__dirname, "dist");
 const ENTRY_PATH = path.join(__dirname, "entry.ts");
+const VANILLA_ENTRY_PATH = path.join(__dirname, "vanilla-entry.ts");
 const OBSIDIAN_STUB = path.join(__dirname, "obsidian-shim-stub.mjs");
 
 export const RELEASE_SHIM_VERSIONS = ["1.11.0", "2.0.0", "2.3.0", "2.4.0"];
@@ -36,10 +37,10 @@ function createVersionSrcPlugin(tagSrcDir) {
   };
 }
 
-async function bundleShim({ outfile, plugins = [] }) {
+async function bundleShim({ entry = ENTRY_PATH, outfile, plugins = [] }) {
   fs.mkdirSync(path.dirname(outfile), { recursive: true });
   await build({
-    entryPoints: [ENTRY_PATH],
+    entryPoints: [entry],
     bundle: true,
     format: "esm",
     platform: "node",
@@ -62,6 +63,12 @@ async function buildCurrentShim() {
   const outfile = path.join(DIST_DIR, "obsidian.mjs");
   await bundleShim({ outfile });
   console.log(`Built obsidian CLI shim (workspace): ${outfile}`);
+}
+
+async function buildVanillaShim() {
+  const outfile = path.join(DIST_DIR, "obsidian-vanilla.mjs");
+  await bundleShim({ entry: VANILLA_ENTRY_PATH, outfile });
+  console.log(`Built vanilla obsidian CLI shim: ${outfile}`);
 }
 
 async function buildVersionArtifacts(tag) {
@@ -94,6 +101,7 @@ async function buildVersionArtifacts(tag) {
 }
 
 await buildCurrentShim();
+await buildVanillaShim();
 for (const tag of RELEASE_SHIM_VERSIONS) {
   await buildVersionArtifacts(tag);
 }

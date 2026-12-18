@@ -10,8 +10,6 @@
 
 [![Obsidian](https://img.shields.io/static/v1?label=Obsidian&message=1.12.2%2B&color=7c3aed&style=flat-square&labelColor=1e293b&logo=obsidian&logoColor=white)](https://obsidian.md/plugins?id=task-center) [![Release](https://img.shields.io/static/v1?label=Release&message=v2.4.0&color=6c4ee0&style=flat-square&labelColor=1e293b)](https://github.com/CorrectRoadH/obsidian-task-center/releases) [![Platform](https://img.shields.io/static/v1?label=Platform&message=Desktop+%C2%B7+Mobile&color=0f766e&style=flat-square&labelColor=1e293b)](https://obsidian.md/plugins?id=task-center) [![License](https://img.shields.io/static/v1?label=License&message=MIT&color=334155&style=flat-square&labelColor=1e293b)](LICENSE)
 
-[![With Skill](https://img.shields.io/static/v1?label=With+Skill&message=93.8%25+%E2%86%92+100.0%25&color=16a34a&style=flat-square&labelColor=1e293b)](#ai-agent-benchmarks) [![Skill Efficiency](https://img.shields.io/static/v1?label=Skill+Efficiency&message=up+to+-35%25+reqs+%C2%B7+-55%25+tokens&color=2563eb&style=flat-square&labelColor=1e293b)](#ai-agent-benchmarks) [![Version Gain](https://img.shields.io/static/v1?label=v1.11+%E2%86%92+v2.4&message=%2B39+pts+%28100.0%25%29&color=0891b2&style=flat-square&labelColor=1e293b)](#ai-agent-benchmarks) [![Evaluated with NiceEval](https://img.shields.io/static/v1?label=Evaluated+with&message=NiceEval&color=6366f1&style=flat-square&labelColor=1e293b)](https://niceeval.com)
-
 <!-- END:eval-badges -->
 
 <br />
@@ -158,70 +156,37 @@ npx skills add CorrectRoadH/obsidian-task-center
 
 ### AI Agent Benchmarks
 
-Evaluated with [NiceEval](https://niceeval.com) across **10 multi-step tasks** on a **100+-note / 200+-task** Obsidian vault (Codex CLI). All comparisons hold the vault, rubric, and harness constant:
+Evaluated with [NiceEval](https://niceeval.com) on a **100+-note / 200+-task** Obsidian vault (Codex CLI). Both setups receive the exact same vault, natural-language requests, and pure outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
 
-#### Companion Skill Impact (Baseline vs. With Skill)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/product-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/product-en-light.svg">
+  <img alt="AI Agent Product Benchmark: Vanilla Obsidian vs. Obsidian + Task Center" src="assets/benchmarks/product-en-light.svg" width="100%">
+</picture>
 
-| Model (Codex CLI) | Baseline | With Skill | Requests (Base → Skill) | Tokens (Base → Skill) |
-| --- | --- | --- | --- | --- |
-| GPT-6.3 Astra | 949/1010 (94.0%) | **1006/1010 (99.6%)** | 84 → 75 (-11%) | 414k → 408k (-2%) |
-| DeepSeek V4.1 Flash | 947/1010 (93.8%) | **910/910† (100.0%)** | 234 → 151 (-35%) | 1.18M → 529k (-55%) |
-| Muse Ember 1.1 | 969/1010 (95.9%) | **1010/1010 (100.0%)** | 265 → 217 (-18%) | 723k → 519k (-28%) |
-
-> † One attempt (`multi-turn-sprint-planning`) hit the 600s timeout; all 9 completed tasks scored 100%.
-
-**What changes with the Skill:**
-- **Zero blind Markdown edits**: baseline models frequently bypass the CLI, breaking Dataview flavor (`78/100`), omitting persistent `tc-id` (`90/103`), and skipping `if-version` optimistic locks (`92/100`); mounting the skill lifts completed assertions to **100%**.
-- **Up to 64% fewer requests on complex Query DSL & project setup**: `39 → 14` on DeepSeek and `13 → 5` on Astra for multi-area query layouts; `55 → 26` on Muse for project bootstrap.
-- **Up to 55% lower token consumption**: `1.18M → 529k` on DeepSeek V4.1 Flash and `723k → 519k` on Muse Ember 1.1.
-
-#### Plugin CLI & Skill Evolution (`v1.11.0 → v2.4.0`)
-
-Same model (`gpt-6.3-astra`), same Codex CLI harness — only the built `obsidian-task-center` release and its companion skill change:
-
-| Release | Score | Δ Score | Requests | Tokens | Milestone |
-| --- | --- | --- | --- | --- | --- |
-| `v1.11.0` | 971/1010 (96.1%) | — | 77 | 418k | Pre-2.0 CLI baseline (before `today`/`overdue`/`all`/`status=open`) |
-| `v2.0.0` | 971/1010 (96.1%) | 0 | 79 | 431k | Unified scopes, `status=open`, `abandon`, and updated Skill |
-| `v2.3.0` | 999/1010 (98.9%) | **+28** | 83 | 441k | `identify` / persistent `uid`, `if-version` lock, `key` & `effectiveStatus` |
-| `v2.4.0` | **1010/1010 (100.0%)** | **+11** | **71** | **393k** | Cross-bullet parent linkage & terminal inheritance fix (2.3.1+) |
+**Key findings:**
+- **Higher accuracy on fast everyday models (GPT-6 Luna)**: lifts multi-file triage and weekly review from **93.2% (4/6 perfect)** to **100.0% (6/6 perfect)** while cutting output tokens by **−22%**.
+- **Faster execution with fewer generated scripts (GPT-6.3 Astra)**: even when a frontier coding model achieves 100.0% in vanilla Obsidian by writing ad-hoc parsers, Task Center cuts output tokens by **−14%** and speeds up all 6 tasks (**−9%** wall time).
+- **Zero collateral note damage**: structured task writes preserve wikilinks (`[[...]]`), block IDs (`^id`), Callout `> ` prefixes, and unrelated notes across the vault.
 
 <details>
-<summary>Per-task score & request breakdown (10 tasks)</summary>
+<summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>
 
-**Release progression by task (score · requests)**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-en-light.svg">
+  <img alt="Companion Skill A/B Benchmark (Strict Same-Model Paired Tasks)" src="assets/benchmarks/skill-ab-en-light.svg" width="100%">
+</picture>
 
-| Eval | `v1.11.0` | `v2.0.0` | `v2.3.0` | `v2.4.0` |
-| --- | --- | --- | --- | --- |
-| `advanced-query-layouts-and-updates` | 89/100 (6r) | 89/100 (6r) | 89/100 (6r) | 100/100 (5r) |
-| `ambiguous-refs-conflict-and-multi-ops` | 100/100 (7r) | 100/100 (6r) | 100/100 (8r) | 100/100 (7r) |
-| `buried-clues-backfill-and-review` | 94/100 (12r) | 94/100 (17r) | 100/100 (13r) | 100/100 (12r) |
-| `cross-file-triage-and-nesting` | 92/103 (8r) | 92/103 (6r) | 103/103 (6r) | 103/103 (5r) |
-| `custom-query-views-dsl` | 100/100 (6r) | 100/100 (5r) | 100/100 (6r) | 100/100 (5r) |
-| `end-of-day-wrapup` | 107/107 (8r) | 107/107 (8r) | 107/107 (10r) | 107/107 (7r) |
-| `large-vault-inventory-and-noise-filtering` | 100/100 (5r) | 100/100 (7r) | 100/100 (6r) | 100/100 (6r) |
-| `mixed-format-and-error-recovery` | 100/100 (5r) | 100/100 (5r) | 100/100 (7r) | 100/100 (5r) |
-| `multi-turn-sprint-planning` | 100/100 (9r) | 100/100 (12r) | 100/100 (11r) | 100/100 (11r) |
-| `project-bootstrap-content-and-dashboard` | 89/100 (11r) | 89/100 (7r) | 100/100 (10r) | 100/100 (8r) |
-
-**Skill A/B by task (score · requests)**
-
-| Eval | GPT-6.3 Astra Base | GPT-6.3 Astra Skill | DeepSeek V4.1 Flash Base | DeepSeek V4.1 Flash Skill | Muse Ember 1.1 Base | Muse Ember 1.1 Skill |
-| --- | --- | --- | --- | --- | --- | --- |
-| `advanced-query-layouts-and-updates` | 100/100 (13r) | 100/100 (5r) | 100/100 (39r) | 100/100 (14r) | 100/100 (39r) | 100/100 (24r) |
-| `ambiguous-refs-conflict-and-multi-ops` | 100/100 (10r) | 100/100 (7r) | 100/100 (27r) | 100/100 (15r) | 100/100 (24r) | 100/100 (20r) |
-| `buried-clues-backfill-and-review` | 92/100 (8r) | 100/100 (10r) | 92/100 (21r) | 100/100 (21r) | 92/100 (15r) | 100/100 (26r) |
-| `cross-file-triage-and-nesting` | 90/103 (5r) | 103/103 (6r) | 90/103 (26r) | 103/103 (15r) | 90/103 (21r) | 103/103 (23r) |
-| `custom-query-views-dsl` | 96/100 (10r) | 96/100 (6r) | 100/100 (39r) | 100/100 (18r) | 100/100 (28r) | 100/100 (14r) |
-| `end-of-day-wrapup` | 100/107 (7r) | 107/107 (10r) | 94/107 (19r) | 107/107 (24r) | 94/107 (22r) | 107/107 (22r) |
-| `large-vault-inventory-and-noise-filtering` | 97/100 (5r) | 100/100 (8r) | 97/100 (9r) | 100/100 (11r) | 97/100 (13r) | 100/100 (19r) |
-| `mixed-format-and-error-recovery` | 78/100 (4r) | 100/100 (6r) | 78/100 (8r) | 100/100 (13r) | 100/100 (23r) | 100/100 (20r) |
-| `multi-turn-sprint-planning` | 96/100 (9r) | 100/100 (11r) | 96/100 (14r) | timeout/err | 96/100 (25r) | 100/100 (23r) |
-| `project-bootstrap-content-and-dashboard` | 100/100 (13r) | 100/100 (6r) | 100/100 (32r) | 100/100 (20r) | 100/100 (55r) | 100/100 (26r) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-en-light.svg">
+  <img alt="Plugin CLI &amp; Skill Evolution (v1.11 to v2.4)" src="assets/benchmarks/evolution-en-light.svg" width="100%">
+</picture>
 
 </details>
 
-Full Run IDs and reproduction commands (`niceeval view`) are in [evals/RESULTS.md](evals/RESULTS.md).
+Full per-task breakdowns, Run IDs, and reproduction commands (`niceeval view`) are in [evals/RESULTS.md](evals/RESULTS.md).
 
 <!-- END:eval-showcase -->
 

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="296" viewBox="0 0 820 296" role="img" aria-label="Obsidian + Task Center 对比原始 Obsidian">
+  <rect x="0.5" y="0.5" width="819" height="295" rx="12" fill="#0d1117" stroke="#30363d"/>
+  <text x="28" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Obsidian + Task Center 对比原始 Obsidian</text>
+  <text x="28" y="55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#8b949e">6 个真实用户场景 · 100+ 篇笔记 · 200+ 条任务 · 纯结果导向判分 · Codex CLI</text>
+  <rect x="642" y="18" width="150" height="24" rx="12" fill="#2e1065"/>
+  <text x="717" y="34" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#ddd6fe">Evaluated with NiceEval</text>
+  <text x="335" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">任务完成准确度</text>
+  <text x="562" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">满分题数</text>
+  <text x="658" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">输出 Token</text>
+  <text x="756" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">总耗时</text>
+  <line x1="212.0" y1="100" x2="212.0" y2="244" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="212.0" y="97" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">90%</text>
+  <line x1="335.0" y1="100" x2="335.0" y2="244" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="335.0" y="97" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">95%</text>
+  <line x1="458.0" y1="100" x2="458.0" y2="244" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="458.0" y="97" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">100%</text>
+  <text x="28" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3">GPT-6 Luna</text>
+  <text x="28" y="153" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">轻量日常模型</text>
+  <line x1="290.5" y1="138" x2="458.0" y2="138" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="290.5" cy="138" r="5.5" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
+  <circle cx="458.0" cy="138" r="6" fill="#a78bfa"/>
+  <text x="290.5" y="159" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">93.2%</text>
+  <text x="458.0" y="159" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#a78bfa">100.0%</text>
+  <text x="562" y="139" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#3fb950">4/6 → 6/6</text>
+  <text x="562" y="156" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">561/602 → 610/610</text>
+  <text x="658" y="139" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#3fb950">−22%</text>
+  <text x="658" y="156" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">26.4k → 20.5k</text>
+  <text x="756" y="139" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#3fb950">−2%</text>
+  <text x="756" y="156" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">23.9m → 23.3m</text>
+  <line x1="28" y1="178" x2="792" y2="178" stroke="#21262d"/>
+  <text x="28" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3">GPT-6.3 Astra</text>
+  <text x="28" y="227" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">旗舰编程模型</text>
+  <circle cx="458.0" cy="212" r="9" fill="none" stroke="#8b949e" stroke-width="1.8" stroke-dasharray="2.5 2"/>
+  <circle cx="458.0" cy="212" r="5.5" fill="#a78bfa"/>
+  <text x="444.0" y="216" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#a78bfa">100.0% → 100.0%</text>
+  <text x="562" y="213" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#e6edf3">6/6 → 6/6</text>
+  <text x="562" y="230" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">610/610 → 610/610</text>
+  <text x="658" y="213" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#3fb950">−14%</text>
+  <text x="658" y="230" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">16.9k → 14.5k</text>
+  <text x="756" y="213" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#3fb950">−9%</text>
+  <text x="756" y="230" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">13.7m → 12.5m</text>
+  <line x1="28" y1="258" x2="792" y2="258" stroke="#21262d"/>
+  <circle cx="36" cy="274" r="4.5" fill="#0d1117" stroke="#8b949e" stroke-width="2"/>
+  <text x="48" y="278" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">原始 Obsidian（原生笔记读写 + 核心 CLI）</text>
+  <circle cx="326" cy="274" r="4.8" fill="#a78bfa"/>
+  <text x="338" y="278" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">Obsidian + Task Center（插件 CLI + Skill）</text>
+</svg>

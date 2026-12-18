@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="338" viewBox="0 0 820 338" role="img" aria-label="配套 Skill 收益对照（同模型同完成题严格配对）">
+  <rect x="0.5" y="0.5" width="819" height="337" rx="12" fill="#0d1117" stroke="#30363d"/>
+  <text x="28" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0f6fc">配套 Skill 收益对照（同模型同完成题严格配对）</text>
+  <text x="28" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">10 题内部研发套件 · 100+ 篇笔记 · 200+ 条任务 · 两组均开启 Task Center CLI</text>
+  <text x="382.5" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">配对得分</text>
+  <text x="635" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">请求数</text>
+  <text x="742" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#8b949e">Token 消耗</text>
+  <line x1="225.0" y1="94" x2="225.0" y2="288" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="225.0" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">90%</text>
+  <line x1="382.5" y1="94" x2="382.5" y2="288" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="382.5" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">95%</text>
+  <line x1="540.0" y1="94" x2="540.0" y2="288" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="540.0" y="92" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">100%</text>
+  <text x="28" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">GPT-6.3 Astra</text>
+  <text x="28" y="143" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">10/10 题全部完成</text>
+  <line x1="349.8" y1="128" x2="527.5" y2="128" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="349.8" cy="128" r="5.2" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
+  <circle cx="527.5" cy="128" r="5.8" fill="#a78bfa"/>
+  <text x="349.8" y="148" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">94.0%</text>
+  <text x="527.5" y="148" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#a78bfa">99.6%</text>
+  <text x="635" y="129" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−11%</text>
+  <text x="635" y="145" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">84 → 75</text>
+  <text x="742" y="129" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−2%</text>
+  <text x="742" y="145" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">414.2k → 407.8k</text>
+  <line x1="28" y1="164" x2="792" y2="164" stroke="#21262d"/>
+  <text x="28" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">Muse Ember 1.1</text>
+  <text x="28" y="209" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">10/10 题全部完成</text>
+  <line x1="412.1" y1="194" x2="540.0" y2="194" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="412.1" cy="194" r="5.2" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
+  <circle cx="540.0" cy="194" r="5.8" fill="#a78bfa"/>
+  <text x="412.1" y="214" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">95.9%</text>
+  <text x="540.0" y="214" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#a78bfa">100.0%</text>
+  <text x="635" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−18%</text>
+  <text x="635" y="211" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">265 → 217</text>
+  <text x="742" y="195" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−28%</text>
+  <text x="742" y="211" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">723.2k → 519.0k</text>
+  <line x1="28" y1="230" x2="792" y2="230" stroke="#21262d"/>
+  <text x="28" y="258" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#e6edf3">DeepSeek V4.1 Flash</text>
+  <text x="28" y="275" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">9/10 题配对 · 1 题超时</text>
+  <line x1="335.8" y1="260" x2="540.0" y2="260" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="335.8" cy="260" r="5.2" fill="#0d1117" stroke="#8b949e" stroke-width="2.2"/>
+  <circle cx="540.0" cy="260" r="5.8" fill="#a78bfa"/>
+  <text x="335.8" y="280" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#8b949e">93.5%</text>
+  <text x="540.0" y="280" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#a78bfa">100.0%</text>
+  <text x="635" y="261" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−31%</text>
+  <text x="635" y="277" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">220 → 151</text>
+  <text x="742" y="261" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">−51%</text>
+  <text x="742" y="277" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">1.09M → 528.5k</text>
+  <line x1="28" y1="304" x2="792" y2="304" stroke="#21262d"/>
+  <circle cx="36" cy="318" r="4.2" fill="#0d1117" stroke="#8b949e" stroke-width="2"/>
+  <text x="47" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">无 Skill 基线</text>
+  <circle cx="155" cy="318" r="4.5" fill="#a78bfa"/>
+  <text x="166" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">挂载 Skill</text>
+</svg>

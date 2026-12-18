@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="240" viewBox="0 0 820 240" role="img" aria-label="Plugin CLI &amp; Skill Evolution (v1.11 → v2.4)">
+  <defs>
+    <linearGradient id="evoArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="819" height="239" rx="12" fill="#0d1117" stroke="#30363d"/>
+  <text x="28" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#f0f6fc">Plugin CLI &amp; Skill Evolution (v1.11 → v2.4)</text>
+  <text x="792" y="34" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8b949e">GPT-6.3 Astra · Codex CLI · 10 tasks</text>
+  <line x1="92" y1="162.7" x2="744" y2="162.7" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="80" y="166.7" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">96%</text>
+  <line x1="92" y1="124.2" x2="744" y2="124.2" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="80" y="128.2" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">98%</text>
+  <line x1="92" y1="85.6" x2="744" y2="85.6" stroke="#21262d" stroke-dasharray="3 3"/>
+  <text x="80" y="89.6" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6e7681">100%</text>
+  <line x1="92" y1="182" x2="744" y2="182" stroke="#21262d"/>
+  <path d="M 92.0 160.1 L 309.3 160.1 L 526.7 106.6 L 744.0 85.6 L 744.0 182 L 92.0 182 Z" fill="url(#evoArea)"/>
+  <path d="M 92.0 160.1 L 309.3 160.1 L 526.7 106.6 L 744.0 85.6" fill="none" stroke="#a78bfa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="92.0" cy="160.1" r="5" fill="#a78bfa" stroke="#0d1117" stroke-width="2"/>
+  <text x="92.0" y="147.1" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">96.1%</text>
+  <text x="92.0" y="202" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">v1.11</text>
+  <text x="92.0" y="218" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">77 reqs · 417.9k</text>
+  <circle cx="309.3" cy="160.1" r="5" fill="#a78bfa" stroke="#0d1117" stroke-width="2"/>
+  <text x="309.3" y="147.1" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">96.1%</text>
+  <text x="309.3" y="202" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">v2.0</text>
+  <text x="309.3" y="218" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">79 reqs · 431.3k</text>
+  <circle cx="526.7" cy="106.6" r="5" fill="#a78bfa" stroke="#0d1117" stroke-width="2"/>
+  <text x="526.7" y="93.6" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">98.9%</text>
+  <text x="526.7" y="202" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">v2.3</text>
+  <text x="526.7" y="218" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">83 reqs · 440.7k</text>
+  <circle cx="744.0" cy="85.6" r="6" fill="#a78bfa" stroke="#0d1117" stroke-width="2"/>
+  <text x="744.0" y="72.6" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#a78bfa">100.0%</text>
+  <text x="744.0" y="202" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#e6edf3">v2.4</text>
+  <text x="744.0" y="218" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#8b949e">71 reqs · 393.0k</text>
+</svg>

@@ -285,3 +285,72 @@ export function createTaskCenterSandbox(options: TaskCenterSandboxOptions = {}) 
 }
 
 export const taskCenterSandbox = createTaskCenterSandbox();
+
+/**
+ * 原始 Obsidian 沙箱（Without Task Center）：
+ * 与 taskCenterSandbox 完全相同的 Node 24、Codex CLI 与 100+ 篇笔记 Vault，
+ * 唯一区别是只安装原生 Obsidian CLI（不含 task-center 插件命令），清空社区插件列表并移除插件目录。
+ */
+export function createVanillaObsidianSandbox() {
+  const vanillaShimPath = path.resolve(__dirname, "..", "_shim", "dist", "obsidian-vanilla.mjs");
+  return instaboxSandbox({
+    templateId: "minimal",
+    lifetimeMs: 60 * 60 * 1000,
+    spec: "instabox-medium",
+  })
+    .before(
+      shell({
+        id: "install-node-24",
+        user: "root",
+        changeFrequency: changeFrequency.rare,
+        command:
+          "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
+      }),
+    )
+    .before(
+      shell({
+        id: "codex-cli-0.178.0",
+        user: "root",
+        changeFrequency: changeFrequency.rare,
+        command:
+          'set -eu; d=$(mktemp -d); curl -fsSL https://registry.npmjs.org/@openai/codex/-/codex-0.178.0-linux-x64.tgz -o "$d/codex.tgz"; echo "ffc85ecfa99925ddfb8b5c35b15ea407ad3b0e6b  $d/codex.tgz" | sha1sum -c -; rm -rf /usr/local/lib/codex; mkdir -p /usr/local/lib/codex; tar -xzf "$d/codex.tgz" -C /usr/local/lib/codex --strip-components=1; rm -rf "$d"; bin=/usr/local/lib/codex/vendor/x86_64-unknown-linux-musl/bin/codex; chmod +x "$bin"; ln -sfn "$bin" /usr/local/bin/codex; ln -sfn "$bin" /usr/local/bin/apply_patch; codex --version',
+      }),
+    )
+    .before(
+      uploadFile({
+        id: "upload-obsidian-vanilla-shim",
+        source: pathToFileURL(vanillaShimPath),
+        to: "/tmp/obsidian-vanilla-shim.mjs",
+      }),
+    )
+    .before(
+      shell({
+        id: "install-obsidian-vanilla-bin",
+        user: "root",
+        command:
+          "install -d -m 755 /usr/local/lib/obsidian-shim && install -m 755 /tmp/obsidian-vanilla-shim.mjs /usr/local/lib/obsidian-shim/obsidian.mjs && rm -f /tmp/obsidian-vanilla-shim.mjs && ln -sfn /usr/local/lib/obsidian-shim/obsidian.mjs /usr/local/bin/obsidian && obsidian version",
+      }),
+    )
+    .before(
+      uploadDirectory({
+        id: "upload-eval-vault",
+        label: "上传评估 Obsidian Vault",
+        source: pathToFileURL(EVAL_VAULT_DIR),
+        to: ".",
+        changeFrequency: changeFrequency.normal,
+        provides: [EVAL_VAULT_CAPABILITY],
+      }),
+    )
+    .before(
+      shell({
+        id: "strip-task-center-plugin",
+        label: "移除 Task Center 插件配置（原始 Obsidian 环境）",
+        user: "root",
+        command: `rm -rf .obsidian/plugins/task-center && printf '[]\\n' > .obsidian/community-plugins.json && rm -f ${AUDIT_LOG_PATH}`,
+        changeFrequency: changeFrequency.frequent,
+        requires: [EVAL_VAULT_CAPABILITY],
+      }),
+    );
+}
+
+export const vanillaObsidianSandbox = createVanillaObsidianSandbox();

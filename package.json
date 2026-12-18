@@ -18,6 +18,7 @@
     "eval:exp:skill-ab": "niceeval exp skill-ab",
     "eval:exp:models": "niceeval exp models-with-skill",
     "eval:exp:versions": "niceeval exp versions",
+    "eval:exp:product": "niceeval exp product",
     "eval:sync-showcase": "node evals/_lib/sync-showcase.mts",
     "eval:show": "niceeval show",
     "eval:view": "niceeval view",

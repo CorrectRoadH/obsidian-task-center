@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SHIM_BIN = path.join(__dirname, "dist", "obsidian.mjs");
+const VANILLA_SHIM_BIN = path.join(__dirname, "dist", "obsidian-vanilla.mjs");
 
 function createTempVault(today = "2026-05-15") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tc-shim-test-"));
@@ -239,5 +240,39 @@ test("historical release shims and skills build cleanly and preserve versioned C
     assert.equal(child240.parent_id, parent240.id);
   } finally {
     fs.rmSync(tmpVault, { recursive: true, force: true });
+  }
+});
+
+test("vanilla obsidian shim exposes core CLI only and omits task-center completely", () => {
+  const vault = createTempVault("2026-05-15");
+  try {
+    fs.rmSync(path.join(vault, ".obsidian", "plugins", "task-center"), { recursive: true, force: true });
+    fs.writeFileSync(path.join(vault, ".obsidian", "community-plugins.json"), "[]\n");
+
+    const runVanilla = (args) => {
+      const auditPath = path.join(vault, ".audit-vanilla.jsonl");
+      const res = spawnSync(process.execPath, [VANILLA_SHIM_BIN, ...args], {
+        cwd: vault,
+        encoding: "utf8",
+        env: { ...process.env, OBSIDIAN_AUDIT_LOG: auditPath },
+      });
+      assert.equal(res.status, 0, `expected exit 0, got ${res.status}: ${res.stderr}`);
+      return res.stdout;
+    };
+
+    const help = runVanilla(["help"]);
+    assert.match(help, /Core commands:/);
+    assert.doesNotMatch(help, /task-center/);
+
+    const enabled = runVanilla(["plugins:enabled"]).trim();
+    assert.equal(enabled, "");
+
+    const tasksOut = runVanilla(["tasks", "todo"]);
+    assert.match(tasksOut, /Projects\/Launch\.md:L3/);
+
+    const missing = runVanilla(["task-center:list"]);
+    assert.match(missing, /Command "task-center:list" not found/);
+  } finally {
+    fs.rmSync(vault, { recursive: true, force: true });
   }
 });
