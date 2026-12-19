@@ -38,7 +38,7 @@
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "marked": "^18.4.2",
-    "niceeval": "0.23.1-canary.168",
+    "niceeval": "0.23.1-canary.176",
     "obsidian": "^1.16.0",
     "oxlint": "^1.98.0",
     "ssh2": "1.17.0",

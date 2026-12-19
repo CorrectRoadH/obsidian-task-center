@@ -10,12 +10,8 @@ import {
   uploadFile,
   writeText,
 } from "niceeval/sandbox";
-import { cloudflareAccessHeaders, loadRepoEnv } from "./env.ts";
 import { AUDIT_LOG_PATH } from "./vault.ts";
 
-loadRepoEnv();
-
-const CODEX_BASE_URL = process.env.CODEX_BASE_URL?.trim();
 const MAGPIE_BASE_URL = process.env.MAGPIE_BASE_URL?.trim() || "https://magpie.350124.xyz/v1";
 const OPENCODE_GO_OPENAI_BASE_URL = "https://opencode.ai/inference/go/openai/v1";
 
@@ -31,18 +27,11 @@ export interface CodexAdapterOptions {
 }
 
 export function createCodexAdapter(options: CodexAdapterOptions) {
-  const baseUrl = options.baseUrl !== undefined ? options.baseUrl : CODEX_BASE_URL;
-  const headers =
-    options.headers !== undefined
-      ? options.headers
-      : options.baseUrl === undefined
-        ? cloudflareAccessHeaders()
-        : undefined;
   const skillPath = options.skillPath ?? "skills/obsidian-task-center";
   return codexAgent({
     ...(options.apiKey !== undefined ? { apiKey: options.apiKey } : {}),
-    ...(baseUrl ? { baseUrl } : {}),
-    ...(headers ? { headers } : {}),
+    ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
+    ...(options.headers !== undefined ? { headers: options.headers } : {}),
     ...(options.withSkill
       ? {
           skills: [
@@ -79,7 +68,6 @@ export function resolveMagpieOrOpenCodeModel(opts: {
   apiKey: () => string;
   baseUrl: string;
 } {
-  loadRepoEnv();
   const magpieKey = process.env.MAGPIE_API_KEY?.trim();
   if (magpieKey) {
     return {

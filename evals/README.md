@@ -9,7 +9,7 @@
    - 回答「CLI 契约、解析器与 Skill 迭代是否持续进步或出现回归？」。
    - 覆盖 Skill A/B 对照、跨模型对比、四版本演进（`v1.11.0 → v2.4.0`）以及 Query DSL、`tc-id`、`if-version` 等插件内部机制验证。
 
-- 沙箱与适配器：`evals/_lib/sandbox.ts`、`evals/_lib/vault-large.ts`、`evals/_lib/generate-large-vault.mjs`、`evals/_lib/env.ts`、`evals/_lib/host-grader.ts`
+- 沙箱与适配器：`evals/_lib/sandbox.ts`、`evals/_lib/vault-large.ts`、`evals/_lib/generate-large-vault.mjs`、`evals/_lib/host-grader.ts`
 - 图表与 README 同步：`evals/_lib/sync-showcase.mts`（自动输出明暗自适应中英文 SVG 到 `assets/benchmarks/`）
 - 阶段基准结果：[RESULTS.md](RESULTS.md)
 
