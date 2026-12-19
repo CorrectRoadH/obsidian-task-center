@@ -2,7 +2,7 @@
 
 This complete reference set is installed by concord init. `concord new` uses the bundled templates, not this directory. These examples are not adopted contracts or test evidence.
 
-A document's path is its identity and its single top-level heading is its name, so templates carry no frontmatter. Issue and Memory frontmatter holds source facts and forward relations, and only when they are non-empty.
+A document's path is its identity and its single top-level heading is its name, so templates carry no frontmatter. Issue frontmatter holds source facts and forward relations, and only when they are non-empty.
 
 Feature, Roadmap and Engineering require README only; choose the other pages when creating them. A Design is one Markdown page for an open choice. Edit concepts.md and writing.md directly; they are not --pages options.
 
@@ -51,6 +51,5 @@ Feature, Roadmap and Engineering require README only; choose the other pages whe
 - [design/README.md](design/README.md)
 - [use-case/README.md](use-case/README.md)
 - [issue/README.md](issue/README.md)
-- [memory/README.md](memory/README.md)
 - [taste.md](taste.md)
 - [project-DESIGN.md](project-DESIGN.md)

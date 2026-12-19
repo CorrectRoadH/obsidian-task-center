@@ -38,19 +38,19 @@
 | 自组织 | 写实际优先级,例如「显式配置优先于约定」 | 没有说明由哪些输入、按什么规则得到结果;配置 Spec 需要直接声明优先级 |  |  |
 | 已实现 | 直接声明目标行为；开发进度通过 Memory 维护 | Spec 声明产品行为，代码交付进度不由 Feature 与 Roadmap 的目录位置证明。 | docs/feature、docs/roadmap |  |
 | 未实现 | 直接声明目标行为；开发进度通过 Memory 维护 | Spec 声明产品行为，代码交付进度不由 Feature 与 Roadmap 的目录位置证明。 | docs/feature、docs/roadmap |  |
-| 审查状态 | 删掉;审查过程与结论留在对话、commit 或 memory/，正文只写裁决后的目标 Spec | Feature 与 Roadmap 都是最终状态说明;审查人、日期和通过与否属于文档形成过程，不是产品 Spec | docs/feature、docs/roadmap |  |
+| 审查状态 | 删掉;审查过程与结论留在对话、commit 或 Nowledge Mem，正文只写裁决后的目标 Spec | Feature 与 Roadmap 都是最终状态说明;审查人、日期和通过与否属于文档形成过程，不是产品 Spec | docs/feature、docs/roadmap |  |
 | 评审状态 | 删掉;把已经裁决的产品形状直接写进正文 | 评审是否完成会随协作进度变化，不能成为目标 Spec 的一部分 | docs/feature、docs/roadmap |  |
-| 验收记录 | 最终 Spec 留在 docs/，历史验收证据与草稿问题移入 memory/ | 验收记录描述谁在何时检查了什么，是形成 Spec 的过程材料 | docs/feature、docs/roadmap |  |
+| 验收记录 | 最终 Spec 留在 docs/，历史验收证据留在任务报告，草稿问题记成 Issue | 验收记录描述谁在何时检查了什么，是形成 Spec 的过程材料 | docs/feature、docs/roadmap |  |
 | 实现进度 | 直接声明目标行为；开发进度通过 Memory 维护 | Spec 声明产品行为，代码交付进度不由 Feature 与 Roadmap 的目录位置证明。 | docs/feature、docs/roadmap |  |
 | 已经实现 | 直接声明产品行为;要引用这种进度写法本身时放进反引号 | 与「已实现」同义，只是插入副词后绕过了原有守护 | docs/feature、docs/roadmap |  |
 | 已改为 | 正面写最终使用的形状 | 差分句要求读者先知道旧形状，目标 Spec 只需要声明最终形状 | docs/feature、docs/roadmap |  |
 | 目前 | 直接写目标行为 | 「目前」把当前实现当 Spec,读者分不清哪句是该照着做的 | docs/feature、docs/roadmap | 到目前为止 |
 | 现已 | 重写受影响小节 | 差分句要求读者知道旧稿长什么样,新读者读不懂「现已」相对的是什么 | docs/feature、docs/roadmap | 实现已 |
 | 不再是 | 正面写现在的形状 | 「不再是 X」只否定旧稿,没说清现在是什么。只禁这个系词形态:「不再执行」「不再派发」描述的是运行时行为,不是相对旧稿的差分 | docs/feature、docs/roadmap |  |
-| 不再叫 | 直接写现在的名字 | 改名的旧名字是过程,读者只需要知道现在叫什么;要留改名记录就记进 memory/ | docs/feature、docs/roadmap |  |
+| 不再叫 | 直接写现在的名字 | 改名的旧名字是过程,读者只需要知道现在叫什么;要留改名记录就记进 Nowledge Mem | docs/feature、docs/roadmap |  |
 | 新版 | 写具体行为,或写清版本号 | 「新版」相对谁不明确,发一次版就过期 | docs/feature、docs/roadmap | 新版本 |
-| 之前是 | 只留结论,过程记进 memory/ | 时间线是过程;docs/ 只承载定稿 Spec | docs/feature、docs/roadmap |  |
-| TODO | 当场裁决,或记成 memory/ 条目 | 正文里的 TODO 既不是 Spec 也没人认领,读者会当成设计缺口 | docs/feature、docs/roadmap |  |
+| 之前是 | 只留结论,过程留在对话、commit 或 Nowledge Mem | 时间线是过程;docs/ 只承载定稿 Spec | docs/feature、docs/roadmap |  |
+| TODO | 当场裁决,或记成 Issue | 正文里的 TODO 既不是 Spec 也没人认领,读者会当成设计缺口 | docs/feature、docs/roadmap |  |
 | 首版 | 直接写稳定目标行为；阶段范围放 roadmap 或 memory | feature 文档是定稿 Spec,相对某个实现阶段的承诺会过期 | docs/feature、docs/roadmap |  |
 | 第一期只有 | 写穷尽的当前 Spec 集合,或把未裁决扩展移到 roadmap | 把临时范围写进目标 Spec,读者无法判断哪些能力长期存在 | docs/feature、docs/roadmap |  |
 | 第一阶段没有 | 直接写设计是否提供该能力 | 阶段措辞给未来兼容留口,却没有定义何时或为什么改变 | docs/feature、docs/roadmap |  |
