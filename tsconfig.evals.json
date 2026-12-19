@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": [
+    "niceeval.config.ts",
+    "evals/_lib/**/*.ts",
+    "evals/_lib/**/*.mts",
+    "evals/dev/**/*.ts",
+    "evals/product/**/*.ts",
+    "experiments/**/*.ts"
+  ]
+}

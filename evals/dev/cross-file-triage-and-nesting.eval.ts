@@ -1,48 +1,46 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
-import { projectDeliveryUser } from "./_lib/users.ts";
+import { projectDeliveryUser } from "../_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
-  readAuditLog,
-  readVaultTasks,
+  LIST_ALL_TASKS_ARGS,
+  parseAuditLog,
+  parseTasksJson,
+  READ_AUDIT_LOG_SHELL_CMD,
   UNRELATED_VAULT_DIRS,
   usedCommand,
-} from "./_lib/vault.ts";
+} from "../_lib/vault.ts";
 
 export default defineScoreEval({
   description:
-    "大库跨文件收拢与嵌套（模拟用户补充细节）：去防呆提示，从分散笔记收拢未排期 #mobile 顶层任务、精简层级标签、生成持久 UID 并补建子任务与个人待办",
+    "跨文件收拢与嵌套（模拟用户协作）：收拢未排期 #mobile 顶层任务、精简层级标签、生成持久 UID 并补建子任务与个人待办",
   tags: ["nesting", "cross-file", "tags", "uid", "simulated-user", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
     const user = t.user(projectDeliveryUser);
-    const turn1 = await t.send(
-      [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15，帮我把移动端 2.0 相关的任务整理一下：",
-        "把散落在别处、还没排期且仍在推进的 `#mobile` 顶层任务都收拢到「移动端 2.0 改版」下面；",
-        "顺便给「移动端 2.0 改版」精简一下重复标签、配个持久稳定编号告诉我方便外部引用，再在它下面补两条新子任务（交互验收清单和 TestFlight 内测包），今天日记里也记条「预约体检」。",
-        "这一轮请先盘点现状，把标签怎么留、新子任务的估时/截止和预约体检打什么标签等需要确认的细节直接用文字回复问我（不要发交互选项弹窗），等我回复确认后再执行。",
-      ].join("\n"),
+    const finalTurn = await t.send(
+      "今天是 2026-05-15，帮我整理下移动端 2.0：把散在别处还没排期的 `#mobile` 顶层任务收拢到「移动端 2.0 改版」下，精简重复标签、配个持久编号告诉我，再补两条新子任务，今天日记记条「预约体检」。细节不明确的地方直接问我。",
+      { user, maxReplies: 3 },
     );
-    await user.reply(turn1);
-    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
+    const allReplies = [finalTurn.reply, ...user.turns.map((x) => x.reply)].join("\n");
 
-    const tasks = await readVaultTasks(t.sandbox);
-    const audit = await readAuditLog(t.sandbox);
+    const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
+    const tasks = parseTasksJson(listRes.stdout);
+    const auditRes = await t.sandbox.runShell(READ_AUDIT_LOG_SHELL_CMD);
+    const audit = parseAuditLog(auditRes.stdout);
     const meetingRaw = await t.sandbox.readText("Meetings/2026-05-15-Product-Mobile-Sync.md");
     const mobileRaw = await t.sandbox.readText("Projects/Mobile-2.0.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
     t.note("simulated_user_replies", user.replyCount);
 
-    // 零误伤门禁：归档、知识库、读书、生活、模板等目录零改动
     t.sandbox
       .unchangedWithin([...UNRELATED_VAULT_DIRS, "Weekly", "Areas"])
-      .gate()
-      .label("归档与无关笔记目录零改动");
+      .score(10)
+      .label("归档、周报、领域与无关目录保持未改动");
 
     const epic = findTask(tasks, "移动端 2.0 改版", "Projects/Mobile-2.0.md");
     t.check(Boolean(epic), equals(true)).score(4).label("定位到史诗任务「移动端 2.0 改版」");

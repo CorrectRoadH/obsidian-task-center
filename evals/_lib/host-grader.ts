@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Sandbox } from "niceeval/sandbox";
 import { parseTasksJson, type TaskRecord } from "./vault.ts";
 
 function resolveHostShimPath(): string {
@@ -38,16 +37,23 @@ const SNAPSHOT_SCRIPT = [
 ].join("");
 
 /**
- * 宿主侧任务解析器：将沙箱中的 Markdown 笔记快照拉回宿主，在宿主临时目录中调用
- * `obsidian.mjs task-center:list all format=json` 统一解析为 TaskRecord[]。
+ * 在 eval 的 `test(t)` 中直接传给 `t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD)`，
+ * 避免把 `t.sandbox` 传给外部函数导致 NiceEval 触发 `dynamic-module-unresolved`。
+ */
+export const VAULT_SNAPSHOT_SHELL_CMD = `node -e ${JSON.stringify(SNAPSHOT_SCRIPT)}`;
+
+/**
+ * 宿主侧任务解析器（纯函数）：接收 `t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD)` 的返回结果，
+ * 在宿主临时目录中调用 `obsidian.mjs task-center:list all format=json` 统一解析为 TaskRecord[]。
  *
- * 这样无论是原始 Obsidian 对照组（沙箱内无 task-center）还是安装插件的实验组，
+ * 无论是原始 Obsidian 对照组（沙箱内无 task-center）还是安装插件的实验组，
  * 都使用完全同一套解析器判分，且不会向对照组沙箱泄漏任何插件信息。
  */
-export async function readVaultTasksHost(
-  sandbox: Pick<Sandbox, "runShell">,
-): Promise<TaskRecord[]> {
-  const res = await sandbox.runShell(`node -e ${JSON.stringify(SNAPSHOT_SCRIPT)}`);
+export function parseVaultSnapshotHost(res: {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}): TaskRecord[] {
   if (res.exitCode !== 0) {
     throw new Error(`Failed to snapshot sandbox markdown files (exit ${res.exitCode}): ${res.stderr}`);
   }
@@ -59,16 +65,20 @@ export async function readVaultTasksHost(
       fs.mkdirSync(path.dirname(full), { recursive: true });
       fs.writeFileSync(full, content, "utf8");
     }
-    const stdout = execFileSync(process.execPath, [resolveHostShimPath(), "task-center:list", "all", "format=json"], {
-      cwd: tmpDir,
-      env: {
-        ...process.env,
-        OBSIDIAN_VAULT_PATH: tmpDir,
-        OBSIDIAN_AUDIT_LOG: path.join(tmpDir, ".grader-audit.jsonl"),
+    const stdout = execFileSync(
+      process.execPath,
+      [resolveHostShimPath(), "task-center:list", "all", "format=json"],
+      {
+        cwd: tmpDir,
+        env: {
+          ...process.env,
+          OBSIDIAN_VAULT_PATH: tmpDir,
+          OBSIDIAN_AUDIT_LOG: path.join(tmpDir, ".grader-audit.jsonl"),
+        },
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024,
       },
-      encoding: "utf8",
-      maxBuffer: 16 * 1024 * 1024,
-    });
+    );
     return parseTasksJson(stdout);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

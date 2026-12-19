@@ -13,11 +13,10 @@ export default defineConfig({
     }),
   ],
   judgeProvider: OpenAIProvider({
-    model: "gpt-6-luna",
+    model: "gpt-6.3-astra",
     ...(JUDGE_BASE_URL ? { baseUrl: JUDGE_BASE_URL } : {}),
     apiKeyEnv: ["JUDGE_API_KEY", "CODEX_API_KEY"],
     timeoutMs: 120_000,
-    maxOutputTokens: 1024,
   }),
   maxConcurrency: 6,
   timeoutMs: 10 * 60 * 1000,

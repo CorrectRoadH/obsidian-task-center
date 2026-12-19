@@ -1,5 +1,3 @@
-import type { Sandbox } from "niceeval/sandbox";
-
 export interface AuditEntry {
   ts: string;
   command: string;
@@ -33,6 +31,8 @@ export interface TaskRecord {
 }
 
 export const AUDIT_LOG_PATH = "/tmp/obsidian-cli-audit.jsonl";
+export const LIST_ALL_TASKS_ARGS = ["task-center:list", "all", "format=json"] as const;
+export const READ_AUDIT_LOG_SHELL_CMD = `cat ${AUDIT_LOG_PATH} 2>/dev/null || true`;
 
 /** 评估底座中纯背景噪音、归档与模板目录，常规任务操作不应改动这些目录。 */
 export const UNRELATED_VAULT_DIRS = [
@@ -87,17 +87,11 @@ export function parseAuditLog(stdout: string): AuditEntry[] {
   return entries;
 }
 
-export async function readVaultTasks(sandbox: Pick<Sandbox, "runCommandOrThrow">): Promise<TaskRecord[]> {
-  const res = await sandbox.runCommandOrThrow("obsidian", ["task-center:list", "all", "format=json"]);
-  return parseTasksJson(res.stdout);
-}
-
-export async function readAuditLog(sandbox: Pick<Sandbox, "runShell">): Promise<AuditEntry[]> {
-  const res = await sandbox.runShell(`cat ${AUDIT_LOG_PATH} 2>/dev/null || true`);
-  return parseAuditLog(res.stdout);
-}
-
-export function findTask(tasks: readonly TaskRecord[], titleSubstr: string, pathSubstr?: string): TaskRecord | undefined {
+export function findTask(
+  tasks: readonly TaskRecord[],
+  titleSubstr: string,
+  pathSubstr?: string,
+): TaskRecord | undefined {
   return tasks.find(
     (t) =>
       t.title.includes(titleSubstr) &&
@@ -105,7 +99,11 @@ export function findTask(tasks: readonly TaskRecord[], titleSubstr: string, path
   );
 }
 
-export function findTasks(tasks: readonly TaskRecord[], titleSubstr: string, pathSubstr?: string): TaskRecord[] {
+export function findTasks(
+  tasks: readonly TaskRecord[],
+  titleSubstr: string,
+  pathSubstr?: string,
+): TaskRecord[] {
   return tasks.filter(
     (t) =>
       t.title.includes(titleSubstr) &&

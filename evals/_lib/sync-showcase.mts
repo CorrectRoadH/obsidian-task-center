@@ -307,8 +307,16 @@ function readManifestMeta(): { readonly version: string; readonly minAppVersion:
   };
 }
 
+function normalizeDevEvalId(evalId: string): string {
+  return evalId.replace(/^dev\//, "");
+}
+
 function computePairedAb(base: RunMetrics, skill: RunMetrics): PairedAbStats {
-  const allIds = [...new Set([...base.cells.keys(), ...skill.cells.keys()])].sort();
+  const baseByKey = new Map<string, EvalCellMetric>();
+  for (const [id, cell] of base.cells) baseByKey.set(normalizeDevEvalId(id), cell);
+  const skillByKey = new Map<string, EvalCellMetric>();
+  for (const [id, cell] of skill.cells) skillByKey.set(normalizeDevEvalId(id), cell);
+  const allIds = [...new Set([...baseByKey.keys(), ...skillByKey.keys()])].sort();
   let pairedCount = 0;
   let baseEarned = 0;
   let basePossible = 0;
@@ -323,8 +331,8 @@ function computePairedAb(base: RunMetrics, skill: RunMetrics): PairedAbStats {
   const erroredEvals: string[] = [];
 
   for (const id of allIds) {
-    const bc = base.cells.get(id);
-    const sc = skill.cells.get(id);
+    const bc = baseByKey.get(id);
+    const sc = skillByKey.get(id);
     if (!bc || !sc || bc.verdict === "errored" || sc.verdict === "errored" || bc.earned === null || sc.earned === null) {
       erroredEvals.push(id);
       continue;
@@ -1320,10 +1328,16 @@ function renderResultsDoc(
 
   const devEvalIds = [
     ...new Set([
-      ...abPairs.flatMap((p) => [...p.base.cells.keys(), ...p.skill.cells.keys()]),
-      ...versions.flatMap((v) => [...v.run.cells.keys()]),
+      ...abPairs.flatMap((p) => [
+        ...[...p.base.cells.keys()].map(normalizeDevEvalId),
+        ...[...p.skill.cells.keys()].map(normalizeDevEvalId),
+      ]),
+      ...versions.flatMap((v) => [...v.run.cells.keys()].map(normalizeDevEvalId)),
     ]),
   ].sort();
+
+  const findDevCell = (cells: ReadonlyMap<string, EvalCellMetric>, id: string): EvalCellMetric | undefined =>
+    cells.get(id) ?? cells.get(`dev/${id}`);
 
   if (abPairs.length > 0 && devEvalIds.length > 0) {
     lines.push("");
@@ -1336,7 +1350,7 @@ function renderResultsDoc(
       const cols = [
         `\`${evalId}\``,
         ...abPairs.flatMap((p) =>
-          [p.base.cells.get(evalId), p.skill.cells.get(evalId)].map((cell) => {
+          [findDevCell(p.base.cells, evalId), findDevCell(p.skill.cells, evalId)].map((cell) => {
             if (cell === undefined) return "—";
             if (cell.verdict === "errored") return "timeout/err";
             const score = cell.earned !== null && cell.possible !== null ? `${cell.earned}/${cell.possible}` : cell.verdict;
@@ -1372,7 +1386,7 @@ function renderResultsDoc(
       const cols = [
         `\`${evalId}\``,
         ...versions.map((v) => {
-          const cell = v.run.cells.get(evalId);
+          const cell = findDevCell(v.run.cells, evalId);
           if (cell === undefined) return "—";
           if (cell.verdict === "errored") return "timeout/err";
           const score = cell.earned !== null && cell.possible !== null ? `${cell.earned}/${cell.possible}` : cell.verdict;

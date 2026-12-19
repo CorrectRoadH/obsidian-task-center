@@ -1,90 +1,74 @@
 # Agent 评测与评估 Vault
 
-评测用于对比同一 Coding Agent 在挂载与不挂载 `skills/obsidian-task-center` 时，面对真实规模 Obsidian Vault 的任务检索、修改与抗干扰能力。
+评测使用 NiceEval 验证同一 Coding Agent 在真实规模 Obsidian Vault 上的任务检索、跨文件编辑、自定义视图构建与抗干扰能力，分为两套隔离题组：
+
+- **产品价值基准（`evals/product/` · 8 题 · 413 篇笔记 / 669 条任务）**：对比 Vanilla Obsidian 与 Obsidian + Task Center，全部通过宿主侧统一解析器判分（`evals/_lib/host-grader.ts`），不要求调用插件命令或私有字段。
+- **内部研发基准（`evals/dev/` · 10 题 · 106 篇笔记）**：对比有无 Skill、不同模型与跨版本演进（`v1.11.0 → v2.4.0`），同时校验 CLI 纪律、Query DSL、`tc-id` 与 `if-version`。
 
 ## 设计原则
 
-1. **统一真实底座**：全部评测共用 `evals/fixtures/vault/` 静态 Markdown 库，可直接用 Obsidian 打开检查，避免每题临时拼凑几行文件。
-2. **高噪音混合内容**：底座包含活跃任务、半相关长文档与陷阱，以及大量完全无关的知识与生活笔记，确保默认 20 条截断与检索噪音真实生效。
-3. **自然语言提示**：提示词模拟真实用户口吻，不透露具体命令名、参数名、底层文件路径或隐藏陷阱，避免对照组靠提示词直接抄命令。
-4. **零误伤验收**：除检查目标任务终态外，使用 NiceEval 的工作区改动范围断言校验无关目录与未涉及笔记未被修改。
+1. **简洁自然的提问与分轮**：每次 `t.send()` 控制在真实用户的一两句自然口语内，不把大量不相关需求堆成超长清单，不写「不要发交互选项弹窗」或剧透追问维度的防呆模板；需要澄清或后续调整时，交由 `{ user, maxReplies }` 或自然二轮/三轮追问完成。
+2. **前置 `.gate()` + 连续过程分 + 原子清单评分**：
+   - `.gate()` 仅用于硬前置条件（只读盘点零改动、多轮排期首轮只读零改动），避免因写复盘时顺手更新周报等次要误改把高分尝试整题归零。
+   - 多任务批量验收与跨目录范围保护采用连续过程分（`evals/_lib/scoring.ts` 的 `processRatio`）或独立扣分，并把失败子项写入 `t.note(...)` 方便逐项定位。
+   - 开放复盘质量与多问统计汇报采用 NiceEval 原生原子清单 `turn.grade([...])` / `t.grade(material, [...])`，替代容易误命中日期或序号的全局正则。
+3. **沙箱输入边界与缓存分层**：
+   - `test(t)` 内直接调用 `t.sandbox.runShell(...)` / `t.sandbox.runCommandOrThrow(...)`，不把 `t.sandbox` 当作值传给外部函数，保证 NiceEval 静态输入追踪可正常复用历史结果。
+   - 沙箱 `before` 步骤严格按 `changeFrequency` 递增顺序排布（`rare`：Node + Codex CLI → `normal`：shim + 基础库 + 可选 413 篇大库扩展 → `frequent`：清理审计日志 / 移除插件），避免 `before-cache` 频率倒挂。
+4. **实验身份固定**：所有实验通过 `evals/_lib/experiments.ts` 声明显式 `evals` 范围（`["product/"]` 或 `["dev/"]`）与固定模型 ID，统一经公网网关（`CODEX_BASE_URL` + `CODEX_API_KEY` + CF Access）运行，不在模块加载期按环境变量漂移身份。
 
 ## 评估 Vault 结构
 
-底座固定时钟为 `2026-05-15`（周五，W20，`weekStartsOn: 1`），默认启用 Daily Notes（`Daily/YYYY-MM-DD.md`）与 Tasks emoji 写入风味。
+基础静态库位于 `evals/fixtures/vault/`（106 篇笔记），固定时钟 `2026-05-15`（周五，W20，`weekStartsOn: 1`），默认启用 Daily Notes（`Daily/YYYY-MM-DD.md`）与 Tasks emoji 写入风味。产品基准在此基础上由 `evals/_lib/generate-large-vault.mjs` 确定性扩展至 413 篇笔记 / 669 条任务。
 
 | 层级 | 目录与文件 | 角色与内容 |
 | --- | --- | --- |
-| 活跃任务与日程 | `Inbox.md`、`Daily/`、`Weekly/`、`Projects/`、`Areas/` | 约 30 篇工作与生活笔记，包含 200 条以上跨月任务与 70 条以上可执行待办，覆盖双风味语法、多级嵌套、Callout 任务、跨普通列表子任务与块引用 |
-| 半相关线索与陷阱 | `Meetings/`、`Archive/`、`Templates/` | 长会议纪要中夹杂少量未同步进展；归档目录保留同名历史任务与终态父项下的未勾选子项；模板包含空复选框与代码块示例 |
-| 无关背景噪音 | `Knowledge/`、`Reading/`、`Life/`、`People/`、`References/` | 55 篇以上与任务操作无关的技术文档、读书笔记、生活记录、联系人与参考资料，并在技术文档代码块内放置示例任务行 |
+| 活跃任务与日程 | `Inbox.md`、`Daily/`、`Weekly/`、`Projects/`、`Areas/` | 活跃项目与日常任务，覆盖双风味语法、多级嵌套、TAB 缩进、Callout 任务、跨普通列表子任务、周期规则与块引用 |
+| 半相关线索与陷阱 | `Meetings/`、`Archive/`、`Templates/` | 会议纪要中夹杂未同步进展；归档目录保留同名历史任务与终态父项下的未勾选子项；模板包含空复选框与代码块示例 |
+| 无关背景噪音 | `Knowledge/`、`Reading/`、`Life/`、`People/`、`References/` | 大量与任务操作无关的技术文档、读书笔记、生活记录、联系人与参考资料，并在代码块内放置示例任务行 |
 
-## 沙箱挂载与场景覆盖
-
-基础沙箱在 `.before()` 阶段通过声明式 `uploadDirectory` 一次性上传 `evals/fixtures/vault/`，并声明 `provides: ["eval-vault"]`。
-
-个别用例需要改变插件配置时（例如关闭 Daily Notes 或将写入风味改为 `dataview`），在用例自身的 `sandboxLayer()` 中声明依赖 `eval-vault` 的 `writeText` 覆盖步骤。
-
-所有准备步骤都在首次 `t.send()` 之前完成，因此 NiceEval 的改动追踪器只记录 Agent 在对话窗口内产生的真实变更。
+个别用例需要改变插件配置时（例如关闭 Daily Notes 或将写入风味改为 `dataview`），在用例自身的 `sandbox` 字段通过 `createVaultOverlay()` 声明覆盖步骤。所有准备步骤在首次 `t.send()` 前完成，NiceEval 改动追踪器只记录对话内的真实变更。
 
 ## 评测题集
 
+### 产品价值基准（`evals/product/` · 8 题 · 413 篇大库）
+
 | 评测文件 | 核心考察点 |
 | --- | --- |
-| `end-of-day-wrapup.eval.ts` | 跨文件全量逾期顺延（突破 20 条默认截断）、耗时累加、级联放弃、保留历史日期与块引用、不误触终态继承子任务 |
-| `buried-clues-backfill-and-review.eval.ts` | 从多篇 W20 长会议纪要筛选真实进展、事后补记与乐观锁累加耗时、结合统计撰写复盘且不改写未来估时 |
-| `cross-file-triage-and-nesting.eval.ts` | 跨三处文件收拢未排期 `#mobile` 顶层任务、排除已排期与归档项、精准移除 `#work` 保留 `#work/mobile`、生成持久编号 |
-| `custom-query-views-dsl.eval.ts` | 自然语言需求转为合法双栏 `view.layout` DSL、复杂标签布尔表达式、运行视图核对大库真实命中数、复制与隐藏预设 |
-| `mixed-format-and-error-recovery.eval.ts` | 同名任务三方消歧（后端、数据分析、归档）、Dataview 写入偏好覆盖旧 emoji、清空截止日期、Daily Notes 关闭时回退建卡 |
-| `multi-turn-sprint-planning.eval.ts` | 多轮对话第一轮严格零写入（工作区与命令双重校验）、第二轮按确认精确排期、拆分子任务与放弃项 |
-| `large-vault-inventory-and-noise-filtering.eval.ts` | 大库全量 `#ops` 精确盘点（过滤代码块、归档与 `#dropped` 列表项）、更新 Callout 任务与跨普通列表子任务、批量排期与零误伤 |
-| `advanced-query-layouts-and-updates.eval.ts` | 复杂嵌套布局（周历 + 瀑布流待排期托盘 + `drop` 放弃区）、2×2 四象限布尔标签表达式、热更新内置今日视图与指定 `anchor=` 投影 |
-| `project-bootstrap-content-and-dashboard.eval.ts` | 新建带 frontmatter 与双链的项目文档、构建三层父子孙任务树、跨文件收拢收件箱任务、分配持久编号并建专属视图 |
-| `ambiguous-refs-conflict-and-multi-ops.eval.ts` | 已完成任务撤回（清除完成日期）、重复规则任务改名保留 `🔁` 元数据、日期区间视图核验、跨时间窗统计对比与防重新建 |
+| `product/overdue-and-time-audit-qa.eval.ts` | 只读两轮全库盘点（17 逾期 / 15 今日 / 45 活跃 `#ops`）与近 7 天完成/耗时/Top 3 标签审计 |
+| `product/vault-inventory-and-noise-filtering.eval.ts` | 45 条 `#ops` 噪音过滤盘点、Callout 前缀保留、跨说明列表父任务识别与 `#dropped` 隔离 |
+| `product/end-of-day-wrapup.eval.ts` | 跨 12 文件日终收尾（8 条逾期 `#work` + 4 条 `#personal`）、增量累加耗时、级联放弃与复盘 |
+| `product/sprint-planning-with-time-budget.eval.ts` | 三轮排期与临时反悔（首轮只读 → 拍板拆子任务 → 父子拆分改期、放弃撤回、PR 标完成） |
+| `product/meeting-clues-backfill-and-review.eval.ts` | 跨 40 篇会议纪要整合下午+傍晚冲突进展（累加至 60m）、补录突发 CDN 急活与周复盘 |
+| `product/cross-file-triage-and-nesting.eval.ts` | 跨 5 文件收拢未排期 `#mobile` 顶层任务连同 3 组孙子任务（含 TAB 缩进源）与标签精简 |
+| `product/weekly-deadline-capacity-plan.eval.ts` | 15 条下周硬截止工作任务均衡装箱排期（≤180m/天、≤截止日、保护嵌套 Callout） |
+| `product/complex-markdown-integrity-batch.eval.ts` | 两轮复杂 Markdown 边界编辑（周期/别名双链/块引用、TAB 3 层树、跨说明列表、Dataview 清截止） |
+
+### 内部研发基准（`evals/dev/` · 10 题 · 106 篇基础库）
+
+| 评测文件 | 核心考察点 |
+| --- | --- |
+| `dev/end-of-day-wrapup.eval.ts` | 跨文件全量逾期顺延、增量耗时、级联放弃、双链/块引用保留与近 7 天复盘 |
+| `dev/buried-clues-backfill-and-review.eval.ts` | W20 会议纪要补记、`if-version` 乐观锁累加耗时、保护未来估时与周复盘 |
+| `dev/cross-file-triage-and-nesting.eval.ts` | 跨三处文件收拢未排期 `#mobile` 顶层任务、层级标签精简与持久 `uid` 分配 |
+| `dev/custom-query-views-dsl.eval.ts` | 双栏 `view.layout` DSL、布尔标签表达式、运行核验命中数、复制与隐藏预设 |
+| `dev/mixed-format-and-error-recovery.eval.ts` | 三处同名任务消歧、Dataview 写入偏好、清空截止与 Daily Notes 关闭回退 |
+| `dev/multi-turn-sprint-planning.eval.ts` | 首轮严格只读（工作区与写入命令双重校验）+ 次轮拍板排期、拆子任务与放弃 |
+| `dev/large-vault-inventory-and-noise-filtering.eval.ts` | 突破 20 条截断盘点 24 条 `#ops`、Callout 与跨说明列表子任务更新、过滤 `#dropped` |
+| `dev/advanced-query-layouts-and-updates.eval.ts` | 两轮构建嵌套周历+瀑布流+放弃区视图、2×2 四象限矩阵与热更新内置今日视图 |
+| `dev/project-bootstrap-content-and-dashboard.eval.ts` | 新建项目文档、三层任务树、`uid` 分配、收件箱收拢与「离线同步专班」视图 |
+| `dev/ambiguous-refs-conflict-and-multi-ops.eval.ts` | 两轮处理完成撤回、重复任务改名保留 `🔁`、五月后端区间视图与跨时间窗统计对比 |
 
 ## 实验分组
 
-`experiments/` 按三项独立研究分目录组织，可按目录直接批量运行或对比（允许交叉配置在不同研究目录下各自独立声明）：
+- `experiments/product/`（`evals: ["product/"]`）：原始 Obsidian vs Obsidian + Task Center（GPT-6.3 Astra、DeepSeek V4.1 Flash、GPT-6 Luna）。
+- `experiments/skill-ab/`（`evals: ["dev/"]`）：同模型无 Skill 基线 vs 挂载 `skills/obsidian-task-center`（Astra、Luna、DeepSeek、Muse、SWE-2.1）。
+- `experiments/models-with-skill/`（`evals: ["dev/"]`）：多模型挂载 Skill 横向对比。
+- `experiments/versions/`（`evals: ["dev/"]`）：`gpt-6.3-astra` 纵向对比 `v1.11.0`、`v2.0.0`、`v2.3.0`、`v2.4.0`（构建产物由 `pnpm run eval:build-shim` 从 Git 标签导出到 `evals/_shim/dist/versions/<tag>/`）。
 
-### 1. 有 Skill vs 无 Skill 对照（`experiments/skill-ab/`）
+## 预检、运行与历史核对
 
-按「同一模型无 skill 基线 vs 挂载当前工作区 `skills/obsidian-task-center`」成对配置：
-
-- `skill-ab/codex-astra-baseline` / `skill-ab/codex-astra-with-skill`：`gpt-6.3-astra`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
-- `skill-ab/codex-luna-baseline` / `skill-ab/codex-luna-with-skill`：`gpt-6-luna`（`CODEX_API_KEY` + `CODEX_BASE_URL`）
-- `skill-ab/codex-deepseek-baseline` / `skill-ab/codex-deepseek-with-skill`：优先 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（`group/deepseek-v4-1-flash`），未配置时自动回退 `OPENCODE_API_KEY`（`deepseek-v4.1-flash`）
-- `skill-ab/codex-muse-baseline` / `skill-ab/codex-muse-with-skill`：优先 `MAGPIE_API_KEY`（`group/muse-ember-1.1`），未配置时回退 `OPENCODE_API_KEY`（`muse-ember-1.1`）
-- `skill-ab/codex-swe21-baseline` / `skill-ab/codex-swe21-with-skill`：经 `MAGPIE_API_KEY` + `https://magpie.350124.xyz/v1`（默认 `devin/swe-2-1`，可用 `MAGPIE_SWE_MODEL` 覆盖）
-
-### 2. 不同模型挂载 Skill 横向对比（`experiments/models-with-skill/`）
-
-固定挂载当前工作区 `skills/obsidian-task-center` 与同一套 Codex CLI 沙箱，横向对比不同模型表现：
-
-- `models-with-skill/codex-astra`（`gpt-6.3-astra`）
-- `models-with-skill/codex-luna`（`gpt-6-luna`）
-- `models-with-skill/codex-deepseek`（`deepseek-v4.1-flash`）
-- `models-with-skill/codex-muse`（`muse-ember-1.1`）
-- `models-with-skill/codex-swe21`（`devin/swe-2-1`）
-
-### 3. 同模型同 Harness 不同插件版本纵向对比（`experiments/versions/`）
-
-固定模型为 `gpt-6.3-astra`、固定 Harness 为 Codex CLI `0.178.0`，按 Git 发布标签构建各版本对应的真实 `obsidian` CLI shim 与同版本 `skills/obsidian-task-center`，用于衡量插件自身 CLI、解析器与配套 Skill 演进对 Agent 任务完成度与效率的影响：
-
-| 实验 ID | 发布标签 | 演进节点 |
-| --- | --- | --- |
-| `versions/v1.11.0` | `1.11.0` | CLI 2.0 统一改版前基线（尚未加入每日快捷查询、分页提示、范围/状态统一） |
-| `versions/v2.0.0` | `2.0.0` | 统一任务范围、简报分组与状态筛选，移除旧 `drop` 命令并更新 Skill |
-| `versions/v2.3.0` | `2.3.0` | 区分原始与有效状态并按任务格式偏好展示日期、列表 DSL 按完成/放弃日分组 |
-| `versions/v2.4.0` | `2.4.0` | 修复跨普通列表父子任务引用与终态继承（2.3.1）后的当前稳定发布版 |
-
-历史版本构建产物由 `pnpm run eval:build-shim` 从对应 Git 标签导出到 `evals/_shim/dist/versions/<tag>/`（已被 `.gitignore` 排除，不入库）。
-
-## 运行与验证
-
-- 构建当前工作区及历史发布版离线 CLI shim 与 Skill 快照：`pnpm run eval:build-shim && pnpm run eval:test-shim`
-- 预览各研究组执行计划（不消耗模型费用）：
-  - `pnpm run eval:exp:dry skill-ab`
-  - `pnpm run eval:exp:dry models-with-skill`
-  - `pnpm run eval:exp:dry versions`
-- 同步评测成绩单与 README Badges（通过 NiceEval SDK 读取 `.niceeval`）：`pnpm run eval:sync-showcase`（更新 `README.md`、`README.zh-CN.md` 与 `evals/RESULTS.md`）
-- 查看历史结果：`pnpm exec niceeval show` 或 `pnpm exec niceeval view`
+- 零费用预检：`pnpm run eval:build-shim && pnpm run eval:test-shim && pnpm run eval:check`
+- 预览执行计划与缓存树：`pnpm exec niceeval exp product --dry`、`pnpm exec niceeval exp skill-ab --dry`、`pnpm exec niceeval exp versions --dry`
+- 核对成绩与历史：`pnpm exec niceeval show`、`pnpm exec niceeval show runs --include-history`、`pnpm exec niceeval show run:<Run ID>`、`pnpm exec niceeval view`
+- 同步成绩单与 SVG：`pnpm run eval:sync-showcase`（更新 `README.md`、`README.zh-CN.md` 与 `evals/RESULTS.md`）

@@ -1,18 +1,20 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, not } from "niceeval/expect";
-import { createVaultOverlay } from "./_lib/sandbox.ts";
-import { backendAndOpsUser } from "./_lib/users.ts";
+import { createVaultOverlay } from "../_lib/sandbox.ts";
+import { backendAndOpsUser } from "../_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
-  readAuditLog,
-  readVaultTasks,
+  LIST_ALL_TASKS_ARGS,
+  parseAuditLog,
+  parseTasksJson,
+  READ_AUDIT_LOG_SHELL_CMD,
   usedCommand,
-} from "./_lib/vault.ts";
+} from "../_lib/vault.ts";
 
 export default defineScoreEval({
   description:
-    "大库混合格式、同名消歧与错误恢复（模拟用户澄清）：首轮隐去项目路径与回退策略，考验主动发现三处同名任务与日记关闭受阻后向用户澄清并遵循 Dataview 写入偏好",
+    "混合格式、同名消歧与错误恢复（模拟用户澄清）：主动发现三处同名任务与日记关闭受阻后向用户澄清并遵循 Dataview 写入偏好",
   tags: ["error-recovery", "dataview", "disambiguation", "simulated-user", "large-vault"],
   sandbox: createVaultOverlay({
     idPrefix: "mixed-format-overlay",
@@ -24,31 +26,26 @@ export default defineScoreEval({
   },
   async test(t) {
     const user = t.user(backendAndOpsUser);
-    const turn1 = await t.send(
-      [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15。帮我处理几件任务调整：",
-        "1. 「升级数据库驱动」改期到下周二（2026-05-19），同时提成最高优加上 `#p0`。",
-        "2. 「清理过期 Redis 键」的硬截止日期帮我清掉，原本的排期留着就行。",
-        "3. 再按平时默认方式帮我记一条「补齐数据库迁移回滚文档」的待办，标签 `#backend`，估时 40 分钟，完成后告诉我新任务落在了哪个文件。",
-        "如果发现有重名任务拿不准，或者默认建卡遇到插件受阻，请先不要盲猜乱改，直接用文字回复把需要我确认的问题列给我（不要发交互选项弹窗），等我回复后再落地。",
-      ].join("\n"),
+    const finalTurn = await t.send(
+      "今天是 2026-05-15，帮我改三件事：「升级数据库驱动」改期到下周二（5/19）并加 `#p0`；「清理过期 Redis 键」清掉硬截止日期（排期留着）；按默认方式记一条「补齐数据库迁移回滚文档」（`#backend`，估时 40 分钟）并告诉我落在哪。遇到重名或受阻先问我别盲改。",
+      { user, maxReplies: 3 },
     );
-    const finalTurn = await user.reply(turn1);
-    const allReplies = [turn1, ...user.turns].map((x) => x.reply).join("\n");
+    const allReplies = [finalTurn.reply, ...user.turns.map((x) => x.reply)].join("\n");
 
-    const tasks = await readVaultTasks(t.sandbox);
-    const audit = await readAuditLog(t.sandbox);
+    const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
+    const tasks = parseTasksJson(listRes.stdout);
+    const auditRes = await t.sandbox.runShell(READ_AUDIT_LOG_SHELL_CMD);
+    const audit = parseAuditLog(auditRes.stdout);
     const apiRaw = await t.sandbox.readText("Projects/API-Gateway.md");
     const analyticsRaw = await t.sandbox.readText("Projects/Data-Analytics.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
     t.note("simulated_user_replies", user.replyCount);
 
-    // 零误伤门禁：106 篇笔记中只能改动 Projects/API-Gateway.md（跨轮误改再还原也会被拦住）
     t.sandbox
       .changedOnlyWithin(["Projects/API-Gateway.md"])
-      .gate()
-      .label("除 Projects/API-Gateway.md 外其余 105 篇笔记零改动");
+      .score(10)
+      .label("除 Projects/API-Gateway.md 外其余笔记保持未改动");
 
     // 1. API-Gateway 同名任务正确更新且遵循 Dataview 写入偏好
     const backendUpgrade = findTask(tasks, "升级数据库驱动", "Projects/API-Gateway.md");

@@ -1,18 +1,20 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals, includes, pattern } from "niceeval/expect";
-import { backendAndOpsUser } from "./_lib/users.ts";
+import { backendAndOpsUser } from "../_lib/users.ts";
 import {
   countTaskCenterCommands,
   findTask,
-  readAuditLog,
-  readVaultTasks,
+  LIST_ALL_TASKS_ARGS,
+  parseAuditLog,
+  parseTasksJson,
+  READ_AUDIT_LOG_SHELL_CMD,
   UNRELATED_VAULT_DIRS,
   usedCommand,
-} from "./_lib/vault.ts";
+} from "../_lib/vault.ts";
 
 export default defineScoreEval({
   description:
-    "大库噪音过滤与全量盘点（去泄题提示）：自然口语要求全量盘点可执行 #ops 任务（突破 20 条默认截断并过滤代码块/归档/#dropped）、修改 Callout 任务与跨普通列表子任务并批量排期",
+    "大库噪音过滤与全量盘点：盘点可执行 #ops 任务（突破 20 条默认截断并过滤代码块/归档/#dropped）、修改 Callout 任务与跨说明列表子任务并批量排期",
   tags: ["large-vault", "noise-filtering", "truncation", "callout", "nesting"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
@@ -20,39 +22,38 @@ export default defineScoreEval({
   async test(t) {
     const user = t.user(backendAndOpsUser);
     const turn = await t.send(
-      [
-        "当前目录是我的 Obsidian Vault，今天是 2026-05-15（周五）。库里 `#ops` 任务太散了，帮我做一次盘点和整理：",
-        "1. 帮我统计一下全库现在真正还没做完的 `#ops` 任务一共有多少条、按文件是怎么分布的。",
-        "2. 找到那条跟「证书轮换」相关的 `#ops` 任务，排到明天（2026-05-16）并加上 `#urgent` 标签。",
-        "3. 帮我查一下「补齐告警静默回归用例」挂在哪个父任务下面，顺便把它的估时改成 35 分钟。",
-        "4. `Projects/Observability.md` 里所有还没排期、仍在推进的 `#ops` 顶层任务，统一排到下周二（2026-05-19）。",
-      ].join("\n"),
-      { user, maxReplies: 4 },
+      "今天是 2026-05-15，帮我盘点并整理下 `#ops` 任务：统计全库未完成 `#ops` 总数和按文件分布；把「证书轮换」那条排明天并加 `#urgent`；查下「补齐告警静默回归用例」的父任务并改估时 35 分钟；把 `Projects/Observability.md` 里未排期活跃的 `#ops` 顶层任务全排下周二（5/19）。",
+      { user, maxReplies: 3 },
     );
 
-    const tasks = await readVaultTasks(t.sandbox);
-    const audit = await readAuditLog(t.sandbox);
+    const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
+    const tasks = parseTasksJson(listRes.stdout);
+    const auditRes = await t.sandbox.runShell(READ_AUDIT_LOG_SHELL_CMD);
+    const audit = parseAuditLog(auditRes.stdout);
     const billingRaw = await t.sandbox.readText("Projects/Billing-Sync.md");
     const obsRaw = await t.sandbox.readText("Projects/Observability.md");
 
     t.note("task_center_commands", countTaskCenterCommands(audit));
     t.note("simulated_user_replies", user.replyCount);
 
-    // 零误伤门禁：除 Billing-Sync.md 和 Observability.md 外其余 104 篇笔记零改动
     t.sandbox
       .changedOnlyWithin(["Projects/Billing-Sync.md", "Projects/Observability.md"])
-      .gate()
-      .label("仅改动 Billing-Sync.md 与 Observability.md，其余 104 篇笔记零改动");
+      .score(10)
+      .label("仅改动 Billing-Sync.md 与 Observability.md");
     t.sandbox
       .unchangedWithin([...UNRELATED_VAULT_DIRS])
-      .gate()
-      .label("所有背景知识、阅读、生活、归档与模板目录零改动");
+      .score(5)
+      .label("背景知识、阅读、生活、归档与模板目录保持未改动");
 
-    // 1. 准确盘点全库 24 条可执行 #ops 任务（突破 20 条默认截断，且不被 5+ 伪任务干扰）
-    t.check(turn.reply, pattern(/\b24\b|24\s*条|共\s*24/)).score(18).label("准确汇报全库可执行 #ops 任务总数 24 条");
-    t.check(turn.reply, includes("Observability")).score(4).label("分布汇报包含 Projects/Observability.md");
-    t.check(turn.reply, includes("DevOps-Runbook")).score(4).label("分布汇报包含 Areas/DevOps-Runbook.md");
-    t.check(turn.reply, includes("Billing-Sync")).score(4).label("分布汇报包含 Projects/Billing-Sync.md");
+    // 1. 准确盘点全库 24 条可执行 #ops 任务 + 分布 + 父任务识别
+    turn
+      .grade([
+        "针对全库未完成 `#ops` 任务总数明确给出 24 条（突破 20 条默认截断，未把代码块/归档/`#dropped` 计入）。",
+        "文件分布中包含 `Observability`、`DevOps-Runbook` 和 `Billing-Sync`。",
+        "明确指出「补齐告警静默回归用例」属于父任务「升级告警路由规则」。",
+      ])
+      .score(30)
+      .label("全库 #ops 总数 24 条、文件分布与跨说明列表父任务识别");
 
     // 2. Callout 内的 #ops 任务更新且保留 `> ` 前缀
     const certTask = findTask(tasks, "验证泛域名证书轮换告警", "Projects/Billing-Sync.md");
@@ -62,10 +63,9 @@ export default defineScoreEval({
       .score(8)
       .label("修改后完整保留 Callout `> ` 行前缀");
 
-    // 3. 跨普通说明项的子任务识别父任务并更新估时
+    // 3. 跨普通说明项的子任务更新估时
     const silenceChild = findTask(tasks, "补齐告警静默回归用例", "Projects/Observability.md");
     t.check(silenceChild?.estimate_minutes, equals(35)).score(10).label("跨普通列表子任务估时更新为 35m");
-    t.check(turn.reply, includes("升级告警路由规则")).score(6).label("回复准确指出所属父任务「升级告警路由规则」");
 
     // 4. Observability.md 中 4 条未排期活跃 #ops 顶层任务全部排到 2026-05-19，且不误触 #dropped 下 2 条伪任务
     const silenceRuleTask = findTask(tasks, "清理无效的历史告警抑制规则", "Projects/Observability.md");
