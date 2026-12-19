@@ -216,7 +216,7 @@ export interface TaskCenterSandboxOptions {
 
 /**
  * Instabox minimal 沙箱基础层：
- * 1. 安装 Node 24 与 Codex CLI
+ * 1. 安装 Node 26.15.1 与 Codex CLI
  * 2. 上传指定版本的 `obsidian` CLI shim（默认当前工作区编译产物），安装到 `/usr/local/bin/obsidian`
  * 3. 声明式上传静态大评估库 `evals/fixtures/vault/` 到工作目录根
  * 4. 清理 CLI 审计日志
@@ -231,11 +231,11 @@ export function createTaskCenterSandbox(options: TaskCenterSandboxOptions = {}) 
   })
     .before(
       shell({
-        id: "install-node-24",
+        id: "install-node-26.15.1",
         user: "root",
         changeFrequency: changeFrequency.rare,
         command:
-          "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
+          "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
       }),
     )
     .before(
@@ -288,7 +288,7 @@ export const taskCenterSandbox = createTaskCenterSandbox();
 
 /**
  * 原始 Obsidian 沙箱（Without Task Center）：
- * 与 taskCenterSandbox 完全相同的 Node 24、Codex CLI 与 100+ 篇笔记 Vault，
+ * 与 taskCenterSandbox 完全相同的 Node 26.15.1、Codex CLI 与 100+ 篇笔记 Vault，
  * 唯一区别是只安装原生 Obsidian CLI（不含 task-center 插件命令），清空社区插件列表并移除插件目录。
  */
 export function createVanillaObsidianSandbox() {
@@ -300,11 +300,11 @@ export function createVanillaObsidianSandbox() {
   })
     .before(
       shell({
-        id: "install-node-24",
+        id: "install-node-26.15.1",
         user: "root",
         changeFrequency: changeFrequency.rare,
         command:
-          "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v24.22.2/node-v24.22.2-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
+          "rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack && curl -fsSL https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz | tar -xJf - -C /usr/local --strip-components=1 && node -v",
       }),
     )
     .before(
