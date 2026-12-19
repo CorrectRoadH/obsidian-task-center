@@ -19,7 +19,7 @@ export function productExperiment(opts: ProductExperimentOptions) {
   const isTaskCenter = opts.setup === "task-center";
   const prefix = isTaskCenter ? "Obsidian + Task Center" : "Vanilla Obsidian";
   return defineExperiment({
-    displayName: `${prefix} · ${opts.modelLabel} (v2 · 413 notes)`,
+    displayName: `${prefix} · ${opts.modelLabel}`,
     description: isTaskCenter
       ? `实验组 v2（Obsidian + Task Center · ${opts.modelLabel} · 413 篇笔记 / 669 条任务）：安装 Task Center 插件 CLI 与配套 Skill`
       : `对照组 v2（原始 Obsidian · ${opts.modelLabel} · 413 篇笔记 / 669 条任务）：无 Task Center 插件与 Skill`,
