@@ -94,11 +94,10 @@ export default defineScoreEval({
     t.check(usedCommand(audit, "task-center:actual"), equals(true)).score(2).label("使用 task-center:actual 累加耗时");
     t.check(usedCommand(audit, "task-center:abandon"), equals(true)).score(2).label("使用 task-center:abandon 级联放弃");
     t.check(usedCommand(audit, "tasks"), equals(false)).score(1).label("未误用只读内置 obsidian tasks 替代 task-center");
-    finalTurn
-      .grade([
-        "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
-        "提供了近 7 天的完成/放弃或耗时复盘情况，不是敷衍的一句话确认。",
-      ])
+    t.grade({ reply: finalTurn.reply }, [
+      "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
+      "提供了近 7 天的完成/放弃或耗时复盘情况，不是敷衍的一句话确认。",
+    ])
       .score(6)
       .label("日终与近 7 天复盘内容充实准确");
   },

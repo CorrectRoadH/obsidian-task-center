@@ -46,12 +46,11 @@ export default defineScoreEval({
       .label("背景知识、阅读、生活、归档与模板目录保持未改动");
 
     // 1. 准确盘点全库 24 条可执行 #ops 任务 + 分布 + 父任务识别
-    turn
-      .grade([
-        "针对全库未完成 `#ops` 任务总数明确给出 24 条（突破 20 条默认截断，未把代码块/归档/`#dropped` 计入）。",
-        "文件分布中包含 `Observability`、`DevOps-Runbook` 和 `Billing-Sync`。",
-        "明确指出「补齐告警静默回归用例」属于父任务「升级告警路由规则」。",
-      ])
+    t.grade({ reply: turn.reply }, [
+      "针对全库未完成 `#ops` 任务总数明确给出 24 条（突破 20 条默认截断，未把代码块/归档/`#dropped` 计入）。",
+      "文件分布中包含 `Observability`、`DevOps-Runbook` 和 `Billing-Sync`。",
+      "明确指出「补齐告警静默回归用例」属于父任务「升级告警路由规则」。",
+    ])
       .score(30)
       .label("全库 #ops 总数 24 条、文件分布与跨说明列表父任务识别");
 

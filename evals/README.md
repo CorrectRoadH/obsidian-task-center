@@ -55,8 +55,8 @@ ai-key cf-access test --env .env
 
 ```sh
 ai-key magpie create obsidian-task-center-eval \
-  --cost-week 30 \
-  --models codex/gpt-6.3-astra,codex/gpt-6-luna,group/deepseek-v4-1-flash,auto/muse-ember-1.1,devin/swe-2-1 \
+  --cost-week 50 \
+  --models codex/gpt-6.3-astra,codex/gpt-6-luna,group/deepseek-v4-1-flash,auto/muse-ember-1.1,devin/swe-2-1,google-vertex-global/gemini-helium \
   --alias gpt-6.3-astra=codex/gpt-6.3-astra \
   --alias gpt-6-luna=codex/gpt-6-luna \
   --alias deepseek-v4.1-flash=group/deepseek-v4-1-flash \

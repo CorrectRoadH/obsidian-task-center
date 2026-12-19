@@ -96,8 +96,7 @@ export default defineScoreEval({
       .score(3)
       .label("正确排除带 #waiting 的任务");
 
-    finalTurn
-      .grade(["明确汇报「发布作战室」中「高优待办」命中总数为 21 条。"])
+    t.grade({ reply: finalTurn.reply }, ["明确汇报「发布作战室」中「高优待办」命中总数为 21 条。"])
       .score(4)
       .label("回复准确汇报高优待办命中总数 21");
 

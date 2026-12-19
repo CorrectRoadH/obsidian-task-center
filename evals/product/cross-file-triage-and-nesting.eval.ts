@@ -1,21 +1,21 @@
 import { defineScoreEval } from "niceeval";
 import { parseVaultSnapshotHost, VAULT_SNAPSHOT_SHELL_CMD } from "../_lib/host-grader.ts";
 import { evaluateNamedChecks, processRatio } from "../_lib/scoring.ts";
-import { projectDeliveryUser } from "../_lib/users.ts";
 import { findTask, UNRELATED_VAULT_DIRS } from "../_lib/vault.ts";
 
 export default defineScoreEval({
   description:
-    "v2 跨 5 文件深度子树收拢（含 TAB 缩进文件）与层级标签精简（413 篇笔记）：收拢 5 处未排期 #mobile 顶层任务连同 3 组孙子任务，排除已排期/归档干扰",
-  tags: ["product", "v2", "nesting", "cross-file", "tags", "simulated-user", "large-vault"],
+    "v2 跨 5 文件深度子树收拢（含 TAB 缩进文件）与层级标签精简（413 篇笔记）：两轮自然指令收拢 5 处未排期 #mobile 顶层任务连同 3 组孙子任务、精简标签并补建子任务",
+  tags: ["product", "v2", "nesting", "cross-file", "tags", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const user = t.user(projectDeliveryUser);
     await t.send(
-      "今天是 2026-05-15，帮我整理下移动端 2.0：把散在别处还没排期的 `#mobile` 顶层任务收拢到「移动端 2.0 改版」下，顺手精简它的重复标签、补两条新子任务，今天日记再记条「预约体检」。细节不明确的地方直接问我。",
-      { user, maxReplies: 3 },
+      "今天是 2026-05-15，帮我整理移动端 2.0：把散在别处还没排期且仍在推进的 `#mobile` 顶层任务全收拢到「移动端 2.0 改版」下（保留原有子树和会议正文），并去掉它宽泛的 `#work` 只留 `#work/mobile`。",
+    );
+    await t.send(
+      "再在「移动端 2.0 改版」下补两条子任务：「编写移动端交互验收清单」（估时 45 分钟）和「提交 TestFlight 内测包」（截止 2026-05-25）；今天日记里再记条个人待办「预约体检」（`#personal`）。",
     );
 
     const snapshotRes = await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD);

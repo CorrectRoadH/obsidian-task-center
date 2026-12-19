@@ -71,7 +71,7 @@ Bring tasks from daily notes, meeting notes, and project pages together. Drag ca
 
 ## AI Agent Benchmarks
 
-Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obsidian vault across **8 multi-file workflows** (Codex CLI). Both setups receive the exact same vault, zero-spoiler natural-language prompts, and all-or-nothing outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
+Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obsidian vault across **8 natural multi-file workflows** (Codex CLI). Both setups receive the exact same vault, prompts, and host-side outcome rubric — comparing **Vanilla Obsidian** (raw Markdown + core Obsidian CLI) against **Obsidian + Task Center** (plugin CLI + companion Skill):
 
 <p align="center">
 <a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/product">
@@ -83,10 +83,13 @@ Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obs
 </a>
 </p>
 
-**Key findings:**
-- **+40 pts on low-cost models — matching a frontier model at 1/40 the cost (GPT-6 Luna)**: lifts GPT-6 Luna from **50.6% (1/8 pass)** to **90.6% (5/8 pass)** at **$0.0074/task**, matching Vanilla GPT-6.3 Astra (90.6% at $0.29/task).
-- **Higher accuracy, lower cost, faster runs on frontier models (GPT-6.3 Astra)**: lifts score from **90.6% (6/8 pass)** to **100.0% (8/8 pass)** while cutting cost **−6%** ($0.29 → $0.27) and wall time **−15%**.
-- **32% cheaper and more accurate (DeepSeek V4.1 Flash)**: lifts score from **71.9% (4/8)** to **77.5% (5/8)** while cutting cost per task **−32%** ($0.028 → $0.019) and requests **−29%**.
+| Model | Vanilla Obsidian | Obsidian + Task Center | Avg Cost / Task | Wall Time |
+| --- | --- | --- | --- | --- |
+| GPT-6.3 Astra | 92.1% (4/8 full) | **99.4%** (7/8 full) | $0.27 → $0.25 (-9%) | 17.4m → 16.9m (-3%) |
+| Gemini Helium | 92.7% (4/8 full) | **99.4%** (7/8 full) | — | 23.9m → 20.9m (-13%) |
+| SWE-2.1 | 84.0% (2/8 full) | **96.1%** (5/8 full) | — | 24.7m → 22.1m (-11%) |
+| DeepSeek V4.1 Flash | 76.6% (1/8 full) | **86.0%** (4/8 full) | $0.030 → $0.028 (-6%) | 19.6m → 18.2m (-7%) |
+| GPT-6 Luna | 78.9% (1/8 full) | **98.3%** (6/8 full) | $0.0073 → $0.0088 (+20%) | 21.3m → 19.8m (-7%) |
 
 <details>
 <summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>

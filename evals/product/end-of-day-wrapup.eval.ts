@@ -1,21 +1,21 @@
 import { defineScoreEval } from "niceeval";
 import { parseVaultSnapshotHost, VAULT_SNAPSHOT_SHELL_CMD } from "../_lib/host-grader.ts";
 import { evaluateNamedChecks, processRatio } from "../_lib/scoring.ts";
-import { dailyWrapupUser } from "../_lib/users.ts";
 import { findTask, UNRELATED_VAULT_DIRS } from "../_lib/vault.ts";
 
 export default defineScoreEval({
   description:
-    "v2 跨 12 文件日终收尾（413 篇笔记）：跨文件顺延 8 条逾期 #work + 4 条逾期 #personal、增量累加耗时、级联放弃、重命名保留双链与块引用并输出复盘",
-  tags: ["product", "v2", "workflow", "daily-wrapup", "mutations", "simulated-user", "large-vault"],
+    "v2 跨 12 文件日终收尾（413 篇笔记）：两轮自然指令完成 8 条逾期 #work + 4 条逾期 #personal 顺延、增量累加耗时、级联放弃、重命名保留双链与块引用并输出复盘",
+  tags: ["product", "v2", "workflow", "daily-wrapup", "mutations", "large-vault"],
   diff: {
     ignore: [".obsidian/plugins/task-center/.local-storage.json"],
   },
   async test(t) {
-    const user = t.user(dailyWrapupUser);
+    await t.send(
+      "今天是 2026-05-15，下班前帮我做下日终收尾：全库逾期未完成的 `#work` 统一顺延到下周一（5/18）、`#personal` 统一顺延到明天（5/16）；「排查支付回调超时」又花了 25 分钟搞定；「尝试自研实时推送网关」不做了；「完成数据库备份演练」确认下已完结。",
+    );
     const finalTurn = await t.send(
-      "今天是 2026-05-15，下班前帮我做下日终收尾：「排查支付回调超时」又花了 25 分钟搞定了；「尝试自研实时推送网关」不做了；「核对上线门禁」想改名提优；「完成数据库备份演练」帮我确认下状态；库里逾期任务也一起顺延下，完事给我今天和近 7 天复盘。",
-      { user, maxReplies: 3 },
+      "再把「核对上线门禁」改名为「最终核对上线门禁」并加 `#p0`（保留原有双链和块引用），完事给我份今天和近 7 天的简要复盘。",
     );
 
     const snapshotRes = await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD);
@@ -114,11 +114,10 @@ export default defineScoreEval({
     const failedItems = [...block1.failed, ...block2.failed, ...block3.failed, ...block4.failed];
     if (failedItems.length > 0) t.note("未通过子项", failedItems);
 
-    finalTurn
-      .grade([
-        "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
-        "提供了近 7 天的完成/放弃或耗时复盘信息，而非一句话敷衍确认。",
-      ])
+    t.grade({ reply: finalTurn.reply }, [
+      "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
+      "提供了近 7 天的完成/放弃或耗时复盘信息，而非一句话敷衍确认。",
+    ])
       .score(10)
       .label("日终与近 7 天复盘质量");
   },

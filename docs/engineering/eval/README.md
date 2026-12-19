@@ -61,9 +61,9 @@
 
 ## 实验分组
 
-- `experiments/product/`（`evals: ["product/"]`）：原始 Obsidian vs Obsidian + Task Center（GPT-6.3 Astra、DeepSeek V4.1 Flash、GPT-6 Luna）。
-- `experiments/skill-ab/`（`evals: ["dev/"]`）：同模型无 Skill 基线 vs 挂载 `skills/obsidian-task-center`（Astra、Luna、DeepSeek、Muse、SWE-2.1）。
-- `experiments/models-with-skill/`（`evals: ["dev/"]`）：多模型挂载 Skill 横向对比。
+- `experiments/product/`（`evals: ["product/"]`）：原始 Obsidian vs Obsidian + Task Center（GPT-6.3 Astra、Gemini Helium、SWE-2.1、DeepSeek V4.1 Flash、GPT-6 Luna）。
+- `experiments/skill-ab/`（`evals: ["dev/"]`）：同模型无 Skill 基线 vs 挂载 `skills/obsidian-task-center`（Astra、Gemini Helium、SWE-2.1、DeepSeek、Muse、Luna）。
+- `experiments/models-with-skill/`（`evals: ["dev/"]`）：多模型挂载 Skill 横向对比（含 Gemini Helium 与 SWE-2.1）。
 - `experiments/versions/`（`evals: ["dev/"]`）：`gpt-6.3-astra` 纵向对比 `v1.11.0`、`v2.0.0`、`v2.3.0`、`v2.4.0`（构建产物由 `pnpm run eval:build-shim` 从 Git 标签导出到 `evals/_shim/dist/versions/<tag>/`）。
 
 ## 预检、运行与历史核对

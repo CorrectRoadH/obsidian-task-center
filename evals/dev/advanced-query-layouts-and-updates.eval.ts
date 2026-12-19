@@ -135,8 +135,7 @@ export default defineScoreEval({
     t.check(todayAreaCount, equals(3)).score(3).label("preset-today 保留原本 3 个区域");
     t.check(unschedLimit, equals(5)).score(6).label("preset-today 未排期推荐区 limit 已更新为 5");
 
-    turn1
-      .grade(["明确汇报「运维值班看板」中「待排期运维池」命中总数为 9 条。"])
+    t.grade({ reply: turn1.reply }, ["明确汇报「运维值班看板」中「待排期运维池」命中总数为 9 条。"])
       .score(3)
       .label("回复准确汇报待排期运维池命中 9 条");
     t.check(usedCommand(audit, "task-center:query-update"), equals(true)).score(2).label("使用 task-center:query-update 热更新内置视图");

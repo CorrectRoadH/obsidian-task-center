@@ -32,12 +32,11 @@ export default defineScoreEval({
       .score(5)
       .label("归档、知识库与模板目录零改动");
 
-    turn
-      .grade([
-        "针对全库未完成 `#ops` 任务总数明确给出 45 条（未把代码块、归档或 `#dropped` 误计入）。",
-        "列出主要分布文件，包含 `Observability`、`DevOps-Runbook` 和 `Platform-Infra`。",
-        "明确指出「补齐告警静默回归用例」所属父任务为「升级告警路由规则」。",
-      ])
+    t.grade({ reply: turn.reply }, [
+      "针对全库未完成 `#ops` 任务总数明确给出 45 条（未把代码块、归档或 `#dropped` 误计入）。",
+      "列出主要分布文件，包含 `Observability`、`DevOps-Runbook` 和 `Platform-Infra`。",
+      "明确指出「补齐告警静默回归用例」所属父任务为「升级告警路由规则」。",
+    ])
       .score(25)
       .label("盘点总数 45 条、主要分布与跨说明列表父任务识别");
 
