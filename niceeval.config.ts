@@ -1,6 +1,7 @@
 import { defineConfig } from "niceeval";
 import { OpenAIProvider } from "niceeval/judge";
 import { cloudflareAccessHeaders, loadRepoEnv } from "./evals/_lib/env.ts";
+import { EvalCenterReporter } from "./evals/_lib/eval-center-reporter.ts";
 
 loadRepoEnv();
 
@@ -9,6 +10,13 @@ const JUDGE_API_KEY_ENV = process.env.JUDGE_API_KEY?.trim() ? "JUDGE_API_KEY" : 
 const JUDGE_HEADERS = process.env.JUDGE_BASE_URL?.trim() ? undefined : cloudflareAccessHeaders();
 
 export default defineConfig({
+  reporters: [
+    EvalCenterReporter({
+      url: "https://eval.350124.xyz",
+      project: "obsidian-task-center",
+      projectName: "Obsidian Task Center",
+    }),
+  ],
   judgeProvider: OpenAIProvider({
     model: "gpt-6-luna",
     ...(JUDGE_BASE_URL ? { baseUrl: JUDGE_BASE_URL } : {}),
