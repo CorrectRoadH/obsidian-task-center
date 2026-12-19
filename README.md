@@ -86,8 +86,8 @@ Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obs
 | Model | Vanilla Obsidian | Obsidian + Task Center | Avg Cost / Task | Wall Time |
 | --- | --- | --- | --- | --- |
 | GPT-6.3 Astra | 92.1% (4/8 full) | **99.4%** (7/8 full) | $0.27 → $0.25 (-9%) | 17.4m → 16.9m (-3%) |
-| Gemini Helium | 92.7% (4/8 full) | **99.4%** (7/8 full) | — | 23.9m → 20.9m (-13%) |
-| SWE-2.1 | 84.0% (2/8 full) | **96.1%** (5/8 full) | — | 24.7m → 22.1m (-11%) |
+| Gemini Helium | 92.7% (4/8 full) | **99.4%** (7/8 full) | $0.29 → $0.24 (-17%) | 23.9m → 20.9m (-13%) |
+| SWE-2.1 | 84.0% (2/8 full) | **96.1%** (5/8 full) | $0.13 → $0.12 (-9%) | 24.7m → 22.1m (-11%) |
 | DeepSeek V4.1 Flash | 76.6% (1/8 full) | **86.0%** (4/8 full) | $0.030 → $0.028 (-6%) | 19.6m → 18.2m (-7%) |
 | GPT-6 Luna | 78.9% (1/8 full) | **98.3%** (6/8 full) | $0.0073 → $0.0088 (+20%) | 21.3m → 19.8m (-7%) |
 

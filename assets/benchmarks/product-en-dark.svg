@@ -19,7 +19,7 @@
   <line x1="690.0" y1="164" x2="690.0" y2="474" stroke="#2c2c29" stroke-width="1"/>
   <text x="690.0" y="496" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#9a9894">100%</text>
   <text x="56" y="192.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#f5f5f4">Gemini Helium</text>
-  <text x="56" y="209.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#9a9894">20.9m (−13% time)</text>
+  <text x="56" y="209.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#9a9894">$0.24/task · −13% time</text>
   <line x1="605.4" y1="195.0" x2="682.8" y2="195.0" stroke="#2dd4bf" stroke-width="4" stroke-linecap="round"/>
   <circle cx="605.4" cy="195.0" r="5.5" fill="#070707" stroke="#2dd4bf" stroke-width="2.4"/>
   <circle cx="682.8" cy="195.0" r="6.5" fill="#2dd4bf" stroke="#070707" stroke-width="2"/>
@@ -46,7 +46,7 @@
   <text x="804" y="323.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#9b7df2">+19.3%</text>
   <line x1="52" y1="350.0" x2="808" y2="350.0" stroke="#1b1b19" stroke-width="1"/>
   <text x="56" y="378.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#f5f5f4">SWE-2.1</text>
-  <text x="56" y="395.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#9a9894">22.1m (−11% time)</text>
+  <text x="56" y="395.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#9a9894">$0.12/task · −11% time</text>
   <line x1="505.6" y1="381.0" x2="644.4" y2="381.0" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/>
   <circle cx="505.6" cy="381.0" r="5.5" fill="#070707" stroke="#fb7185" stroke-width="2.4"/>
   <circle cx="644.4" cy="381.0" r="6.5" fill="#fb7185" stroke="#070707" stroke-width="2"/>
