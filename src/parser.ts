@@ -1,4 +1,4 @@
-import { App, TFile, ListItemCache, CachedMetadata } from "obsidian";
+import type { App, TFile, ListItemCache, CachedMetadata } from "obsidian";
 import { ParsedTask, TaskStatus } from "./types";
 import { extractMarkdownTags, stripMarkdownTags } from "./tags";
 

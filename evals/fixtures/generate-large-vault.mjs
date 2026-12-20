@@ -3,7 +3,7 @@
  * 确定性扩展评估 Obsidian Vault（在基础 106 篇笔记之上扩展至 ~450 篇笔记 / ~950+ 条任务）。
  * 仅供 Product Benchmark v2 使用，不改动仓库内基础 fixtures/vault。
  *
- * 用法：node evals/_lib/generate-large-vault.mjs <vaultDir>
+ * 用法：node evals/fixtures/generate-large-vault.mjs <vaultDir>
  */
 import fs from "node:fs";
 import path from "node:path";

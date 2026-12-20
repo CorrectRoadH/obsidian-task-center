@@ -1,8 +1,21 @@
-import { productExperiment } from "../../evals/_lib/experiments.ts";
+import { defineExperiment } from "niceeval";
+import { codexAgent } from "niceeval/adapter";
+import { CODEX_VERSION, vanillaObsidianLargeSandbox } from "../../evals/sandbox.ts";
 
-export default productExperiment({
-  setup: "vanilla-obsidian",
+export default defineExperiment({
+  displayName: "Vanilla Obsidian · GPT-6 Luna",
+  description: "对照组（真实原始 Obsidian · GPT-6 Luna · 413 篇笔记 / 669 条任务）：无 Task Center 插件与 Skill",
+  adapter: codexAgent({ version: CODEX_VERSION }),
   model: "gpt-6-luna",
-  modelLabel: "GPT-6 Luna",
   reasoningEffort: "medium",
+  attempts: 1,
+  evals: ["product/"],
+  flags: { product: "vanilla-obsidian", suite: "v2-large" },
+  labels: {
+    study: "product-benchmark-v2",
+    agent: "codex",
+    model: "gpt-6-luna",
+    setup: "vanilla-obsidian",
+  },
+  sandbox: vanillaObsidianLargeSandbox,
 });

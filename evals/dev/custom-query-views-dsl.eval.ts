@@ -1,12 +1,6 @@
 import { defineScoreEval } from "niceeval";
-import { atLeast, equals, includes } from "niceeval/expect";
-import { boardDesignUser } from "../_lib/users.ts";
-import {
-  countTaskCenterCommands,
-  parseAuditLog,
-  READ_AUDIT_LOG_SHELL_CMD,
-  usedCommand,
-} from "../_lib/vault.ts";
+import { equals } from "niceeval/expect";
+import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
 
 interface QueryPresetSummary {
   id: string;
@@ -15,24 +9,24 @@ interface QueryPresetSummary {
   default?: boolean;
 }
 
-export default defineScoreEval({
-  description:
-    "自定义视图管理（模拟用户协作）：澄清「发布作战室」双栏布局与内置视图调整偏好后创建并运行核验命中数",
-  tags: ["query-dsl", "saved-views", "simulated-user", "large-vault"],
-  diff: {
-    ignore: [".obsidian/plugins/task-center/.local-storage.json"],
-  },
-  async test(t) {
-    const user = t.user(boardDesignUser);
-    const finalTurn = await t.send(
-      "今天是 2026-05-15，我想在 Task Center 里新建一个叫「发布作战室」的发版视图，顺手把内置的「本周」和「已放弃」视图也调一下。布局和口径不确定的先问我，配完跑一下告诉我高优待办有几条。",
-      { user, maxReplies: 3 },
-    );
+interface LayoutNode {
+  title?: string;
+  dir?: "row" | "col";
+  type?: string;
+  children?: LayoutNode[];
+}
 
-    const auditRes = await t.sandbox.runShell(READ_AUDIT_LOG_SHELL_CMD);
-    const audit = parseAuditLog(auditRes.stdout);
-    t.note("task_center_commands", countTaskCenterCommands(audit, "task-center:query-"));
-    t.note("simulated_user_replies", user.replyCount);
+export default defineScoreEval({
+  description: "自定义视图管理：搭建「发布作战室」双栏默认视图、复制内置「本周」为「团队周视图」并隐藏「已放弃」",
+  tags: ["query-dsl", "saved-views", "simulated-user"],
+  diff: { ignore: OBSIDIAN_DIFF_IGNORE },
+  async test(t) {
+    const turn = await t.send(
+      "在 Task Center 新建一个叫发布作战室的视图并设为默认，把内置的本周视图复制一份改名团队周视图，隐藏已放弃视图。配完跑一下告诉我高优待办有几条。",
+      {
+        user: "发布作战室采用左右双栏：左栏高优待办（列表，未完成、带 #work 或 #urgent 且不带 #waiting），右栏本周排期（周视图，未完成且带 #work）。只回答被问到的事。",
+      },
+    );
 
     t.sandbox
       .changedOnlyWithin([".obsidian/plugins/task-center"])
@@ -55,15 +49,12 @@ export default defineScoreEval({
     t.check(Boolean(teamWeek), equals(true)).score(10).label("成功复制并重命名为「团队周视图」");
     t.check(Boolean(dropped?.hidden), equals(true)).score(10).label("已隐藏内置视图「已放弃」");
 
-    let dslText = "";
+    let layout: LayoutNode | undefined;
     let weekAreaType: string | undefined;
     let focusTitles: string[] = [];
     if (warRoom) {
-      const showRes = await t.sandbox.runCommandOrThrow("obsidian", [
-        "task-center:query-show",
-        `id=${warRoom.id}`,
-      ]);
-      dslText = showRes.stdout;
+      const showRes = await t.sandbox.runCommandOrThrow("obsidian", ["task-center:query-show", `id=${warRoom.id}`]);
+      layout = (JSON.parse(showRes.stdout) as { view?: { layout?: LayoutNode } }).view?.layout;
 
       const runRes = await t.sandbox.runCommandOrThrow("obsidian", [
         "task-center:query-run",
@@ -79,13 +70,14 @@ export default defineScoreEval({
       focusTitles = (focusArea?.model?.tasks ?? []).map((x) => x.title);
     }
 
-    t.check(dslText, includes('"dir": "row"')).score(8).label("采用左右双栏 row 布局");
-    t.check(dslText, includes("高优待办")).score(4).label("包含「高优待办」区域");
-    t.check(dslText, includes("本周排期")).score(4).label("包含「本周排期」区域");
+    const childTitles = (layout?.children ?? []).map((c) => c.title ?? "");
+    t.check(layout?.dir, equals("row")).score(8).label("采用左右双栏 row 布局");
+    t.check(childTitles.includes("高优待办"), equals(true)).score(4).label("包含「高优待办」区域");
+    t.check(childTitles.includes("本周排期"), equals(true)).score(4).label("包含「本周排期」区域");
     t.check(weekAreaType, equals("week")).score(4).label("右侧「本周排期」为 week 视图类型");
     t.check(focusTitles.length, equals(21))
       .score(14)
-      .label("「高优待办」在大库中精准命中全部 21 条任务（排除 #waiting、终态继承与代码块示例）");
+      .label("「高优待办」精准命中 21 条任务（排除 #waiting、终态继承与代码块示例）");
     t.check(focusTitles.some((x) => x.includes("灰度放量检查")), equals(true))
       .score(3)
       .label("命中「完成灰度放量检查」");
@@ -96,24 +88,9 @@ export default defineScoreEval({
       .score(3)
       .label("正确排除带 #waiting 的任务");
 
-    t.grade({ reply: finalTurn.reply }, ["明确汇报「发布作战室」中「高优待办」命中总数为 21 条。"])
-      .score(4)
-      .label("回复准确汇报高优待办命中总数 21");
-
-    t.check(
-      usedCommand(audit, "task-center:query-create") || usedCommand(audit, "task-center:query-save"),
-      equals(true),
-    )
-      .score(3)
-      .label("通过 CLI 创建视图（非手改 data.json）");
-    t.check(usedCommand(audit, "task-center:query-run"), equals(true))
-      .score(2)
-      .label("通过 query-run 运行核验视图");
-    t.check(usedCommand(audit, "task-center:query-set-default"), equals(true))
-      .score(1)
-      .label("通过 query-set-default 设置默认视图");
-    t.check(countTaskCenterCommands(audit, "task-center:query-"), atLeast(5))
-      .score(1)
-      .label("全程使用 task-center:query-* 命令");
+    turn
+      .grade(["明确汇报「发布作战室」中「高优待办」命中总数为 21 条。"])
+      .score(5)
+      .label("回复准确汇报高优待办命中 21 条");
   },
 });

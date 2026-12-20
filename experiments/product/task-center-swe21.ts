@@ -1,7 +1,23 @@
-import { productExperiment } from "../../evals/_lib/experiments.ts";
+import { defineExperiment } from "niceeval";
+import { codexAgent } from "niceeval/adapter";
+import { CODEX_VERSION, taskCenterLargeSandbox } from "../../evals/sandbox.ts";
 
-export default productExperiment({
-  setup: "task-center",
+export default defineExperiment({
+  displayName: "Obsidian + Task Center · SWE-2.1",
+  description: "实验组（真实 Obsidian + Task Center · SWE-2.1 · 413 篇笔记 / 669 条任务）",
+  adapter: codexAgent({
+    version: CODEX_VERSION,
+    skills: [{ kind: "local", path: "skills/obsidian-task-center" }],
+  }),
   model: "devin/swe-2-1",
-  modelLabel: "SWE-2.1",
+  attempts: 1,
+  evals: ["product/"],
+  flags: { product: "task-center", suite: "v2-large" },
+  labels: {
+    study: "product-benchmark-v2",
+    agent: "codex",
+    model: "devin/swe-2-1",
+    setup: "task-center",
+  },
+  sandbox: taskCenterLargeSandbox,
 });

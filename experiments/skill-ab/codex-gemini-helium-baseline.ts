@@ -1,8 +1,20 @@
-import { devExperiment } from "../../evals/_lib/experiments.ts";
+import { defineExperiment } from "niceeval";
+import { codexAgent } from "niceeval/adapter";
+import { CODEX_VERSION, taskCenterSandbox } from "../../evals/sandbox.ts";
 
-export default devExperiment({
-  study: "skill-ab",
-  withSkill: false,
+export default defineExperiment({
+  displayName: "Codex Gemini Helium (no skill)",
+  description: "Codex CLI + Gemini Helium 不挂载 skill 对照组",
+  adapter: codexAgent({ version: CODEX_VERSION }),
   model: "google-vertex-global/gemini-helium",
-  modelLabel: "Gemini Helium",
+  attempts: 1,
+  evals: ["dev/"],
+  flags: { skill: false },
+  labels: {
+    study: "skill-ab",
+    agent: "codex",
+    model: "google-vertex-global/gemini-helium",
+    skill: "baseline",
+  },
+  sandbox: taskCenterSandbox,
 });

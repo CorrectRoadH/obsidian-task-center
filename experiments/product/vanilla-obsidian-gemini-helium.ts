@@ -1,7 +1,20 @@
-import { productExperiment } from "../../evals/_lib/experiments.ts";
+import { defineExperiment } from "niceeval";
+import { codexAgent } from "niceeval/adapter";
+import { CODEX_VERSION, vanillaObsidianLargeSandbox } from "../../evals/sandbox.ts";
 
-export default productExperiment({
-  setup: "vanilla-obsidian",
+export default defineExperiment({
+  displayName: "Vanilla Obsidian · Gemini Helium",
+  description: "对照组（真实原始 Obsidian · Gemini Helium · 413 篇笔记 / 669 条任务）：无 Task Center 插件与 Skill",
+  adapter: codexAgent({ version: CODEX_VERSION }),
   model: "google-vertex-global/gemini-helium",
-  modelLabel: "Gemini Helium",
+  attempts: 1,
+  evals: ["product/"],
+  flags: { product: "vanilla-obsidian", suite: "v2-large" },
+  labels: {
+    study: "product-benchmark-v2",
+    agent: "codex",
+    model: "google-vertex-global/gemini-helium",
+    setup: "vanilla-obsidian",
+  },
+  sandbox: vanillaObsidianLargeSandbox,
 });

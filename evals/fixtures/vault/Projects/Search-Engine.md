@@ -12,7 +12,7 @@ Sprint 20 聚焦搜索结果排序稳定性、登录态无感刷新与表格导�
 
 ## Sprint 20 待办
 
-- [ ] 修复登录态刷新竞态 #work ⏳ 2026-05-14 📅 2026-05-16 [estimate:: 60m]
+- [ ] 修复登录态刷新竞态 #work ⏳ 2026-05-14 📅 2026-05-15 [estimate:: 60m]
 - [ ] 评审搜索排序 PR #work ⏳ 2026-05-15 [estimate:: 45m]
 - [ ] 实现导出 CSV 功能 #work [estimate:: 75m]
 - [ ] 调研新图表库 #work [estimate:: 90m]

@@ -11,4 +11,3 @@ test/.compiled/
 .env
 .env.local
 .niceeval/
-evals/_shim/dist/

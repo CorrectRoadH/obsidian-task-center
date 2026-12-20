@@ -1,8 +1,24 @@
-import { productExperiment } from "../../evals/_lib/experiments.ts";
+import { defineExperiment } from "niceeval";
+import { codexAgent } from "niceeval/adapter";
+import { CODEX_VERSION, taskCenterLargeSandbox } from "../../evals/sandbox.ts";
 
-export default productExperiment({
-  setup: "task-center",
+export default defineExperiment({
+  displayName: "Obsidian + Task Center · GPT-6.3 Astra",
+  description: "实验组（真实 Obsidian + Task Center · GPT-6.3 Astra · 413 篇笔记 / 669 条任务）",
+  adapter: codexAgent({
+    version: CODEX_VERSION,
+    skills: [{ kind: "local", path: "skills/obsidian-task-center" }],
+  }),
   model: "gpt-6.3-astra",
-  modelLabel: "GPT-6.3 Astra",
   reasoningEffort: "medium",
+  attempts: 1,
+  evals: ["product/"],
+  flags: { product: "task-center", suite: "v2-large" },
+  labels: {
+    study: "product-benchmark-v2",
+    agent: "codex",
+    model: "gpt-6.3-astra",
+    setup: "task-center",
+  },
+  sandbox: taskCenterLargeSandbox,
 });
