@@ -26,3 +26,5 @@ node promo/render.mjs plan-week --at=3,8    # 只截指定秒数的静帧，用�
 产物：README 引用的 `screenshots/<短片>.{en,zh}.gif`，以及带声音的 `promo/out/<短片>.{en,zh}.mp4`（不提交）。
 
 片中的卡片文字、计数、笔记内容、字段顺序与命令返回取自插件在对应语言下的真实运行，命令返回有删减；Agent 的对话是编写的脚本。插件界面或 CLI 输出变化后，先实跑核对再改文案。
+
+`node promo/render.mjs /path/to/film.html` 渲染其他项目的自包含短片：动画 WebP 写在该文件旁边，MP4 写到 `promo/out/`。需要 `img2webp`（`brew install webp`）。
