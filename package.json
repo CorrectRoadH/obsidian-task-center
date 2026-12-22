@@ -1,6 +1,6 @@
 {
   "name": "obsidian-task-center",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "AI-ready task board with day/week/month views, natural-language Quick Add, task trees, mobile gestures, and CLI commands over plain markdown.",
   "main": "main.js",
   "packageManager": "pnpm@10.34.10",
