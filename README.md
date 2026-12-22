@@ -159,6 +159,8 @@ Any tags, inline fields, wikilinks, or block IDs the plugin does not manage are 
 
 ## CLI for AI agents
 
+![Asked to plan the to-dos from a client meeting, an AI agent picks out your own action items, schedules them on the week board and writes them back to the meeting note](screenshots/meeting-notes.en.gif)
+
 Task Center registers commands under Obsidian's built-in CLI (desktop only, requires Obsidian 1.12.2+ with CLI enabled). Both text (default, grep-friendly) and `format=json` outputs are supported.
 
 ```bash

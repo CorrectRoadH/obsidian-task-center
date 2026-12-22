@@ -1,4 +1,4 @@
-// node promo/render.mjs [plan-week] [safe-notes] [en] [zh] [--at=1.5,8]   see promo/README.md
+// node promo/render.mjs [plan-week] [meeting-notes] [safe-notes] [en] [zh] [--at=1.5,8]   see promo/README.md
 import { spawn, execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +10,7 @@ import { soundtrack } from "./audio.mjs";
 const run = promisify(execFile), here = import.meta.dirname, out = join(here, "out"), FPS = 60, PAGES = 3;
 const args = process.argv.slice(2), stills = args.find((a) => a.startsWith("--at="))?.slice(5).split(",").map(Number);
 const picked = args.filter((a) => a === "en" || a === "zh"), langs = picked.length ? picked : ["en", "zh"];
-const all = ["plan-week", "safe-notes"], named = args.filter((a) => all.includes(a)), films = named.length ? named : all;
+const all = ["plan-week", "meeting-notes", "safe-notes"], named = args.filter((a) => all.includes(a)), films = named.length ? named : all;
 const chromePath = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const tmp = mkdtempSync(join(tmpdir(), "task-center-promo-"));
 mkdirSync(out, { recursive: true });

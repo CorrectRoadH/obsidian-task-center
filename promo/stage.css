@@ -1,8 +1,8 @@
 *{box-sizing:border-box;margin:0}
 body{width:1920px;height:1080px;overflow:hidden;background:#131314;color:#dadada;font-family:"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
-.h{position:absolute;left:80px;top:70px;font-size:84px;font-weight:650;letter-spacing:-2.6px;line-height:1.15;color:#f4f4f5;white-space:nowrap;will-change:transform}
+.h{position:absolute;left:44px;top:66px;font-size:84px;font-weight:650;letter-spacing:-2.6px;line-height:1.15;color:#f4f4f5;white-space:nowrap;will-change:transform}
 :lang(zh) .h{letter-spacing:0}
-.win{position:absolute;top:214px;height:806px;border:1px solid #363636;border-radius:18px;overflow:hidden}
+.win{position:absolute;top:200px;height:840px;border:1px solid #363636;border-radius:18px;overflow:hidden}
 .bar{height:52px;border-bottom:1px solid #303030;padding:14px 24px;font-size:19px;color:#a0a0a6}
 .mono{font-family:"SF Mono",ui-monospace,Menlo,"PingFang SC",monospace}
 .dow{position:absolute;top:20px;font-size:22px;font-weight:600;white-space:nowrap}.dow b{display:inline-block;margin-left:8px;min-width:38px;text-align:center;border-radius:10px;padding:3px 5px;font-weight:600}
@@ -14,3 +14,12 @@ body{width:1920px;height:1080px;overflow:hidden;background:#131314;color:#dadada
 #end div{position:absolute;left:0;width:1920px;text-align:center}
 #e1{top:372px;font-size:112px;font-weight:650;letter-spacing:-3.8px;line-height:1.12;color:#f4f4f5}:lang(zh) #e1{letter-spacing:0}
 #e2{top:660px;font-size:38px;font-weight:600}#e3{top:722px;font-size:28px;color:#a0a0a6}
+/* Obsidian takes 70% and the agent 30%. The board is drawn on a 1160-unit grid and scaled up to fill its window. */
+.split #ob{left:40px;width:1278px;background:#1e1e1e}.split #board{position:absolute;left:0;top:52px;width:1160px;height:0;transform:scale(1.1);transform-origin:0 0;z-index:2}.split .card{width:220px}
+#cc{left:1334px;width:546px;background:#18181a}
+#scr{position:absolute;left:0;top:52px;right:0;bottom:84px;overflow:hidden}
+#log{position:absolute;left:18px;right:12px;top:18px;font-size:17px;letter-spacing:-.2px;line-height:1.5;white-space:pre-wrap;word-break:break-word;will-change:transform}
+#log>div{padding-bottom:14px;position:relative;padding-left:22px}#log em{position:absolute;left:0;font-style:normal}
+.u{color:#fff}.r{color:#85858b}.a{color:#ececee}.c{color:#c9c9cd}.c b{color:#fff}.nb{white-space:nowrap}
+#inp{position:absolute;left:14px;right:14px;bottom:14px;height:58px;border-top:1px solid #48484d;border-bottom:1px solid #48484d;padding:15px 6px;font-size:17px;letter-spacing:-.2px;white-space:nowrap;color:#fff}
+#caret{display:inline-block;width:10px;height:21px;background:#dadada;vertical-align:-4px;margin-left:2px}

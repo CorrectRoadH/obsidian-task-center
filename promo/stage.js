@@ -8,6 +8,17 @@ const edge=g=>`rgb(${L(54,138,g)},${L(54,108,g)},${L(54,240,g)})`;
 const el={},card=(id,[title,meta],cls='')=>{const e=document.createElement('div');e.className='card '+cls;e.id=id;e.innerHTML=`<i></i><div class="t">${title}</div><div class="m">${meta}</div>`;$('#board').append(e);el[id]=e};
 const put=(id,x,y,{o=1,g=0,z=1,s=1,lift=0}={})=>{const e=el[id];e.style.opacity=o;e.style.zIndex=z;e.style.borderColor=edge(g);e.style.boxShadow=lift>.01?`0 ${16*lift}px ${38*lift}px rgba(0,0,0,${.5*lift})`:'none';e.style.transform=`translate(${x}px,${y}px) scale(${s})`};
 const week=(days,cw)=>{$('#board').innerHTML=days.map((d,i)=>`<div class="bg" id="bg${i}" style="left:${i*cw}px;width:${cw}px"></div>${i?`<div class="ln" style="left:${i*cw}px"></div>`:''}<div class="dow ${i?'':'today'}" style="left:${i*cw+14}px">${d}<b>${11+i}</b></div><div class="st" id="st${i}" style="right:${(days.length-1-i)*cw+10}px"></div>`).join('')};
+// The agent window: the typed request, then log rows of [time, class, bullet, html].
+const bash=c=>`<b>Bash</b>(obsidian task-center:${c})`,nb=x=>`<span class="nb">${x}</span>`,call=(t,c,res)=>[[t-.15,'c','⏺',bash(c)],[t+.08,'r','⎿','ok  '+res]];
+function agent(ask,log){
+ document.body.insertAdjacentHTML('beforeend','<div id="cc" class="win"><div class="bar"><b style="color:#d97757">✻</b>&nbsp; Claude Code</div><div id="scr"><div id="log" class="mono"></div></div><div id="inp" class="mono">&gt; <span id="typed"></span><span id="caret"></span></div></div>');
+ log=[[1.6,'u','>',ask],...log];$('#log').innerHTML=log.map(x=>`<div class="${x[1]}"><em style="${x[1]=='c'?'color:#7fc99a':''}">${x[2]}</em>${x[3]}</div>`).join('');
+ const rows=[...$('#log').children],LH=rows.map(e=>e.offsetHeight),VH=$('#scr').offsetHeight-32;
+ return t=>{
+  let H=0;log.forEach((x,i)=>{rows[i].style.opacity=P(t,x[0],.18,out);H+=LH[i]*P(t,x[0]-.08,.34)});$('#log').style.transform=`translateY(${-Math.max(0,H-VH)}px)`;
+  $('#typed').textContent=t<1.6?ask.slice(0,Math.round(ask.length*C((t-.35)/1.05))):'';$('#caret').style.opacity=t<1.6||t*1.6%1<.55?1:0;
+ };
+}
 function stage({T,HEAD,CUT,DURATION,draw,score}){
  document.body.insertAdjacentHTML('beforeend',`<div id="heads">${T.heads.map(h=>`<div class="h">${h}</div>`).join('')}</div><div id="end"><div id="e1">${T.end}</div><div id="e2">Task Center for Obsidian</div><div id="e3">${T.foot}</div></div>`);
  window.DURATION=DURATION;window.SCORE=score;

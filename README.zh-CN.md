@@ -159,6 +159,8 @@
 
 ## 给 AI Agent 用的命令行
 
+![让 AI Agent 安排客户会里的待办，它挑出属于你的事，排进周看板，并写回会议记录](screenshots/meeting-notes.zh.gif)
+
 Task Center 将命令注册到 Obsidian 内置命令行（仅桌面端，需要 Obsidian 1.12.2+ 并开启 CLI）。默认输出适合人类阅读和 `grep` 的纯文本，加 `format=json` 输出结构化数据。
 
 ```bash

@@ -1,12 +1,12 @@
 <!doctype html><meta charset="utf-8"><title>Task Center promo</title>
 <link rel="stylesheet" href="stage.css"><script src="stage.js"></script>
 <style>
-#ob{left:80px;width:1760px;height:316px;background:#1e1e1e}#note{left:80px;top:554px;width:1760px;height:466px;background:#1b1b1d}
-#board{position:absolute;left:0;top:52px;width:1760px;height:264px}.ln,.bg{height:264px}.card{width:332px}
+#ob{left:40px;width:1840px;height:326px;background:#1e1e1e}#note{left:40px;top:542px;width:1840px;height:498px;background:#1b1b1d}
+#board{position:absolute;left:0;top:52px;width:1840px;height:274px}.ln,.bg{height:274px}.card{width:356px}
 #q .t{padding-right:48px}.lk{color:#a88bfa}#q .t .lk{text-decoration:underline}#cnt{position:absolute;right:16px;top:14px;font-size:18px;color:#b9b9be}
 .k{position:relative;margin:8px 0 0 -14px;padding-left:28px;font-size:18px;color:#e4e4e6}.k i{left:2px;top:4px;width:16px;height:16px}
 .ck{position:absolute;color:#7fc99a;font-weight:700;opacity:0}#q>.ck{left:14px;top:9px;font-size:22px}.k .ck{left:2px;top:-1px;font-size:18px}
-#src{padding:24px 30px;font-size:24px;line-height:61px;white-space:pre;color:#c9c9cd}#src b{color:#f4f4f5}
+#src{padding:22px 28px;font-size:25px;line-height:66px;white-space:pre;color:#c9c9cd}#src b{color:#f4f4f5}
 .f{color:#929298}.ch{display:inline-block;overflow:hidden;border-radius:7px;line-height:42px;vertical-align:middle}
 #ptr{position:absolute;left:0;top:0;z-index:20;width:34px;height:34px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
 </style>
@@ -25,7 +25,7 @@ zh:{heads:['拖一下，就改期','笔记里只改日期','其他内容原样�
  days:['周一','周二','周三','周四','周五'],path:'项目 / 晨星续约.md',
  q:['给 <span class="lk">晨星</span> 发报价','预估 45m &nbsp;晨星续约 &nbsp;#销售'],sub:'核对价目表',r:['约复盘会','晨星续约 &nbsp;#销售'],
  md:['# 晨星续约','来自 [[启动会]] 的记录。价格由**小安**确认。','给 [[晨星]] 发报价 #销售','核对价目表','约复盘会 #销售','> 预算已批到六月。']}}[lang];
-const DURATION=9.5,GRAB=.95,DROP=1.95,TICK=4.75,CUT=7.1,HEAD=[0,2.1,4.5,CUT],cw=352;
+const DURATION=9.5,GRAB=.95,DROP=1.95,TICK=4.75,CUT=7.1,HEAD=[0,2.1,4.5,CUT],cw=368;
 week(T.days,cw);$('#path').textContent=T.path;card('r',T.r);card('q',T.q);
 el.q.insertAdjacentHTML('beforeend',`<span id="cnt"></span><span class="ck">✓</span><div class="k"><i></i><span class="ck">✓</span>${T.sub}</div>`);
 const ink=s=>s.replace(/\[\[.*?\]\]|#[^\s#]+/g,m=>`<span class="lk">${m}</span>`).replace(/^# .*/,'<b>$&</b>').replace(/\*\*.*?\*\*/g,'<b>$&</b>');
@@ -34,15 +34,15 @@ const box='- [<span class="ch x"> </span>] ',fin='<span class="ch add"> [complet
 $('#src').innerHTML=[ink(T.md[0]),ink(T.md[1]),box+ink(T.md[2])+f(' [estimate:: 45m] [scheduled:: ')+'<span class="ch" id="d"></span>'+f(']')+fin+f(' ^quote'),'    '+box+ink(T.md[3])+fin,'- [ ] '+ink(T.md[4])+f(' [scheduled:: 2026-05-13]'),ink(T.md[5])].map(x=>`<div>${x}</div>`).join('');
 const adds=[...document.querySelectorAll('.add')],AW=adds.map(e=>e.offsetWidth),xs=document.querySelectorAll('.x'),rowsN=[...$('#src').children];
 const draw=t=>{
- const k=P(t,GRAB+.1,DROP-GRAB-.1),held=pulse(t,GRAB,DROP,.15,.2),x=L(cw+10,3*cw+10,k),y=72-Math.sin(k*Math.PI)*8+held*6,done=P(t,TICK,.22,out);
- put('r',2*cw+10,72);put('q',x,y,{z:6,g:Math.max(held,pulse(t,DROP,DROP+.7,.1)),lift:held,s:1+.03*held});
+ const k=P(t,GRAB+.1,DROP-GRAB-.1),held=pulse(t,GRAB,DROP,.15,.2),x=L(cw+6,3*cw+6,k),y=72-Math.sin(k*Math.PI)*8+held*6,done=P(t,TICK,.22,out);
+ put('r',2*cw+6,72);put('q',x,y,{z:6,g:Math.max(held,pulse(t,DROP,DROP+.7,.1)),lift:held,s:1+.03*held});
  $('#bg3').style.opacity=.16*pulse(t,GRAB+.55,DROP,.2,.3);
  ['','2 · 45m','1','2 · 45m',''].forEach((v,i)=>$('#st'+i).textContent=i==1?(t<DROP?v:''):i==3?(t<DROP?'':t<TICK?v:'1 · 45m'):i==2?'':v);
  $('#cnt').textContent=t<TICK?'0/1':'✓ 1/1';$('#cnt').style.color=t<TICK?'#b9b9be':'#7fc99a';
  el.q.querySelectorAll('i').forEach(e=>e.style.opacity=1-done);el.q.querySelectorAll('.ck').forEach(e=>{e.style.opacity=done;e.style.transform=`scale(${L(.4,1,done)})`});
  el.q.querySelectorAll('.t,.k').forEach(e=>e.style.color=done>.5?'#a0a0a6':'#e4e4e6');
  // Pointer: rests, grabs the card, carries it, then clicks its checkbox.
- const px=[1130,560],grip=[80+x+150,214+52+y+44],tickAt=[80+3*cw+10+25,214+52+72+28],near=P(t,.3,.6),go=P(t,TICK-.75,.65),press=pulse(t,TICK-.06,TICK+.06,.06,.12);
+ const px=[1130,500],grip=[40+x+150,200+52+y+44],tickAt=[40+3*cw+6+25,200+52+72+28],near=P(t,.3,.6),go=P(t,TICK-.75,.65),press=pulse(t,TICK-.06,TICK+.06,.06,.12);
  const at=[L(L(px[0],grip[0],near),tickAt[0],go),L(L(px[1],grip[1],near),tickAt[1],go)];
  $('#ptr').style.transform=`translate(${at[0]}px,${at[1]}px) scale(${1-.14*Math.max(held*.6,press)})`;$('#ptr').style.opacity=P(t,.1,.25)*(1-P(t,CUT-.1,.2));
  // The note: the written characters light up while the untouched text steps back.

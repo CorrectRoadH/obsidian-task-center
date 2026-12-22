@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><title>Task Center promo</title>
+<link rel="stylesheet" href="stage.css"><script src="stage.js"></script>
+<style>
+.ln,.bg{height:362px}
+#md{position:absolute;left:0;right:0;top:450px;bottom:0;border-top:1px solid #3a3a3a;background:#1b1b1d}
+#md .bar{height:46px;padding:11px 20px}#txt{padding:16px 24px;font-size:23px;line-height:1.5;color:#c9c9cd}
+#txt h1{font-size:29px;font-weight:650;color:#f4f4f5;line-height:1.3;margin-bottom:6px}#txt p{margin-bottom:12px}
+.p{border-radius:6px;padding:2px 3px;margin:0 -3px}.ln2{display:flex;align-items:center;height:42px;padding:0 6px;margin:0 -6px;border-radius:7px;white-space:nowrap;color:#e4e4e6;font-size:21px}
+.ln2 i{width:18px;height:18px;border:2px solid #8b8b90;border-radius:5px;margin-right:12px}.ln2 span{margin-left:12px;font-size:16.5px;color:#929298}
+#s0{background:#2a251c}#s0 .m b{color:#e0a04a;font-weight:600}
+</style>
+<body class="split">
+<div id="ob" class="win"><div class="bar">Obsidian / Task Center</div><div id="board"></div><div id="md"><div class="bar" id="path"></div><div id="txt"></div></div></div>
+<script>
+// Card text, command output, counts and the lines written to the note follow real runs of the plugin in each language.
+const T={
+en:{ask:'Plan my to-dos from the client sync.',heads:['Your meeting just ended.','Your agent finds what’s yours.','It plans each one into your week.','The tasks live in your meeting note.'],
+ end:'Meeting done.<br>Week planned.',foot:'Works with your AI agent. Free and open source.',days:['Mon','Tue','Wed','Thu','Fri'],
+ cards:{plan:['Plan the week','est 20m &nbsp;May 11'],dent:['Book dentist','est 10m &nbsp;May 11<br>#home'],rev:['Design review','est 2h &nbsp;May 11<br>#work'],prep:['Prep team offsite','est 1h30m &nbsp;May 11<br>#work']},
+ file:'Meetings/Client sync.md',q:x=>`"${x}"`,title:'Client sync',
+ text:'With Leo and Mia.</p><p><span class="p" id="p1">Leo needs the final quote by Friday.</span> <span class="p" id="p2">He also asked for a case study from a similar team.</span> <span class="p" id="p3">Mia will review the contract.</span> <span class="p" id="p0">Next call is Thursday, and I will walk through the roadmap.</span>',
+ tasks:[['Prepare the roadmap','<b>Due soon May 14</b><br>est 1h &nbsp;Client sync'],['Send Leo the final quote','Due May 15<br>est 45m &nbsp;Client sync'],['Find a case study for Leo','est 30m &nbsp;Client sync']],
+ list:'Daily/2026-05-11.md:L3  todo  Plan the week  20m\n… +3 lines',first:'I’ll read the note first.',read:'Read 5 lines',found:'Three are yours. Mia has the contract, so I left it out.',done:'All three are planned. Wednesday already had 3h30m, so I kept it clear.'},
+zh:{ask:'把客户会里我的待办排进这周',heads:['会刚开完','AI 找出该你做的事','逐条排进这一周','任务就写在会议记录里'],
+ end:'会开完了<br>任务也排好了',foot:'支持你常用的 AI Agent，免费开源',days:['周一','周二','周三','周四','周五'],
+ cards:{plan:['规划本周','预估 20m &nbsp;2026-05-11'],dent:['预约牙医','预估 10m<br>2026-05-11 &nbsp;#生活'],rev:['设计评审','预估 2h<br>2026-05-11 &nbsp;#工作'],prep:['准备团建','预估 1h30m<br>2026-05-11 &nbsp;#工作']},
+ file:'会议/客户会.md',q:x=>x,title:'客户会',
+ text:'参加：小李、小敏。</p><p><span class="p" id="p1">小李周五前要最终报价</span>，<span class="p" id="p2">还想看一个同类团队的案例</span>。<span class="p" id="p3">合同由小敏来审</span>。<span class="p" id="p0">周四再开一次会，我来讲路线图</span>。',
+ tasks:[['准备路线图','<b>即将到期 5月14日</b><br>预估 1h &nbsp;客户会'],['给小李发最终报价','截止 5月15日<br>预估 45m &nbsp;客户会'],['给小李找同类案例','预估 30m &nbsp;客户会']],
+ list:'日记/2026-05-11.md:L3  todo  规划本周  20m\n… +3 lines',first:'我先看一遍会议记录。',read:'Read 5 lines',found:'有三件是你的。合同归小敏，我没有算进来。',done:'三件都排好了。周三已有 3h30m 的工作，我没有再加任务。'}}[lang];
+// Tasks in the order they are added: roadmap, quote, case study. SEEN lists the sentences in reading order; p3 belongs to someone else.
+const DURATION=13.2,CUT=10.8,HEAD=[0,1.9,5.35,8.55,CUT],SEEN=[[1,2.45],[2,2.9],[3,3.35],[0,3.8]],ADD=[[0,0,5.75],[1,1,6.6],[2,3,7.45]],FLY=.8,cw=232;
+const when=['11','12','14'],due=['14','15',''],est=['60m','45m','30m'],shown=['1h','45m','30m'];
+week(T.days,cw);for(const id in T.cards)card(id,T.cards[id]);T.tasks.forEach((x,i)=>card('s'+i,x));
+$('#path').textContent=T.file.replace('/',' / ');
+$('#txt').innerHTML=`<h1>${T.title}</h1><p>${T.text}</p>`+T.tasks.map((x,i)=>`<div class="ln2" id="n${i}"><i></i>${x[0]}<span class="mono">${due[i]?`[due:: 2026-05-${due[i]}] `:''}[scheduled:: 2026-05-${when[i]}] [estimate:: ${shown[i]}]</span></div>`).join('');
+const lay=cols=>{const r={};cols.forEach((ids,i)=>{let y=72;for(const id of ids){r[id]=[i*cw+6,y];y+=el[id].offsetHeight+10}});return r};
+const base=[['plan'],['dent'],['rev','prep'],[],[]],S=[lay(base)];ADD.forEach(([n,day])=>{base[day].unshift('s'+n);S.push(lay(base))});
+const b0=$('#board').getBoundingClientRect(),from=ADD.map(([n])=>{const r=$('#p'+n).getClientRects()[0];return[(r.left-b0.left)/1.1,(r.top-b0.top)/1.1-20]});
+const terminal=agent(T.ask,[[1.85,'a','⏺',T.first],[2.1,'c','⏺',`<b>Read</b>(${T.file})`],[2.35,'r','⎿',T.read],[4.15,'a','⏺',T.found],
+[4.7,'c','⏺',bash('list scheduled=week format=compact')],[4.95,'r','⎿',T.list],
+...ADD.flatMap(([n,,t])=>call(t,`add text="${T.tasks[n][0]}" to=${T.q(T.file)} ${nb('scheduled=2026-05-'+when[n])} ${due[n]?nb('deadline=2026-05-'+due[n])+' ':''}${nb('estimate='+est[n])}`,`${T.file}:L${6+n}  created`)),
+[8.6,'a','⏺',T.done]]);
+const draw=t=>{
+ const last=pulse(t,8.6,CUT+1,.35),pos={...S[0]},lift={};
+ ADD.forEach(([n,,at],i)=>{const k=P(t,at,FLY);for(const id in S[i+1]){const to=S[i+1][id],a=pos[id]||from[i];pos[id]=[L(a[0],to[0],k),L(a[1],to[1],k)]}lift[n]=Math.sin(k*Math.PI)});
+ for(const id in T.cards)put(id,...pos[id],{o:1-.45*last});
+ ADD.forEach(([n,,at])=>{const id='s'+n,g=pulse(t,at-.05,at+1,.1);put(id,...pos[id],{o:P(t,at,.16)*(1-.15*last),g:Math.max(g,last),z:lift[n]>.001?8:1,s:1+.04*lift[n],lift:lift[n]});if(!n&&g<.5&&last<.5)el[id].style.borderColor='#75572b'});
+ const n=ADD.filter(a=>t>=a[2]+FLY*.75).length;
+ [n>0?'2 · 1h20m':'1 · 20m',n>1?'2 · 55m':'1 · 10m','2 · 3h30m',n>2?'1 · 30m':''].forEach((x,i)=>$('#st'+i).textContent=x);
+ // Sentences light up as they are read. The one that belongs to someone else fades instead.
+ SEEN.forEach(([i,at])=>{const e=$('#p'+i),add=ADD.find(a=>a[0]==i),g=i==3?pulse(t,at,at+.5,.15):Math.max(P(t,at,.2)*(1-.65*P(t,4.4,.4)),add?pulse(t,add[2]-.15,add[2]+.5,.12):0)*(1-P(t,8.4,.4));e.style.background=i==3?`rgba(146,146,152,${.3*g})`:`rgba(138,108,240,${.55*g})`;e.style.color=i==3?`rgba(201,201,205,${1-.6*P(t,at+.45,.3)*(1-P(t,8.4,.4))})`:g>.5?'#fff':''});
+ ADD.forEach(([i,,at])=>{const e=$('#n'+i),k=P(t,at+.1,.35);e.style.opacity=k;e.style.transform=`translateY(${(1-k)*10}px)`;e.style.background=`rgba(138,108,240,${.32*Math.max(pulse(t,at+.1,at+.8,.15),last)})`});
+ terminal(t);
+};
+stage({T,HEAD,CUT,DURATION,draw,score:{
+ chords:[[0,[45,57,60,64]],[1.9,[41,57,60,65]],[5.35,[43,59,62,67]],[8.55,[48,55,64,67]],[CUT,[48,55,64,72]]],
+ ticks:Array.from({length:16},(_,i)=>.35+i*.069),thuds:[1.6,...ADD.map(a=>a[2]+.75)],
+ plucks:[...SEEN.filter(s=>s[0]!=3).map(([,at],i)=>[at,[72,76,79][i]]),...ADD.map((a,i)=>[a[2]+.75,[76,79,84][i]]),[CUT+.2,72],[CUT+.3,79]]}});
+</script>
