@@ -869,6 +869,14 @@ test('US-410a/207/144/723 handler shares natural dates and inherited schedules',
  assert.doesNotMatch(f.content.get('tasks.md'),/tomorrow/);
  const brief=JSON.parse(await f.run('brief',{format:'json'}));assert.ok(brief.sections.overdue.some(t=>t.title==='Delayed'));
 });
+test('US-410a schedule and deadline accept English weekdays and next week',async()=>{
+ const f=cliFixture('- [ ] Notes');
+ const ahead=name=>{const d=new Date();const n=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(name);d.setDate(d.getDate()+((n-d.getDay()+7)%7||7));return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+ assert.match(await f.run('schedule',{ref:'tasks.md:L1',date:'friday'}),/^ok/);
+ assert.ok(f.content.get('tasks.md').includes(`⏳ ${ahead('friday')}`));
+ assert.match(await f.run('deadline',{ref:'tasks.md:L1',date:'next week'}),/^ok/);
+ assert.match(f.content.get('tasks.md'),/📅 \d{4}-\d{2}-\d{2}/);
+});
 test('US-204/222 handler reports all cascaded line diffs',async()=>{
  const f=cliFixture('- [ ] Parent\n    - [/] Child\n    - [x] Already ✅ 2020-01-01');
  const out=await f.run('done',{ref:'tasks.md:L1'});

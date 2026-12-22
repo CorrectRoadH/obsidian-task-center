@@ -128,7 +128,9 @@ export function resolveWhen(
   throw Object.assign(new Error(`invalid when: ${when}`), { code: "invalid_date" });
 }
 
-const ZH_DAYS: Record<string, number> = {
+// Full English names only: "sun" / "sat" also end ordinary task titles.
+const WEEKDAYS: Record<string, number> = {
+  monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6, sunday: 0,
   周一: 1, 周二: 2, 周三: 3, 周四: 4, 周五: 5, 周六: 6, 周日: 0, 周天: 0,
   星期一: 1, 星期二: 2, 星期三: 3, 星期四: 4, 星期五: 5, 星期六: 6, 星期日: 0, 星期天: 0,
 };
@@ -142,9 +144,9 @@ export function resolveDateInput(raw: string, today: string = todayISO(), weekSt
   if (lc === "tomorrow" || s === "明天" || s === "明日") return addDays(today, 1);
   if (lc === "yesterday" || s === "昨天" || s === "昨日") return addDays(today, -1);
   if (s === "后天") return addDays(today, 2);
-  if (lc === "next-week" || s === "下周") return nextWeekStart(today, weekStart);
+  if (/^next(-|\s+)week$/.test(lc) || s === "下周") return nextWeekStart(today, weekStart);
   if (lc === "+7d" || s === "七天后") return addDays(today, 7);
-  const target = ZH_DAYS[s];
+  const target = WEEKDAYS[lc];
   if (typeof target === "number") {
     const d = fromISO(today);
     const cur = d.getDay();

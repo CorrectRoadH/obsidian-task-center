@@ -457,14 +457,14 @@ export function parseQuickAdd(input: string, today: string = todayISO(), weekSta
   });
 
   // Extract ⏳ word
-  remaining = remaining.replace(/⏳\s*(\S+)/g, (_: string, v: string) => {
+  remaining = remaining.replace(/⏳\s*(next\s+week(?!\S)|\S+)/gi, (_: string, v: string) => {
     const r = resolveDateInput(v, today, weekStart);
     if (r) scheduled = r;
     return "";
   });
 
   // Extract 📅 word
-  remaining = remaining.replace(/📅\s*(\S+)/g, (_: string, v: string) => {
+  remaining = remaining.replace(/📅\s*(next\s+week(?!\S)|\S+)/gi, (_: string, v: string) => {
     const r = resolveDateInput(v, today, weekStart);
     if (r) deadline = r;
     return "";
@@ -474,15 +474,16 @@ export function parseQuickAdd(input: string, today: string = todayISO(), weekSta
   tags.push(...extractMarkdownTags(remaining));
   remaining = stripMarkdownTags(remaining);
 
-  // Trailing bare relative-date: "... 周六" "tomorrow"
+  // Trailing bare relative-date: "... 周六" "tomorrow" "next week"
   const words = remaining.trim().split(/\s+/);
-  if (words.length > 1) {
-    const last = words[words.length - 1];
-    if (!scheduled) {
-      const r = resolveDateInput(last, today, weekStart);
+  if (!scheduled) {
+    for (const count of [2, 1]) {
+      if (words.length <= count) continue;
+      const r = resolveDateInput(words.slice(-count).join(" "), today, weekStart);
       if (r) {
         scheduled = r;
-        words.pop();
+        words.splice(-count);
+        break;
       }
     }
   }

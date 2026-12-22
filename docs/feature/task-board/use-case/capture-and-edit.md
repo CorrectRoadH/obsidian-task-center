@@ -15,7 +15,7 @@
 2. 输入关键词查看匹配的已有任务；若要打开已有任务则点击匹配项，若要新建则继续输入标题、标签与日期（例如 `处理发布清单 #work 周六 [estimate:: 45m]`）。 {#parse-input}
    输入框旁实时预览解析出的目标日期与标签；可点按今天、明天、周六、下周快捷选项，手写日期优先于快捷选项。中文输入法选字按 Enter 不提交。
 3. 按 Enter 或点击新建提交。 {#submit-quick-add}
-   自然语言日期先转为 ISO `YYYY-MM-DD`，按设置的[任务格式风味](../../../concepts.md#format-flavor)写入今日日记末尾；今日日记不存在时按 Daily Notes 设置自动创建。成功后保留面板并清空输入，方便连续记录。
+   英文日期支持星期全称与 `next week`（例如 `Review beta feedback Saturday`），星期含义与 [CLI 写入日期](../../task-cli/cli.md)一致。自然语言日期先转为 ISO `YYYY-MM-DD`，按设置的[任务格式风味](../../../concepts.md#format-flavor)写入今日日记末尾；今日日记不存在时按 Daily Notes 设置自动创建。成功后保留面板并清空输入，方便连续记录。
 
 ### 在详情中查看原文 {#open-source-editor}
 

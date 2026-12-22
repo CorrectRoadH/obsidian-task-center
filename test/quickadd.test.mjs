@@ -201,6 +201,35 @@ test("resolveDateInput — natural language", () => {
   assert.notEqual(today, tomorrow);
 });
 
+test("English weekday names resolve like their Chinese equivalents", () => {
+  const today = "2026-05-11"; // Monday
+  const days = [["Monday", "周一"], ["tuesday", "周二"], ["Wednesday", "周三"], ["THURSDAY", "周四"], ["friday", "周五"], ["Saturday", "周六"], ["sunday", "周日"]];
+  days.forEach(([en, zh], i) => {
+    const expected = i === 0 ? "2026-05-18" : `2026-05-${11 + i}`;
+    assert.equal(resolveDateInput(en, today), expected);
+    assert.equal(resolveDateInput(zh, today), expected);
+  });
+  for (const word of ["sat", "sun", "someday"]) assert.equal(resolveDateInput(word, today), undefined);
+});
+
+// @use-case docs/feature/task-board/use-case/capture-and-edit.md
+test("Quick Add reads English weekdays and two-word next week", () => {
+  const today = "2026-05-11";
+  assert.deepEqual(parseQuickAdd("Review feedback #work Saturday [estimate:: 25m]", today), {
+    text: "Review feedback", tag: ["#work"], scheduled: "2026-05-16", deadline: undefined, estimate: 25,
+  });
+  for (const input of ["Review feedback next week", "Review feedback ⏳ next week", "⏳ Next Week Review feedback"]) {
+    const parsed = parseQuickAdd(input, today);
+    assert.equal(parsed.scheduled, "2026-05-18", input);
+    assert.equal(parsed.text, "Review feedback", input);
+  }
+  assert.equal(parseQuickAdd("Ship 📅 next week", today).deadline, "2026-05-18");
+  // A date with no title stays a title, and similar words are left alone.
+  assert.equal(parseQuickAdd("next week", today).text, "next week");
+  assert.equal(parseQuickAdd("Review last week", today).scheduled, undefined);
+  assert.equal(parseQuickAdd("Enjoy the sun", today).text, "Enjoy the sun");
+});
+
 // @use-case docs/feature/task-board/use-case/workflow.md#dates
 test("US-808: next week follows the calendar boundary, seven days remains explicit", () => {
   for (const [first, expected] of [[0, "2027-01-03"], [1, "2027-01-04"]]) {

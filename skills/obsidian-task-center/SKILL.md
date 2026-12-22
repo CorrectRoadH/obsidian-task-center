@@ -195,7 +195,7 @@ obsidian task-center:add text="处理示例任务" tag='#3象限' scheduled=2026
 
 `task-center:add` uses explicit `to=`, or the parent's file when `parent=` is given, otherwise today's Daily Note. If `to=` and `parent=` name different files, return `invalid_arg`. If today's note does not exist, create it using Daily Notes' folder, filename format, and template before appending. There is no inbox fallback: the default Daily Note path requires the plugin enabled (`daily_notes_missing`) and a configured folder (`daily_notes_folder_missing`). Default stamps today's created date unless `stamp-created=false` (US-163 / US-213).
 
-`schedule` and `deadline` require `date=`: only explicit `date=null` clears the field, omission returns `missing_arg` (US-221). All CLI date parameters accept natural language such as `today`, `tomorrow`, `今天`, `明天`, `周六`, `next-week`; invalid/unrecognized/nonexistent dates return `invalid_date` and never enter Markdown as raw words (US-410a).
+`schedule` and `deadline` require `date=`: only explicit `date=null` clears the field, omission returns `missing_arg` (US-221). All CLI date parameters accept natural language such as `today`, `tomorrow`, `今天`, `明天`, `friday`, `周六`, `next week`; weekday names use the full word and mean the next such day after today; invalid/unrecognized/nonexistent dates return `invalid_date` and never enter Markdown as raw words (US-410a).
 
 Boolean parameters are parsed by value: `remove=false` does not remove a tag, `hidden=false` means visible. `days` and `limit` must be positive integers; invalid numeric, boolean, duration, or tag values return `invalid_arg` (US-413a / US-211).
 

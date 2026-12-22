@@ -16,7 +16,7 @@
 
 ## 写入命令
 
-所有写入命令遵循[任务格式规范](../task-format/format.md)的格式风味与字节级保留规则，执行修改后输出每条受影响行的 `before` 与 `after`。自然语言日期（中英文如 `tomorrow`、`周六`、`下周`、`+7d`）先转为 ISO `YYYY-MM-DD` 再写入。
+所有写入命令遵循[任务格式规范](../task-format/format.md)的格式风味与字节级保留规则，执行修改后输出每条受影响行的 `before` 与 `after`。自然语言日期（中英文如 `tomorrow`、`friday`、`周六`、`next week`、`下周`、`+7d`）先转为 ISO `YYYY-MM-DD` 再写入。英文星期使用全称，不区分大小写；中英文星期都指今天之后最近的那一天，当天的星期名指下一周的同一天。
 
 - `add text= [to=] [tag=] [scheduled=] [deadline=] [estimate=] [parent=] [stamp-created=true|false] [key=]`：默认写入今日日记；指定 `parent=` 时追加为目标任务的子任务。
 - `schedule ref= date=` / `deadline ref= date=`：设置排期或截止日期，`date=null` 清空。
