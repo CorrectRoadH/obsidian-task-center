@@ -26,9 +26,7 @@
 - [x] 修完回归问题 ✅ 2026-04-28 [actual:: 45m]
 ```
 
-![周视图拖拽演示](screenshots/week-drag.gif)
-
-![月视图拖拽演示](screenshots/month-drag.gif)
+![Claude Code 阅读笔记，把发布目标拆成有先后顺序的步骤，并排进 Task Center 周看板](screenshots/plan-week.gif)
 
 ## 安装
 

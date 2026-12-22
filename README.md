@@ -26,9 +26,7 @@ Bring tasks from daily notes, meeting notes, and project pages together. Drag ca
 - [x] Ship the fix ✅ 2026-04-28 [actual:: 45m]
 ```
 
-![Week drag demo](screenshots/week-drag.gif)
-
-![Month drag demo](screenshots/month-drag.gif)
+![Claude Code reads notes, breaks a launch into ordered steps, and schedules them on the Task Center week board](screenshots/plan-week.gif)
 
 ## Install
 
