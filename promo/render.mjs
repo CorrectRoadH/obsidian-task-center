@@ -51,8 +51,8 @@ async function openPage(name, lang) {
 // Every frame is a key frame: delta frames leave blocky residue in the dark areas.
 async function webp(name, lang, dir) {
   const small = `${dir}-webp`; mkdirSync(small);
-  await run("ffmpeg", ["-v", "error", "-framerate", String(FPS), "-i", join(dir, "%05d.jpg"), "-vf", "fps=25,scale=960:-1:flags=lanczos", join(small, "%05d.png")]);
-  await run("img2webp", ["-loop", "0", "-kmin", "0", "-kmax", "1", "-lossy", "-q", "25", "-m", "4", "-d", "40", ...readdirSync(small).sort().map((f) => join(small, f)), "-o", join(dirname(name), `${title(name)}.${lang}.webp`)], { maxBuffer: 1 << 26 });
+  await run("ffmpeg", ["-v", "error", "-framerate", String(FPS), "-i", join(dir, "%05d.jpg"), "-vf", "fps=100/3,scale=960:-1:flags=lanczos", join(small, "%05d.png")]);
+  await run("img2webp", ["-loop", "0", "-kmin", "0", "-kmax", "1", "-lossy", "-q", "50", "-m", "4", "-d", "30", ...readdirSync(small).sort().map((f) => join(small, f)), "-o", join(dirname(name), `${title(name)}.${lang}.webp`)], { maxBuffer: 1 << 26 });
 }
 
 async function film(name, lang) {
@@ -65,7 +65,7 @@ async function film(name, lang) {
   writeFileSync(wav, soundtrack(seconds, await pages[0].evaluate("SCORE")));
   await Promise.all([
     run("ffmpeg", [...frames, "-i", wav, "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-af", "loudnorm=I=-18:TP=-1.5", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-t", String(seconds), "-movflags", "+faststart", join(out, `${title(name)}.${lang}.mp4`)]),
-    // Particle films need full colour, so another project's film becomes an animated WebP next to its source.
+    // Gradients need full colour, so another project's film becomes an animated WebP next to its source.
     name.endsWith(".html") ? webp(name, lang, dir) :
     // GIF delays are whole centiseconds; 3 cs is the fastest step close to 30 fps.
     run("ffmpeg", [...frames, "-vf", "fps=100/3,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", join(here, "..", "screenshots", `${name}.${lang}.gif`)]),
