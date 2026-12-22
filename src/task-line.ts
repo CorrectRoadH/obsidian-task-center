@@ -1,34 +1,38 @@
 import type { TaskFormatFlavor } from "./types";
 
-// Inject or replace an emoji+date field (⏳ / 📅 / ✅ / 🛫 / ❌ / ➕).
-// Removes all occurrences (defensively — duplicates shouldn't exist but can
-// creep in from manual edits) then appends a fresh one before any trailing
-// Dataview inline field. Exported for unit tests.
-export function setEmojiDate(line: string, emoji: string, date: string | null): string {
-  const escaped = emoji.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
-  const re = new RegExp(`\\s*${escaped}\\s*\\d{4}-\\d{2}-\\d{2}`, "g");
-  const stripped = line.replace(re, "");
-  if (date === null) return stripped;
-  const trailingIdx = stripped.search(/(\s*\[[a-z]+::)/i);
-  const injection = ` ${emoji} ${date}`;
-  if (trailingIdx === -1) {
-    return stripped.trimEnd() + injection;
-  }
-  return stripped.slice(0, trailingIdx).trimEnd() + injection + stripped.slice(trailingIdx);
+const escapeRegExp = (text: string) => text.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
+
+// US-407: Obsidian resolves `^id` only at the end of the line, so new tokens go before it.
+export function appendToken(line: string, token: string): string {
+  const blockId = /\s+\^[a-zA-Z0-9_-]+\s*$/.exec(line);
+  const body = blockId ? line.slice(0, blockId.index) : line;
+  return `${body.trimEnd()} ${token}${blockId?.[0] ?? ""}`;
 }
 
-// Inject or replace an inline Dataview field. Exported for unit tests.
-export function setInlineField(line: string, name: string, value: string | null): string {
-  const escaped = name.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
-  const re = new RegExp(`\\s*\\[${escaped}::\\s*[^\\]]*\\]`, "i");
+// Inject or replace an emoji+date field (⏳ / 📅 / ✅ / 🛫 / ❌ / ➕).
+// A single existing date changes in place. Duplicates (manual edits) are
+// removed and one fresh date goes before any trailing Dataview inline field.
+export function setEmojiDate(line: string, emoji: string, date: string | null): string {
+  const re = new RegExp(`(\\s*${escapeRegExp(emoji)}\\s*)\\d{4}-\\d{2}-\\d{2}`, "g");
+  if (date !== null && line.match(re)?.length === 1) return line.replace(re, (_match, prefix: string) => prefix + date);
   const stripped = line.replace(re, "");
-  if (value === null) return stripped;
-  return stripped.trimEnd() + ` [${name}:: ${value}]`;
+  if (date === null) return stripped;
+  const token = `${emoji} ${date}`;
+  const trailingIdx = stripped.search(/(\s*\[[a-z]+::)/i);
+  if (trailingIdx === -1) return appendToken(stripped, token);
+  return `${stripped.slice(0, trailingIdx).trimEnd()} ${token}${stripped.slice(trailingIdx)}`;
+}
+
+// Inject an inline Dataview field, or replace its value in place. Exported for unit tests.
+export function setInlineField(line: string, name: string, value: string | null): string {
+  const re = new RegExp(`(\\s*\\[${escapeRegExp(name)}::\\s*)[^\\]]*\\]`, "i");
+  if (value === null) return line.replace(re, "");
+  if (re.test(line)) return line.replace(re, (_match, prefix: string) => `${prefix}${value}]`);
+  return appendToken(line, `[${name}:: ${value}]`);
 }
 
 function clearInlineFieldAll(line: string, name: string): string {
-  const escaped = name.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
-  const re = new RegExp(`\\s*\\[${escaped}::\\s*[^\\]]*\\]`, "gi");
+  const re = new RegExp(`\\s*\\[${escapeRegExp(name)}::\\s*[^\\]]*\\]`, "gi");
   return line.replace(re, "");
 }
 
@@ -56,12 +60,12 @@ export function setTaskDateLine(
   date: string | null,
   flavor: TaskFormatFlavor = "tasks",
 ): string {
-  let next = setEmojiDate(line, TASK_DATE_EMOJI[field], null);
-  next = clearInlineFieldAll(next, field);
-  if (date === null) return next;
-  return flavor === "dataview"
-    ? setInlineField(next, field, date)
-    : setEmojiDate(next, TASK_DATE_EMOJI[field], date);
+  const emoji = TASK_DATE_EMOJI[field];
+  if (date === null) return clearInlineFieldAll(setEmojiDate(line, emoji, null), field);
+  if (flavor === "tasks") return setEmojiDate(clearInlineFieldAll(line, field), emoji, date);
+  const next = setEmojiDate(line, emoji, null);
+  const fields = next.match(new RegExp(`\\[${field}::`, "gi"))?.length ?? 0;
+  return setInlineField(fields > 1 ? clearInlineFieldAll(next, field) : next, field, date);
 }
 
 // Swap the checkbox character — accepts callout `> ` prefix(es). Exported for unit tests.

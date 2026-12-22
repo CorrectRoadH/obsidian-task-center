@@ -1,6 +1,7 @@
 export { recoverMove, undoMove } from "./move-recovery";
 import { commitMove } from "./move-recovery";
 import {
+  appendToken,
   markDoneLine,
   markDroppedLine,
   setScheduledLine,
@@ -49,7 +50,7 @@ function tagPattern(tag: string): RegExp {
 }
 export function addTagIfMissing(line: string, tag: string): string {
   if (tagPattern(tag).test(line)) return line;
-  return line.trimEnd() + ` #${tag.replace(/^#/, "")}`;
+  return appendToken(line, `#${tag.replace(/^#/, "")}`);
 }
 
 // US-147: every mutation is line-scoped — `mutate(raw)` only sees and
@@ -107,7 +108,7 @@ async function mutateLine(
 export async function pinTask(app: App, task: ParsedTask, key: string) {
   const { before, after } = await mutateLine(app, task.path, task.line, raw => {
     if (task.inlineFields["tc-id"]) throw new TaskWriterError("write_conflict", task.id);
-    return raw.replace(/(\s+\^[a-zA-Z0-9_-]+)?(\s*)$/, " [tc-id:: " + key + "]$1$2");
+    return appendToken(raw, `[tc-id:: ${key}]`);
   }, task.rawLine);
   return { before, after, unchanged: false };
 }

@@ -1243,3 +1243,21 @@ test('US-208 board writes hit the card the user sees after a cross-file nest',as
  assert.match(f.content.get('tasks.md'),/Next.*2026-05-15/);
  assert.doesNotMatch(f.content.get('parent.md'),/2026-05-15/);
 });
+
+for(const [flavor,day,due,done] of [
+ ['dataview','[scheduled:: 2026-05-12]',' [due:: 2026-05-20]',' [completion:: 2026-05-15]'],
+ ['tasks','⏳ 2026-05-12',' 📅 2026-05-20',' ✅ 2026-05-15'],
+])test(`US-407/409 ${flavor} writes edit in place and keep the block id at the end of the line`,async()=>{
+ const rest='- [ ] Send [[Acme]] #sales '+day+' [priority:: high]';
+ const f=cliFixture(rest+' ^quote');f.plugin.settings.taskFormatFlavor=flavor;
+ const ref='tasks.md:L1',line=()=>f.content.get('tasks.md'),moved=rest.replace('05-12','05-14');
+ await f.run('schedule',{ref,date:'2026-05-14'});assert.equal(line(),moved+' ^quote');
+ for(const [verb,args] of [['deadline',{date:'2026-05-20'}],['estimate',{minutes:'45m'}],['tag',{tag:'#next'}],['actual',{minutes:'30m'}],['done',{at:'2026-05-15'}]]){
+  assert.match(await f.run(verb,{ref,...args}),/^ok/);assert.match(line(),/ \^quote$/,verb);assert.equal(line().match(/\^quote/g).length,1);
+ }
+ for(const token of [due,done,' [estimate:: 45m]',' [actual:: 30m]',' #next'])assert.ok(line().includes(token),token);
+ const full=line();await f.run('estimate',{ref,minutes:'1h'});assert.equal(line(),full.replace('45m','1h'));
+ await f.run('undone',{ref});assert.match(line(),/ \^quote$/);
+ await f.run('schedule',{ref,date:'null'});assert.match(line(),/ \^quote$/);
+ await f.run('schedule',{ref,date:'2026-05-16'});assert.match(line(),/ \^quote$/);
+});
