@@ -1199,3 +1199,47 @@ test("US-205c: dates follow the current preference without rewriting raw or JSON
   assert.match(await f.run("list"), /Child.*📅 2027-12-10/);
   assert.equal(f.content.get("tasks.md"), source);
 });
+
+test('US-203/208/228 handler repeated cross-file nest keeps old refs on the moved subtree',async()=>{
+ const f=cliFixture('- [ ] Child ⏳ 2020-01-01\n    - [ ] Step\n- [ ] Next');f.put('parent.md','- [ ] Parent');
+ await f.run('list',{status:'open'});
+ const args={ref:'tasks.md:L1',under:'parent.md:L1'};
+ assert.match(await f.run('nest',args),/^ok  parent.md:L2  nested/);
+ const files=[f.content.get('tasks.md'),f.content.get('parent.md')];
+ const again=await f.run('nest',args);
+ assert.match(again,/^ok  parent.md:L2  Child\n    unchanged/);
+ assert.deepEqual([f.content.get('tasks.md'),f.content.get('parent.md')],files);
+ assert.match(await f.run('show',{ref:'tasks.md:L2'}),/Step/);
+ assert.match(await f.run('show',{ref:'tasks.md:L3'}),/Next/);
+});
+test('US-204 handler done, abandon and nest name every affected task',async()=>{
+ const f=cliFixture('- [ ] Parent #work\n    - [ ] Child\n- [ ] Loose [estimate:: 20m]');
+ assert.match(await f.run('nest',{ref:'tasks.md:L3',under:'tasks.md:L1'}),/^ok  tasks.md:L\d+  Loose$/m);
+ const done=await f.run('done',{ref:'tasks.md:L1'});
+ assert.match(done,/^ok  tasks.md:L1  Parent$/m);assert.match(done,/^ok  tasks.md:L2  Child$/m);
+ const g=cliFixture('- [ ] Task #work');assert.match(await g.run('abandon',{ref:'tasks.md:L1'}),/^ok  tasks.md:L1  Task$/m);
+});
+test('US-208 handler nest followed by undo or a fresh list gives the old ref its own line back',async()=>{
+ const f=cliFixture('- [ ] Child\n- [ ] Child');f.put('parent.md','- [ ] Parent');
+ const source=f.content.get('tasks.md');
+ await f.run('list',{status:'open'});
+ const args={ref:'tasks.md:L1',under:'parent.md:L1'};
+ await f.run('nest',args);assert.match(await f.run('nest',args),/unchanged/);
+ assert.equal(f.content.get('tasks.md'),'- [ ] Child');
+ await f.run('list',{status:'open'});
+ assert.match(await f.run('tag',{ref:'tasks.md:L1',tag:'#next'}),/^ok  tasks.md:L1 /);
+ f.put('tasks.md',source);f.put('parent.md','- [ ] Parent');
+ for(const path of ['tasks.md','parent.md'])await f.plugin.cache.invalidateFile(path);
+ await f.run('list',{status:'open'});await f.run('nest',args);
+ f.put('tasks.md',source);f.put('parent.md','- [ ] Parent');
+ for(const path of ['tasks.md','parent.md'])await f.plugin.cache.invalidateFile(path);
+ assert.match(await f.run('show',{ref:'tasks.md:L1'}),/tasks.md:L1/);
+});
+test('US-208 board writes hit the card the user sees after a cross-file nest',async()=>{
+ const f=cliFixture('- [ ] Child\n- [ ] Next');f.put('parent.md','- [ ] Parent');
+ const board=async()=>f.plugin.api.forSnapshot(await f.plugin.cache.ensureAll());
+ await (await board()).nest('tasks.md:L1','parent.md:L1');
+ await (await board()).schedule('tasks.md:L1','2026-05-15');
+ assert.match(f.content.get('tasks.md'),/Next.*2026-05-15/);
+ assert.doesNotMatch(f.content.get('parent.md'),/2026-05-15/);
+});

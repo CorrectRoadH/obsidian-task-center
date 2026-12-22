@@ -8,6 +8,9 @@ const result = spawnSync("npx", [
 ], { cwd: process.cwd(), stdio: "pipe", encoding: "utf8" });
 if (result.status !== 0) throw new Error(`esbuild compile failed:\n${result.stderr}`);
 
+const anim = spawnSync("npx", ["esbuild", "src/anim.ts", "--format=esm", "--outfile=test/.compiled/anim.js"], { cwd: process.cwd(), stdio: "pipe", encoding: "utf8" });
+if (anim.status !== 0) throw new Error(`esbuild compile failed:\n${anim.stderr}`);
+
 const mod = () => import("../test/.compiled/presentation.js");
 
 test("US-514: pane width maps to narrow, compact, and wide without input-modality assumptions", async () => {
@@ -107,4 +110,54 @@ test("period headings keep independently scheduled siblings together without cou
   ]);
   assert.deepEqual(groupPeriodRoots(["b"], lookup), [{ ids: ["b"] }]);
   assert.deepEqual(groupPeriodRoots(roots), roots.map(id => ({ ids: [id] })));
+});
+
+function animatedCard({ siblings = 2, fail = false } = {}) {
+  const classes = new Set();
+  const card = {
+    isConnected: true, classes, cancelled: false,
+    parentElement: { childElementCount: siblings, display: "flex", flexDirection: "column", rowGap: "7px" },
+    marginTop: "0px", marginBottom: "0px", paddingTop: "9px", paddingBottom: "9px", borderTopWidth: "1px", borderBottomWidth: "1px",
+    getBoundingClientRect: () => ({ height: 77 }),
+    addClass: name => classes.add(name), removeClass: name => classes.delete(name),
+    animate(frames) {
+      card.frames = frames;
+      const animation = { finished: fail ? new Promise((_, reject) => { card.reject = reject; }) : Promise.resolve(),
+        cancel() { card.cancelled = true; card.reject?.(new Error("cancelled")); } };
+      card.animation = animation;
+      return animation;
+    },
+    getAnimations: () => [card.animation],
+  };
+  globalThis.window = { ...globalThis.window, matchMedia: () => ({ matches: false }) };
+  globalThis.getComputedStyle = el => el;
+  return card;
+}
+
+test("US-127: a removed card collapses its padding, border and list gap", async () => {
+  const { removeWhile } = await import("../test/.compiled/anim.js");
+  const card = animatedCard();
+  assert.equal(await removeWhile(card, async () => "saved"), "saved");
+  const end = card.frames.at(-1);
+  for (const key of ["maxHeight", "minHeight", "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth", "marginTop"]) assert.equal(end[key], "0px", key);
+  assert.equal(end.marginBottom, "-7px");
+  const only = animatedCard({ siblings: 1 });
+  await removeWhile(only, async () => {});
+  assert.equal(only.frames.at(-1).marginBottom, "0px");
+});
+
+test("US-127: a failed write restores the card and reports the error", async () => {
+  const { removeWhile } = await import("../test/.compiled/anim.js");
+  const card = animatedCard({ fail: true });
+  await assert.rejects(removeWhile(card, async () => { throw new Error("write_conflict"); }), /write_conflict/);
+  assert.equal(card.cancelled, true);
+  assert.equal(card.classes.has("tc-animating"), false);
+});
+
+test("footer totals count subtasks but overdue counts only top-level cards", async () => {
+  const { summarizeFooter } = await mod();
+  const task = (effectiveStatus, isTopLevelInQuery, effectiveDeadline = null) => ({ effectiveStatus, isTopLevelInQuery, effectiveDeadline });
+  assert.deepEqual(summarizeFooter([
+    task("todo", true, "2026-05-10"), task("todo", false, "2026-05-10"), task("done", false), task("dropped", true),
+  ], "2026-05-11"), { todo: 2, done: 1, overdue: 1 });
 });

@@ -43,6 +43,22 @@ export function deadlineRisk(status: string, remaining: number): "overdue" | "so
   return remaining <= 3 ? "soon" : null;
 }
 
+export function summarizeFooter(tasks: ReadonlyArray<{
+  effectiveStatus: string;
+  isTopLevelInQuery: boolean;
+  effectiveDeadline: string | null;
+}>, today: string): { todo: number; done: number; overdue: number } {
+  let todo = 0, done = 0, overdue = 0;
+  for (const task of tasks) {
+    if (task.effectiveStatus === "done") done++;
+    if (task.effectiveStatus !== "todo") continue;
+    todo++;
+    // Subtasks inherit the deadline, so only the card itself is overdue.
+    if (task.isTopLevelInQuery && task.effectiveDeadline && task.effectiveDeadline < today) overdue++;
+  }
+  return { todo, done, overdue };
+}
+
 export function countGroupTasks(roots: readonly string[], children: ReadonlyMap<string, readonly { id: string }[]>): number {
   const pending = [...roots];
   const seen = new Set<string>();

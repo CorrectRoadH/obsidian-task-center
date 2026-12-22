@@ -109,7 +109,7 @@ const EN = {
 
   // Completed
   "completed.weekOf": "Week of {date}",
-  "completed.tasks": "{n} tasks",
+  "completed.tasks": "{n} {n:task|tasks}",
   "completed.accuracy": "accuracy {ratio}  ({actual}m / {est}m)",
   "completed.empty": "No completed tasks yet.",
 
@@ -339,7 +339,7 @@ const EN = {
   "sheet.parentPickerConfirm": "Set as subtask of “{title}”",
   "sheet.parentPickerNeedsSelection": "Choose a parent task",
   "sheet.parentPickerEffect": "This clears this task’s own ⏳ and lets it inherit the parent schedule.",
-  "sheet.parentPickerChildren": "{n} subtasks",
+  "sheet.parentPickerChildren": "{n} {n:subtask|subtasks}",
   "sheet.editTag": "Edit tag",
   "sheet.editSource": "Edit source",
   "sheet.editTagHint": "Enter a tag (e.g. #project, #next)",
@@ -573,7 +573,7 @@ const EN = {
   // US-109p10 / US-109p11: two-panel Query editor + visual layout tree.
   "savedViews.areaTabAppearance": "Appearance",
   "savedViews.layout": "Layout",
-  "savedViews.layoutSummary": "{count} areas · {dir}",
+  "savedViews.layoutSummary": "{count} {count:area|areas} · {dir}",
   "savedViews.layoutAddArea": "Add area",
   "savedViews.layoutToggleDir": "Toggle direction",
   "savedViews.layoutWrapRow": "Wrap in row",
@@ -606,8 +606,8 @@ const EN = {
   "area.unknownHint": "This area type is not supported. Edit the Query DSL to fix it.",
 
   // US-109w: per-area filter + empty state
-  "area.more": "{n} more tasks",
-  "area.taskCount": "{n} tasks",
+  "area.more": "{n} more {n:task|tasks}",
+  "area.taskCount": "{n} {n:task|tasks}",
   "area.estimateTotal": "Est {duration}",
   "area.actualTotal": "Actual {duration}",
   "area.percent": " ({n}%)",
@@ -1277,7 +1277,10 @@ export function t(key: keyof typeof EN, vars?: Record<string, string | number>):
   const locale = detectLocale();
   const raw = (locale === "zh" ? ZH[key] : undefined) ?? EN[key] ?? key;
   if (!vars) return raw;
-  return raw.replace(/\{(\w+)\}/g, (_match: string, k: string) => String(vars[k] ?? `{${k}}`));
+  // `{n:task|tasks}` picks the singular when n is exactly 1.
+  return raw
+    .replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, (_match: string, k: string, one: string, many: string) => Number(vars[k]) === 1 ? one : many)
+    .replace(/\{(\w+)\}/g, (_match: string, k: string) => String(vars[k] ?? `{${k}}`));
 }
 
 export function getLocale(): Locale {

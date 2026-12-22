@@ -232,3 +232,14 @@ test("Daily Notes folder has no duplicate plugin setting in either locale", asyn
     }
   }
 });
+
+test("English counts use the singular for exactly one", async () => {
+  mockStorage.set("language", "en");
+  const { t } = await import(`../test/.compiled/i18n.bundle.js?plural=${Date.now()}`);
+  assert.deepEqual([0, 1, 2].map(n => t("area.taskCount", { n })), ["0 tasks", "1 task", "2 tasks"]);
+  assert.equal(t("area.more", { n: 1 }), "1 more task");
+  assert.equal(t("sheet.parentPickerChildren", { n: "1" }), "1 subtask");
+  assert.equal(t("savedViews.layoutSummary", { count: 1, dir: "row" }), "1 area · row");
+  mockStorage.set("language", "zh");
+  assert.equal(t("area.taskCount", { n: 1 }), "1 条");
+});

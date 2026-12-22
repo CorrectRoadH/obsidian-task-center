@@ -43,17 +43,17 @@ export class BoardActions {
         if (error instanceof Error && error.message.startsWith("nest_partial")) void showRecovery(v.app, true);
         throw error;
       });
-      if (result.unchanged || !result.undoOps.length) return;
+      if (result.unchanged || !result.undoOps.length) return false;
       v.collapsedBranches.delete(parent.id + ":" + parent.hash);
       v.undoStack.push({ label: tr("sheet.nest"), ops: result.undoOps });
       v.showUndoableNotice(tr("notice.nested", {
         title: parent.title,
         where: result.crossFile ? tr("notice.crossFile") : "",
       }));
+      return true;
     };
     if (animate) return v.runWithRemoveAnim(task.id, commit, { awaitCachePaths: paths });
     const ready = v.waitForCacheUpdate(paths);
-    await commit();
-    await ready;
+    if (await commit()) await ready;
   }
 }

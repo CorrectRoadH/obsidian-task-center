@@ -16,7 +16,7 @@
 
 ## 写入命令
 
-所有写入命令遵循[任务格式规范](../task-format/format.md)的格式风味与字节级保留规则，执行修改后输出每条受影响行的 `before` 与 `after`。自然语言日期（中英文如 `tomorrow`、`friday`、`周六`、`next week`、`下周`、`+7d`）先转为 ISO `YYYY-MM-DD` 再写入。英文星期使用全称，不区分大小写；中英文星期都指今天之后最近的那一天，当天的星期名指下一周的同一天。
+所有写入命令遵循[任务格式规范](../task-format/format.md)的格式风味与字节级保留规则，执行修改后输出每条受影响行的引用、标题、`before` 与 `after`。自然语言日期（中英文如 `tomorrow`、`friday`、`周六`、`next week`、`下周`、`+7d`）先转为 ISO `YYYY-MM-DD` 再写入。英文星期使用全称，不区分大小写；中英文星期都指今天之后最近的那一天，当天的星期名指下一周的同一天。
 
 - `add text= [to=] [tag=] [scheduled=] [deadline=] [estimate=] [parent=] [stamp-created=true|false] [key=]`：默认写入今日日记；指定 `parent=` 时追加为目标任务的子任务。
 - `schedule ref= date=` / `deadline ref= date=`：设置排期或截止日期，`date=null` 清空。
@@ -36,7 +36,7 @@
 
 ## 引用、幂等与并发安全
 
-- **引用解析**：`ref=` 接受 `path:Lnn`、标题摘要或 `uid:...`。行号偏移时按身份校验找回目标，绝不猜测写入其他行；复制导致重复编号时拒绝写入。
+- **引用解析**：`ref=` 接受 `path:Lnn`、标题摘要或 `uid:...`。行号偏移时按身份校验找回目标，绝不猜测写入其他行；跨文件 `nest` 后，移动前的行号仍指向同一任务，可安全重试；复制导致重复编号时拒绝写入。
 - **幂等**：状态设定类命令（`schedule`、`deadline`、`done`、`undone`、`abandon`、`tag`、`estimate`、`rename`、`nest`、固定值 `actual` 与视图管理命令）在目标已是期望状态时返回 `ok ... unchanged` 且不写文件。
 - **防重复新建与乐观锁**：`add` 传入 `key=` 在同一插件实例内串行去重，同键参数冲突时报错；累加 `actual` 传入来自 `show format=json` 的 `if-version=`，版本不匹配时拒绝写入。
 

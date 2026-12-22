@@ -38,7 +38,7 @@ import {
   promoteTask,
   TaskWriterError,
 } from "./writer";
-import { shortHash } from "./parser";
+import { parseTaskFromLine, shortHash } from "./parser";
 import { stableRef, revision, serializedCreate } from "./task-identity";
 import { TaskCache } from "./cache";
 import { todayISO, isValidISO } from "./dates";
@@ -80,6 +80,8 @@ export interface QueryRunResult {
 
 export class TaskCenterApi {
   private readonly issuedHashes = new Map<string, string>();
+  /** US-203/208: refs whose task moved to another file, by its hash there. */
+  private readonly movedRefs = new Map<string, string>();
   constructor(
     private readonly app: App,
     private readonly cache: TaskCache,
@@ -98,12 +100,18 @@ export class TaskCenterApi {
   }
 
   private issueRefs<T extends ParsedTask>(tasks: T[]): T[] {
-    for (const task of tasks) this.issuedHashes.set(task.id, task.hash);
+    for (const task of tasks) {
+      this.issuedHashes.set(task.id, task.hash);
+      this.movedRefs.delete(task.id);
+    }
     return tasks;
   }
 
-  private resolveRef(id: string): Promise<ParsedTask | null> {
-    return this.cache.resolveRef(id, this.issuedHashes);
+  private async resolveRef(id: string): Promise<ParsedTask | null> {
+    const movedHash = this.movedRefs.get(id);
+    // Undoing the move removes the new copy, so the ref means its old line again.
+    const moved = movedHash ? await this.cache.resolveRef(movedHash) : null;
+    return moved ?? this.cache.resolveRef(id, this.issuedHashes);
   }
 
   /**
@@ -328,7 +336,19 @@ export class TaskCenterApi {
     if (!child) throw new TaskWriterError("not_found", `child: ${childId}`);
     const parent = await this.resolveRef(parentId);
     if (!parent) throw new TaskWriterError("not_found", `parent: ${parentId}`);
-    return await nestUnder(this.app, child, parent);
+    const result = await nestUnder(this.app, child, parent);
+    const inserted = result.crossFile ? result.undoOps.find(op => op.path === parent.path) : undefined;
+    if (inserted) {
+      // A retry with the old ref must find the moved subtree, not report not_found.
+      await Promise.all([child.path, parent.path].map(path => this.cache.invalidateFile(path)));
+      result.before.split("\n").forEach((line, i) => {
+        const moved = parseTaskFromLine(inserted.path, inserted.line + i, inserted.after[i] ?? "", null, 0);
+        if (moved && parseTaskFromLine(child.path, child.line + i, line, null, 0)) {
+          this.movedRefs.set(`${child.path}:L${child.line + i + 1}`, moved.hash);
+        }
+      });
+    }
+    return result;
   }
 
   private taskFormatFlavor(): TaskFormatFlavor {

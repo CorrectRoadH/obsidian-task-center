@@ -16,7 +16,7 @@ import {
 } from "./cli";
 import { TaskCenterApi, type QueryRunResult } from "./api";
 import { todayISO } from "./dates";
-import { parseDurationToMinutes } from "./parser";
+import { parseDurationToMinutes, parseTaskFromLine } from "./parser";
 import { resolveDateInput } from "./dates";
 import { TaskWriterError } from "./writer";
 import {
@@ -36,6 +36,10 @@ import {
 // CliData has an index signature of `string | 'true'` — boolean flags arrive
 // as the literal string "true".
 type CliArgs = CliData;
+
+function lineTitle(line: string): string {
+  return parseTaskFromLine("", 0, line, null, 0)?.title ?? "";
+}
 
 export class TaskCli {
   constructor(private readonly host: TaskCenterPlugin) {}
@@ -576,7 +580,7 @@ export class TaskCli {
     const ref = requireArg(args.ref, "ref");
     const at = args.at === undefined ? null : this.cliDate(args.at);
     const r = await this.host.api.done(ref, at);
-    return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, "done")).join("\n");
+    return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, "done", undefined, lineTitle(row.after))).join("\n");
   }
 
   private async cliUndone(args: CliArgs): Promise<string> {
@@ -590,7 +594,7 @@ export class TaskCli {
   private async cliAbandon(args: CliArgs): Promise<string> {
     const ref = requireArg(args.ref, "ref");
     const r = await this.host.api.drop(ref);
-    return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, "abandoned")).join("\n");
+    return r.results.map(row => formatOkWrite(null, row.path, row.line, row.before, row.after, row.unchanged, "abandoned", undefined, lineTitle(row.after))).join("\n");
   }
 
   // US-213: `add stamp-created=true|false` lets the caller override the
@@ -645,9 +649,9 @@ export class TaskCli {
     const insertion = r.undoOps.find(op => op.after.length > 0);
     const path = insertion?.path ?? child.path;
     const line = insertion?.line ?? child.line;
-    if (r.unchanged) return formatOkWrite(null, path, line, r.before, r.after, true, "nested");
+    if (r.unchanged) return formatOkWrite(null, path, line, r.before, r.after, true, "nested", undefined, child.title);
     return `ok  ${path}:L${line + 1}  nested\n` + r.undoOps.map(op =>
-      formatOkWrite(null, op.path, op.line, op.before.join("\n"), op.after.join("\n"), false, "nested")
+      formatOkWrite(null, op.path, op.line, op.before.join("\n"), op.after.join("\n"), false, "nested", undefined, child.title)
     ).join("\n");
   }
 

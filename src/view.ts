@@ -9,12 +9,12 @@ import { formatMinutes } from "./parser";
 import { TaskCenterApi } from "./api";
 import { todayISO, addDays, shiftMonth, startOfWeek, startOfMonth, isoWeekNumber } from "./dates";
 import { t as tr } from "./i18n";
-import { animateOut } from "./anim";
+import { removeWhile } from "./anim";
 import { TabDwellTracker } from "./view/dnd";
 import { UndoStack, UndoEntry, UndoOp, buildLineUndoOps } from "./view/undo";
 import { shouldCloseFilterPopoverOnPointerDown, isClickInsideFilterControls } from "./view/filter-popover";
 import { isMobileMode } from "./platform";
-import { classifyPaneLayout, countGroupTasks, groupPeriodRoots, summarizeAreaTasks } from "./view/presentation";
+import { classifyPaneLayout, countGroupTasks, groupPeriodRoots, summarizeAreaTasks, summarizeFooter } from "./view/presentation";
 
 import { mapAreaAt } from "./layout-ops";
 import { renderTitle, TitleOverflow } from "./view/render/title";
@@ -510,17 +510,15 @@ export class TaskCenterView extends ItemView {
     const cacheReady = opts.awaitCachePaths && opts.awaitCachePaths.length > 0
       ? this.waitForCacheUpdate(opts.awaitCachePaths)
       : Promise.resolve();
-    await Promise.all([
-      card ? animateOut(card) : Promise.resolve(),
-      action(),
-    ]);
-    await cacheReady;
+    // An action that reports `false` wrote nothing, so no cache event follows.
+    if (await removeWhile(card, action) !== false) await cacheReady;
     if (this.refreshTimer !== null) {
       window.clearTimeout(this.refreshTimer);
       this.refreshTimer = null;
     }
     await this.reloadTasks();
     this.render();
+    this.findCardEl(taskId)?.addClass("tc-arrive");
   }
 
   /**
@@ -1929,12 +1927,7 @@ export class TaskCenterView extends ItemView {
     const foot = parent.createDiv({ cls: "bt-footer" });
     const info = foot.createDiv({ cls: "bt-footer-info" });
     const effectiveTasks = this.getEffectiveTasks();
-    const total = effectiveTasks.filter((t) => t.effectiveStatus === "todo" && t.isTopLevelInQuery).length;
-    const done = effectiveTasks.filter((t) => t.effectiveStatus === "done" && t.isTopLevelInQuery).length;
-    const overdue = effectiveTasks.filter(
-      (t) => t.effectiveStatus === "todo" && t.isTopLevelInQuery && t.effectiveDeadline && t.effectiveDeadline < todayISO(),
-    ).length;
-    info.setText(tr("footer.status", { todo: total, done, overdue }));
+    info.setText(tr("footer.status", summarizeFooter(effectiveTasks, todayISO())));
 
     const selected = this.getSelectedTask();
     if (selected) {

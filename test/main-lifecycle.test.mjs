@@ -131,7 +131,7 @@ async function compile() {
               case "./dates":
                 return stubModule("export function todayISO() { return '2026-04-29'; } export function resolveDateInput(value) { return /^\\d{4}-\\d{2}-\\d{2}$/.test(value) ? value : undefined; }");
               case "./parser":
-                return stubModule("export const shortHash = value => value; export function parseDurationToMinutes() { return null; }");
+                return stubModule("export const shortHash = value => value; export function parseDurationToMinutes() { return null; } export function parseTaskFromLine() { return null; }");
               case "./writer":
                 return stubModule(`
                   export class TaskWriterError extends Error {
