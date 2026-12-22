@@ -1,0 +1,16 @@
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#131314;color:#dadada;font-family:"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+.h{position:absolute;left:80px;top:70px;font-size:84px;font-weight:650;letter-spacing:-2.6px;line-height:1.15;color:#f4f4f5;white-space:nowrap;will-change:transform}
+:lang(zh) .h{letter-spacing:0}
+.win{position:absolute;top:214px;height:806px;border:1px solid #363636;border-radius:18px;overflow:hidden}
+.bar{height:52px;border-bottom:1px solid #303030;padding:14px 24px;font-size:19px;color:#a0a0a6}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,"PingFang SC",monospace}
+.dow{position:absolute;top:20px;font-size:22px;font-weight:600;white-space:nowrap}.dow b{display:inline-block;margin-left:8px;min-width:38px;text-align:center;border-radius:10px;padding:3px 5px;font-weight:600}
+.today b{background:#7f5fe0;color:#fff}.st{position:absolute;top:26px;font-size:17px;white-space:nowrap;color:#929298}
+.ln{position:absolute;top:0;width:1px;height:345px;background:#303030}.bg{position:absolute;top:0;height:345px;background:#8a6cf0;opacity:0}
+.card{position:absolute;left:0;top:0;width:190px;background:#242424;border:1px solid #363636;border-radius:12px;padding:12px 10px 12px 42px;will-change:transform}
+.card i{position:absolute;left:13px;top:15px;width:19px;height:19px;border:2px solid #8b8b90;border-radius:50%}
+.card .t{font-size:19.5px;line-height:1.28;color:#e4e4e6}.card .m{font-size:16.5px;color:#929298;margin-top:4px;line-height:1.4}
+#end div{position:absolute;left:0;width:1920px;text-align:center}
+#e1{top:372px;font-size:112px;font-weight:650;letter-spacing:-3.8px;line-height:1.12;color:#f4f4f5}:lang(zh) #e1{letter-spacing:0}
+#e2{top:660px;font-size:38px;font-weight:600}#e3{top:722px;font-size:28px;color:#a0a0a6}

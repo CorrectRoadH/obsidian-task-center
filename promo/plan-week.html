@@ -1,21 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>Task Center promo</title>
-<!-- render(t) is a pure function of time in seconds, so any frame can be drawn on its own. Preview: open with ?lang=zh&play -->
+<link rel="stylesheet" href="stage.css"><script src="stage.js"></script>
 <style>
-*{box-sizing:border-box;margin:0}
-body{width:1920px;height:1080px;overflow:hidden;background:#131314;color:#dadada;font-family:"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
-.h{position:absolute;left:80px;top:70px;font-size:84px;font-weight:650;letter-spacing:-2.6px;line-height:1.15;color:#f4f4f5;white-space:nowrap;will-change:transform}
-:lang(zh) .h{letter-spacing:0}
-.win{position:absolute;top:214px;height:806px;border:1px solid #363636;border-radius:18px;overflow:hidden}
 #ob{left:80px;width:1040px;background:#1e1e1e}#cc{left:1144px;width:696px;background:#18181a}
-.bar{height:52px;border-bottom:1px solid #303030;padding:14px 24px;font-size:19px;color:#a0a0a6}
-.mono{font-family:"SF Mono",ui-monospace,Menlo,"PingFang SC",monospace}
 #board{position:absolute;left:0;top:52px;width:1040px;height:754px}
-.dow{position:absolute;top:20px;font-size:22px;font-weight:600;white-space:nowrap}.dow b{display:inline-block;margin-left:8px;min-width:38px;text-align:center;border-radius:10px;padding:3px 5px;font-weight:600}
-.today b{background:#7f5fe0;color:#fff}.st{position:absolute;top:26px;font-size:17px;white-space:nowrap;color:#929298}
-.ln{position:absolute;top:0;width:1px;height:345px;background:#303030}.bg{position:absolute;top:0;height:345px;background:#8a6cf0;opacity:0}
-.card{position:absolute;left:0;top:0;width:190px;background:#242424;border:1px solid #363636;border-radius:12px;padding:12px 10px 12px 42px;will-change:transform}
-.card i{position:absolute;left:13px;top:15px;width:19px;height:19px;border:2px solid #8b8b90;border-radius:50%}
-.card .t{font-size:19.5px;line-height:1.28;color:#e4e4e6}.card .m{font-size:16.5px;color:#929298;margin-top:4px;line-height:1.4}
 .loose{width:246px}#goal{overflow:hidden}#cnt{position:absolute;right:16px;top:14px;font-size:18px;color:#b9b9be}
 .un{position:absolute;left:20px;top:366px;font-size:21px;font-weight:600}
 #scr{position:absolute;left:0;top:52px;right:0;bottom:92px;overflow:hidden}
@@ -25,55 +12,52 @@ body{width:1920px;height:1080px;overflow:hidden;background:#131314;color:#dadada
 .sub{position:absolute;left:18px;right:14px;top:0;height:34px;padding:4px 0 0 30px;font-size:18px;color:#e4e4e6;border-radius:7px;white-space:nowrap}.sub i{left:6px;top:9px;width:15px;height:15px}.sub span{position:absolute;right:4px;top:6px;font-size:15px;color:#929298}
 #inp{position:absolute;left:18px;right:18px;bottom:18px;height:58px;border-top:1px solid #48484d;border-bottom:1px solid #48484d;padding:14px 8px;font-size:18px;white-space:nowrap;color:#fff}
 #caret{display:inline-block;width:10px;height:21px;background:#dadada;vertical-align:-4px;margin-left:2px}
-#end div{position:absolute;left:0;width:1920px;text-align:center}
-#e1{top:372px;font-size:112px;font-weight:650;letter-spacing:-3.8px;line-height:1.12;color:#f4f4f5}:lang(zh) #e1{letter-spacing:0}
-#e2{top:660px;font-size:38px;font-weight:600}#e3{top:722px;font-size:28px;color:#a0a0a6}
+.un small{margin-left:10px;font-size:17px;font-weight:400;color:#929298}
+#pk{overflow:hidden}#pk .t{padding-right:34px}#pcnt{position:absolute;right:10px;top:14px;font-size:17px;color:#b9b9be}
+.k{position:relative;margin-left:-16px;overflow:hidden;font-size:16px;line-height:1.3;color:#e4e4e6}.k div{padding:8px 34px 0 26px}.k i{left:2px;top:11px;width:15px;height:15px}.k span{position:absolute;right:2px;top:9px;font-size:14px;color:#929298}
 </style>
-<body><div id="heads"></div>
+<body>
 <div id="ob" class="win"><div class="bar">Obsidian / Task Center</div><div id="board"></div></div>
 <div id="cc" class="win"><div class="bar"><b style="color:#d97757">✻</b>&nbsp; Claude Code</div><div id="scr"><div id="log" class="mono"></div></div><div id="inp" class="mono">&gt; <span id="typed"></span><span id="caret"></span></div></div>
-<div id="end"><div id="e1"></div><div id="e2">Task Center for Obsidian</div><div id="e3"></div></div>
 <script>
-const lang=new URLSearchParams(location.search).get('lang')==='zh'?'zh':'en';document.documentElement.lang=lang;
-// Card text, command output and task order follow real runs of the plugin in each language.
+// Card text, command output, counts and task order follow real runs of the plugin in each language.
 const T={
 en:{ask:"Help me plan this week's work.",
  heads:['Plan your week in one sentence.','Your agent reads every todo.','It merges and groups them.','It breaks down the big one.','Then it plans your week.','Around what you already have.'],
  end:'Plan your week<br>in one sentence.',foot:'Works with your AI agent. Free and open source.',
- days:['Mon','Tue','Wed','Thu','Fri'],unscheduled:'Unscheduled',
+ days:['Mon','Tue','Wed','Thu','Fri'],unscheduled:'Unscheduled',none:'No unscheduled tasks.',goalMeta:'Due May 20<br>Launch<br>#work',
  cards:{plan:['Plan the week','est 20m<br>May 11'],dent:['Book dentist','est 10m<br>May 11 &nbsp;#home'],rev:['Design review','est 2h &nbsp;May 11<br>#work'],prep:['Prep team offsite','est 1h30m<br>May 11 &nbsp;#work']},
  loose:{w:['Write release notes','est 45m &nbsp;May 11 &nbsp;#work'],m:['Email beta testers','est 20m &nbsp;May 11 &nbsp;#work'],dup:['Release notes draft','Beta sync &nbsp;#work'],goal:['Launch the beta','Due May 20 &nbsp;Launch &nbsp;#work']},
  subs:['Write release notes','Email beta testers','Fix signup copy','Record demo video'],meta:(e,tag)=>`Due May 20<br>est ${e} &nbsp;Launch${tag?'<br>#work':''}`,
  day:'Daily/2026-05-11.md',note:'Projects/Launch.md',meet:'"Meetings/Beta sync.md:L5"',
  list:'Daily/2026-05-11.md:L3  todo  Plan the week  20m\nDaily/2026-05-11.md:L4  todo  Book dentist  10m  #home\nDaily/2026-05-11.md:L5  todo  Design review  120m  #work\n… +5 lines',
  first:'I’ll go through your todos first.',plan:['Eight todos. Here is what I’ll change:','1. Merge the two release notes todos','2. Group launch work under Launch the beta','3. Add the two steps it is missing'],
- done:'Your week is planned. Wednesday already had 3h30m of work, so I kept it clear.'},
+ done:'Planned. The launch is on Thursday, with two steps on their own days. Wednesday already had 3h30m, so I kept it clear.'},
 zh:{ask:'帮我安排一下这周的工作',
  heads:['一句话，安排好这周','AI 先看一遍所有待办','重复的合并，零散的归类','大任务拆成子任务','再排进这一周','周三满了，自动避开'],
  end:'一句话<br>安排好这周',foot:'支持你常用的 AI Agent，免费开源',
- days:['周一','周二','周三','周四','周五'],unscheduled:'未排期',
+ days:['周一','周二','周三','周四','周五'],unscheduled:'未排期',none:'没有未排期任务。',goalMeta:'截止 5月20日<br>发布<br>#工作',
  cards:{plan:['规划本周','预估 20m<br>2026-05-11'],dent:['预约牙医','预估 10m<br>2026-05-11<br>#生活'],rev:['设计评审','预估 2h<br>2026-05-11<br>#工作'],prep:['准备团建','预估 1h30m<br>2026-05-11<br>#工作']},
  loose:{w:['撰写发布说明','预估 45m &nbsp;2026-05-11<br>#工作'],m:['邮件通知内测用户','预估 20m &nbsp;2026-05-11<br>#工作'],dup:['写发布说明','内测同步 &nbsp;#工作'],goal:['发布 Beta 版','截止 5月20日 &nbsp;发布 &nbsp;#工作']},
  subs:['撰写发布说明','邮件通知内测用户','修改注册文案','录制演示视频'],meta:(e,tag)=>`截止 5月20日<br>预估 ${e} &nbsp;发布${tag?'<br>#工作':''}`,
  day:'日记/2026-05-11.md',note:'项目/发布.md',meet:'会议/内测同步.md:L5',
  list:'日记/2026-05-11.md:L3  todo  规划本周  20m\n日记/2026-05-11.md:L4  todo  预约牙医  10m  #生活\n日记/2026-05-11.md:L5  todo  设计评审  120m  #工作\n… +5 lines',
  first:'我先看一遍你的待办。',plan:['一共 8 条，我会这样整理：','1. 合并两条重复的发布说明','2. 把发布相关的归到「发布 Beta 版」下','3. 补上缺的两个步骤'],
- done:'这周排好了。周三已有 3h30m 的工作，我没有再加任务。'}}[lang];
+ done:'排好了。发布放在周四，其中两步单独排了日期。周三已有 3h30m 的工作，我没有再加任务。'}}[lang];
 
-// Subtasks are indexed in note order: write, email, fix, record. They are scheduled in the order the work needs.
-const DURATION=17.5,CUT=14.6,MERGE=4.95,NEST=[5.75,6.3],SLIDE=6.65,GROW=[7.8,8.4],PLAN=[[2,0,9.8],[3,1,10.3],[0,3,10.8],[1,4,11.3]],FLY=.75,WED=12.4;
+// Subtasks are indexed in note order: write, email, fix, record. The parent is scheduled whole; PLAN lists the subtasks that get their own day.
+const DURATION=17.5,CUT=14.6,MERGE=4.95,NEST=[5.75,6.3],SLIDE=6.65,GROW=[7.8,8.4],PARENT=9.8,PLAN=[[2,1,10.75],[1,4,11.35]],FLY=.75,WED=12.4;
 const HEAD=[0,1.9,4.6,7.45,9.55,12.3,CUT];
-const $=q=>document.querySelector(q),C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,k)=>a+(b-a)*k;
-const soft=x=>x*x*x*(x*(6*x-15)+10),out=x=>1-Math.pow(1-x,4),P=(t,a,d,f=soft)=>f(C((t-a)/d));
-$('#heads').innerHTML=T.heads.map(h=>`<div class="h">${h}</div>`).join('');$('#e1').innerHTML=T.end;$('#e3').textContent=T.foot;
 const cw=208,UY=406,slot=i=>14+i*255,ROW=34,est=['45m','20m','30m','1h'];
-$('#board').innerHTML=T.days.map((d,i)=>`<div class="bg" id="bg${i}" style="left:${i*cw}px;width:${cw}px"></div>${i?`<div class="ln" style="left:${i*cw}px"></div>`:''}<div class="dow ${i?'':'today'}" style="left:${i*cw+14}px">${d}<b>${11+i}</b></div><div class="st" id="st${i}" style="right:${1040-(i+1)*cw+10}px"></div>`).join('')+`<div class="un">${T.unscheduled}</div>`;
-const el={},card=(id,[title,meta],cls='')=>{const e=document.createElement('div');e.className='card '+cls;e.id=id;e.innerHTML=`<i></i><div class="t">${title}</div><div class="m">${meta}</div>`;$('#board').append(e);el[id]=e};
+week(T.days,cw);$('#board').insertAdjacentHTML('beforeend',`<div class="un">${T.unscheduled}<small>${T.none}</small></div>`);
 for(const id in T.cards)card(id,T.cards[id]);
-T.subs.forEach((x,i)=>card('s'+i,[x,T.meta(est[i],i<2)]));
+for(const [n] of PLAN)card('s'+n,[T.subs[n],T.meta(est[n],n<2)]);
 for(const id in T.loose)card(id,T.loose[id],'loose');
 const G0=el.goal.offsetHeight;el.goal.style.width='350px';const G1=el.goal.offsetHeight;
 el.goal.insertAdjacentHTML('beforeend','<span id="cnt"></span>'+T.subs.map((x,i)=>`<div class="sub" id="r${i}"><i></i>${x}<span>${est[i]}</span></div>`).join(''));
+// The same parent card as it sits in a day column, with its subtasks wrapped to the narrow width.
+card('pk',[T.loose.goal[0],T.goalMeta]);el.pk.insertAdjacentHTML('beforeend','<span id="pcnt">0/4</span>'+T.subs.map((x,i)=>`<div class="k" id="k${i}"><div>${x}</div><i></i><span>${est[i]}</span></div>`).join(''));
+const KH=T.subs.map((_,i)=>$('#k'+i).offsetHeight),K0=el.pk.offsetHeight-KH.reduce((a,b)=>a+b,0),kY=i=>72+K0-13+KH.slice(0,i).reduce((a,b)=>a+b,0);
 const lay=cols=>{const r={};cols.forEach((ids,i)=>{let y=72;for(const id of ids){r[id]=[i*cw+9,y];y+=el[id].offsetHeight+10}});return r};
 const base=[['plan'],['dent'],['rev','prep'],[],[]],S=[lay(base)];
 PLAN.forEach(([n,day])=>{base[day].unshift('s'+n);S.push(lay(base))});
@@ -83,41 +67,43 @@ const log=[[1.6,'u','>',T.ask],[1.85,'a','⏺',T.first],[2.1,'c','⏺',bash('lis
 ...call(MERGE,`abandon ref=${T.meet}`,`${T.meet.replaceAll('"','')}  ${T.loose.dup[0]}`),
 ...NEST.flatMap((t,i)=>call(t,`nest ref=${T.day}:L${7+i} ${nb(`under=${T.note}:L5`)}`,`${T.note}:L${6+i}  nested`)),
 ...GROW.flatMap((t,i)=>call(t,`add text="${T.subs[2+i]}" ${nb(`parent=${T.note}:L5`)} ${nb('estimate='+['30m','60m'][i])}`,`${T.note}:L${8+i}  created`)),
+...call(PARENT,`schedule ref=${T.note}:L5 ${nb('date=2026-05-14')}`,`${T.note}:L5  ${T.loose.goal[0]}`),
 ...PLAN.flatMap(([n,day,t])=>call(t,`schedule ref=${T.note}:L${6+n} ${nb('date=2026-05-'+(11+day))}`,`${T.note}:L${6+n}  ${T.subs[n]}`)),
 [WED,'a','⏺',T.done]];
 $('#log').innerHTML=log.map(x=>`<div class="${x[1]}"><em style="${x[1]=='c'?'color:#7fc99a':''}">${x[2]}</em>${x[3]}</div>`).join('');
 const rows=[...$('#log').children],LH=rows.map(e=>e.offsetHeight),VH=$('#scr').offsetHeight-36,scan=['plan','dent','rev','prep','w','m','dup','goal'];
-const pulse=(t,a,b,i=.2,o=.35)=>P(t,a,i)*(1-P(t,b,o));
-const edge=g=>`rgb(${L(54,138,g)},${L(54,108,g)},${L(54,240,g)})`;
-const put=(id,x,y,{o=1,g=0,z=1,s=1,lift=0}={})=>{const e=el[id];e.style.opacity=o;e.style.zIndex=z;e.style.borderColor=edge(g);e.style.boxShadow=lift>.01?`0 ${16*lift}px ${38*lift}px rgba(0,0,0,${.5*lift})`:'none';e.style.transform=`translate(${x}px,${y}px) scale(${s})`};
-window.DURATION=DURATION;
-window.render=t=>{
- const off=P(t,CUT-.1,.45);
- T.heads.forEach((_,i)=>{const e=$('#heads').children[i],a=i?P(t,HEAD[i],.42,out):1,b=P(t,HEAD[i+1]-.12,.24);e.style.opacity=a*(1-b);e.style.transform=`translateY(${(1-a)*34-b*22}px)`});
- for(const q of['#ob','#cc']){$(q).style.opacity=1-off;$(q).style.transform=`scale(${1-.035*off})`}
+const draw=t=>{
  const wed=pulse(t,WED,CUT+1,.4),seen=id=>{const s=2.4+scan.indexOf(id)*.12;return pulse(t,s,s+.25,.14)};
- // The parent card: rows arrive from loose todos or as new subtasks, and leave when scheduled.
- const wide=P(t,SLIDE,.8),GH=L(G0,G1,wide),gx=L(slot(3),slot(0),wide),came=[P(t,NEST[0]+.3,.4),P(t,NEST[1]+.3,.4),P(t,GROW[0],.4),P(t,GROW[1],.4)],left=[0,0,0,0];PLAN.forEach(([n,,at])=>left[n]=P(t,at,.4));
- const here=came.map((c,i)=>c*(1-left[i])),sum=here.reduce((a,b)=>a+b,0),rowY=here.map((_,i)=>GH+here.slice(0,i).reduce((a,b)=>a+b,0)*ROW);
- el.goal.style.width=L(246,350,wide)+'px';el.goal.style.height=GH+sum*ROW+Math.min(1,sum)*10+'px';
- here.forEach((h,i)=>{const e=$('#r'+i);e.lastChild.style.opacity=wide;const added=i>1?pulse(t,GROW[i-2],9.5,.25,.4):pulse(t,NEST[i]+.45,NEST[i]+1,.15);e.style.opacity=(i>1?P(t,GROW[i-2]+.08,.3):P(t,NEST[i]+.5,.15))*(1-P(t,PLAN.find(p=>p[0]==i)[2],.12));e.style.transform=`translate(${i>1?(1-came[i])*-26:0}px,${rowY[i]-2}px)`;e.style.background=`rgba(138,108,240,${.3*added})`});
+ // The parent card: rows arrive from loose todos or as new subtasks.
+ const wide=P(t,SLIDE,.8),GH=L(G0,G1,wide),gx=L(slot(3),slot(0),wide),came=[P(t,NEST[0]+.3,.4),P(t,NEST[1]+.3,.4),P(t,GROW[0],.4),P(t,GROW[1],.4)],ride=P(t,PARENT,FLY),left=[0,0,0,0];PLAN.forEach(([n,,at])=>left[n]=P(t,at,.4));
+ const here=came,sum=here.reduce((a,b)=>a+b,0),rowY=here.map((_,i)=>GH+here.slice(0,i).reduce((a,b)=>a+b,0)*ROW);
+ // Scheduling carries the whole card into Thursday; both layouts share one box while their contents cross-fade.
+ const PH=K0+KH.reduce((a,h,i)=>a+h*(1-left[i]),0),w=L(L(246,350,wide),190,ride),h=L(GH+sum*ROW+Math.min(1,sum)*10,PH,ride),x=L(gx,3*cw+9,ride),hop=Math.sin(ride*Math.PI);
+ const weekH=L(345,Math.max(345,72+PH+16),ride),uy=weekH+61,y=L(UY,72,ride);
+ for(const id of['goal','pk']){el[id].style.width=w+'px';el[id].style.height=h+'px'}
+ el.goal.querySelectorAll('.t,.m').forEach(e=>e.style.minWidth=ride?'296px':'');
+ KH.forEach((v,i)=>{$('#k'+i).style.height=v*(1-left[i])+'px';$('#k'+i).style.opacity=1-P(t,PLAN.find(p=>p[0]==i)?.[2]??99,.12)});
+ document.querySelectorAll('.ln,.bg').forEach(e=>e.style.height=weekH+'px');$('.un').style.top=uy-40+'px';$('.un small').style.opacity=P(t,PARENT+FLY,.3);
+ here.forEach((h,i)=>{const e=$('#r'+i);e.lastChild.style.opacity=wide;const added=i>1?pulse(t,GROW[i-2],9.5,.25,.4):pulse(t,NEST[i]+.45,NEST[i]+1,.15);e.style.opacity=(i>1?P(t,GROW[i-2]+.08,.3):P(t,NEST[i]+.5,.15));e.style.transform=`translate(${i>1?(1-came[i])*-26:0}px,${rowY[i]-2}px)`;e.style.background=`rgba(138,108,240,${.3*added})`});
  const total=t<NEST[0]+.5?0:t<NEST[1]+.5?1:t<GROW[0]+.2?2:t<GROW[1]+.2?3:4;$('#cnt').textContent=total?`0/${total}`:'';
- put('goal',gx,UY,{g:Math.max(seen('goal'),pulse(t,NEST[0],12.1,.3)),z:4,o:1-.5*wed});
+ const fade=P(t,PARENT+.12,.3),glow=pulse(t,NEST[0],12.1,.3);
+ put('goal',x,y-hop*20,{g:Math.max(seen('goal'),glow),z:4,o:fade<1?1:0,lift:hop});put('pk',x,y-hop*20,{g:glow,z:5,o:fade*(1-.5*wed),lift:hop});
  // Merge the duplicate, then drop both loose todos into the parent.
  const mk=P(t,MERGE,.6);put('dup',L(slot(2),slot(0),mk),UY-Math.sin(mk*Math.PI)*26,{o:1-P(t,MERGE+.5,.16),g:Math.max(seen('dup'),pulse(t,MERGE-.15,MERGE+.6,.12)),z:6,lift:Math.sin(mk*Math.PI)});
  ['w','m'].forEach((id,i)=>{const k=P(t,NEST[i],.65),m=i?0:Math.sin(P(t,MERGE+.45,.35)*Math.PI);put(id,L(slot(i),gx,k),L(UY,UY+rowY[i]-8,k)-Math.sin(k*Math.PI)*22,{o:1-P(t,NEST[i]+.48,.17),s:1-.12*k+.05*m,g:Math.max(seen(id),m,pulse(t,NEST[i]-.1,NEST[i]+.7,.12)),z:6,lift:Math.sin(k*Math.PI)})});
  // Week columns.
  const pos={...S[0]},lift={};
- PLAN.forEach(([n,,at],i)=>{const k=P(t,at,FLY);for(const id in S[i+1]){const to=S[i+1][id],from=pos[id]||[gx+18,UY+GH+ROW*(n>1?2:0)];pos[id]=[L(from[0],to[0],k),L(from[1],to[1],k)]}lift['s'+n]=Math.sin(k*Math.PI)});
+ PLAN.forEach(([n,,at],i)=>{const k=P(t,at,FLY);for(const id in S[i+1]){const to=S[i+1][id],from=pos[id]||[3*cw+9,kY(n)];pos[id]=[L(from[0],to[0],k),L(from[1],to[1],k)]}lift['s'+n]=Math.sin(k*Math.PI)});
  for(const id in T.cards)put(id,...pos[id],{o:id=='rev'||id=='prep'?1:1-.5*wed,g:seen(id)});
  PLAN.forEach(([n,,at])=>{const id='s'+n;put(id,...pos[id],{o:P(t,at,.14)*(1-.5*wed),g:pulse(t,at-.05,at+1,.1),z:lift[id]>.001?8:1,s:1+.04*lift[id],lift:lift[id]})});
- const n=PLAN.filter(p=>t>=p[2]+FLY*.75).length;
- [n>0?'2 · 50m':'1 · 20m',n>1?'2 · 1h10m':'1 · 10m','2 · 3h30m',n>2?'1 · 45m':'',n>3?'1 · 20m':''].forEach((x,i)=>$('#st'+i).textContent=x);
+ const landed=PLAN.filter(p=>t>=p[2]+FLY*.75).length,gone=PLAN.filter(p=>t>=p[2]+.2).length;
+ ['1 · 20m',landed?'2 · 40m':'1 · 10m','2 · 3h30m',t<PARENT+FLY*.75?'':['5 · 2h35m','4 · 2h5m','3 · 1h45m'][gone],landed>1?'1 · 20m':''].forEach((x,i)=>$('#st'+i).textContent=x);
  $('#st2').style.color=wed>.5?'#fff':'#929298';$('#bg2').style.opacity=.15*wed;
  let H=0;log.forEach((x,i)=>{rows[i].style.opacity=P(t,x[0],.18,out);H+=LH[i]*P(t,x[0]-.08,.34)});$('#log').style.transform=`translateY(${-Math.max(0,H-VH)}px)`;
  $('#typed').textContent=t<1.6?T.ask.slice(0,Math.round(T.ask.length*C((t-.35)/1.05))):'';$('#caret').style.opacity=t<1.6||t*1.6%1<.55?1:0;
- $('#end').style.visibility=t<CUT+.1?'hidden':'visible';[['#e1',.2],['#e2',.45],['#e3',.58]].forEach(([q,a])=>{const k=P(t,CUT+a,.5,out);$(q).style.opacity=k;$(q).style.transform=`translateY(${(1-k)*28}px)`});
 };
-render(0);
-if(location.search.includes('play')){const t0=performance.now();(function f(){render((performance.now()-t0)/1000%DURATION);requestAnimationFrame(f)})()}
+stage({T,HEAD,CUT,DURATION,draw,score:{
+ chords:[[0,[45,57,60,64]],[1.9,[41,57,60,65]],[4.6,[43,59,62,67]],[7.45,[48,55,64,67]],[9.55,[43,59,62,67]],[12.3,[41,57,60,65]],[CUT,[48,55,64,72]]],
+ ticks:Array.from({length:16},(_,i)=>.35+i*.069),thuds:[1.6,5.5,6.3,6.85,PARENT+.7,...PLAN.map(p=>p[2]+.7)],
+ plucks:[[7.9,76],[8.5,79],[PARENT+.7,72],...PLAN.map((p,i)=>[p[2]+.7,[79,84][i]]),[CUT+.2,72],[CUT+.3,79]]}});
 </script>

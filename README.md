@@ -60,6 +60,8 @@ Bring tasks from daily notes, meeting notes, and project pages together. Drag ca
 
 ## Why Task Center
 
+![Dragging a card to another day changes only the date in the Markdown note; checking it off adds only the completion mark and date](screenshots/safe-notes.en.gif)
+
 - **Keep your notes intact.** Rescheduling or completing a task updates the relevant fields and preserves tags, wikilinks, block IDs, and unrelated inline fields.
 - **Break down projects.** Subtasks inherit their parent's scheduled date and share its card. Schedule a subtask for a different day and it gets its own card on that day.
 - **Review your estimates.** Record `[estimate:: 90m]` and `[actual:: 75m]` on tasks and compare totals in each area's header.

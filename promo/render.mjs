@@ -1,4 +1,4 @@
-// node promo/render.mjs [en] [zh] [--at=1.5,8]   see promo/README.md
+// node promo/render.mjs [plan-week] [safe-notes] [en] [zh] [--at=1.5,8]   see promo/README.md
 import { spawn, execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +10,7 @@ import { soundtrack } from "./audio.mjs";
 const run = promisify(execFile), here = import.meta.dirname, out = join(here, "out"), FPS = 60, PAGES = 3;
 const args = process.argv.slice(2), stills = args.find((a) => a.startsWith("--at="))?.slice(5).split(",").map(Number);
 const picked = args.filter((a) => a === "en" || a === "zh"), langs = picked.length ? picked : ["en", "zh"];
+const all = ["plan-week", "safe-notes"], named = args.filter((a) => all.includes(a)), films = named.length ? named : all;
 const chromePath = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const tmp = mkdtempSync(join(tmpdir(), "task-center-promo-"));
 mkdirSync(out, { recursive: true });
@@ -26,7 +27,7 @@ await new Promise((ok) => (ws.onopen = ok));
 ws.onmessage = ({ data }) => { const m = JSON.parse(data), w = waiting.get(m.id); if (!w) return; waiting.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result); };
 const send = (method, params = {}, sessionId) => new Promise((ok, fail) => { waiting.set(++id, [ok, fail]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
 
-async function openPage(lang) {
+async function openPage(name, lang) {
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const evaluate = async (expression) => {
@@ -35,7 +36,7 @@ async function openPage(lang) {
     return r.result.value;
   };
   await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false }, sessionId);
-  await send("Page.navigate", { url: `${pathToFileURL(join(here, "index.html"))}?lang=${lang}` }, sessionId);
+  await send("Page.navigate", { url: `${pathToFileURL(join(here, `${name}.html`))}?lang=${lang}` }, sessionId);
   while (!(await evaluate("document.readyState==='complete' && typeof render==='function'").catch(() => false))) await new Promise((r) => setTimeout(r, 50));
   return { evaluate, async shoot(t, file) {
     await evaluate(`render(${t})`);
@@ -44,20 +45,20 @@ async function openPage(lang) {
   } };
 }
 
-async function film(lang) {
-  if (stills) { const page = await openPage(lang); for (const t of stills) await page.shoot(t, join(out, `${lang}-${t}.png`)); return; }
-  const dir = join(tmp, lang); mkdirSync(dir);
-  const pages = await Promise.all(Array.from({ length: PAGES }, () => openPage(lang)));
+async function film(name, lang) {
+  if (stills) { const page = await openPage(name, lang); for (const t of stills) await page.shoot(t, join(out, `${name}.${lang}-${t}.png`)); return; }
+  const dir = join(tmp, `${name}.${lang}`); mkdirSync(dir);
+  const pages = await Promise.all(Array.from({ length: PAGES }, () => openPage(name, lang)));
   const seconds = await pages[0].evaluate("DURATION"), total = Math.round(seconds * FPS);
   await Promise.all(pages.map(async (page, p) => { for (let f = p; f < total; f += PAGES) await page.shoot(f / FPS, join(dir, `${String(f).padStart(5, "0")}.jpg`)); }));
-  const wav = join(tmp, `${lang}.wav`), frames = ["-v", "error", "-y", "-framerate", String(FPS), "-i", join(dir, "%05d.jpg")];
-  writeFileSync(wav, soundtrack(seconds));
+  const wav = join(tmp, `${name}.${lang}.wav`), frames = ["-v", "error", "-y", "-framerate", String(FPS), "-i", join(dir, "%05d.jpg")];
+  writeFileSync(wav, soundtrack(seconds, await pages[0].evaluate("SCORE")));
   await Promise.all([
-    run("ffmpeg", [...frames, "-i", wav, "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-af", "loudnorm=I=-18:TP=-1.5", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-t", String(seconds), "-movflags", "+faststart", join(out, `plan-week.${lang}.mp4`)]),
+    run("ffmpeg", [...frames, "-i", wav, "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-af", "loudnorm=I=-18:TP=-1.5", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-t", String(seconds), "-movflags", "+faststart", join(out, `${name}.${lang}.mp4`)]),
     // GIF delays are whole centiseconds; 3 cs is the fastest step close to 30 fps.
-    run("ffmpeg", [...frames, "-vf", "fps=100/3,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", join(here, "..", "screenshots", `plan-week.${lang}.gif`)]),
+    run("ffmpeg", [...frames, "-vf", "fps=100/3,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", "-loop", "0", join(here, "..", "screenshots", `${name}.${lang}.gif`)]),
   ]);
 }
 
-try { await Promise.all(langs.map(film)); }
+try { for (const name of films) await Promise.all(langs.map((lang) => film(name, lang))); }
 finally { chrome.removeAllListeners("exit"); const gone = new Promise((r) => chrome.once("exit", r)); chrome.kill(); await gone; rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }

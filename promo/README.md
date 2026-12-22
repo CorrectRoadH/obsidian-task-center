@@ -1,21 +1,27 @@
 # 宣传片源文件
 
-一条 17.5 秒的短片：用户对 AI Agent 说一句话，它读完待办，合并重复项、把零散任务归到父任务下、补上缺的子任务，再排进左侧的 Task Center 周看板。画面右侧以 Claude Code 为例，标题与片尾不限定具体 Agent。中英文共用同一份动画。
+每条短片只讲一件事，中英文共用同一份动画。
+
+| 短片 | 讲什么 | README 位置 |
+| --- | --- | --- |
+| `plan-week`（17.5 秒） | 对 AI Agent 说一句话，它读完待办，合并重复项、归类、补上子任务，再把父任务整张排进周看板，个别子任务单独排期。右侧以 Claude Code 为例，标题与片尾不限定具体 Agent | 开头 |
+| `safe-notes`（9.5 秒） | 拖动改期、勾选完成时，笔记里只有对应字段变化 | 为什么选 Task Center |
 
 | 文件 | 内容 |
 | --- | --- |
-| `index.html` | 文案（`T.en` / `T.zh`）、时间轴与画面。`render(t)` 只依赖时间，可单独画任意一帧 |
-| `audio.mjs` | 代码合成的配乐与音效，时间点与 `index.html` 对应 |
+| `<短片>.html` | 文案（`T.en` / `T.zh`）、时间轴、画面与配乐时间点 |
+| `stage.css` / `stage.js` | 共用的样式、卡片、动画函数、标题与片尾 |
+| `audio.mjs` | 代码合成的配乐与音效 |
 | `render.mjs` | 逐帧截图并编码 |
 
 ```bash
-pnpm promo                       # 中英文全部输出
-node promo/render.mjs zh         # 只输出中文
-node promo/render.mjs --at=3,8   # 只截指定秒数的静帧，用于检查
+pnpm promo                                  # 全部短片，中英文
+node promo/render.mjs safe-notes zh         # 只输出一条的中文版
+node promo/render.mjs plan-week --at=3,8    # 只截指定秒数的静帧，用于检查
 ```
 
-浏览器打开 `index.html?lang=zh&play` 可实时预览。渲染需要 Chrome 与 `ffmpeg`，Chrome 不在 macOS 默认位置时设置 `CHROME_PATH`。
+浏览器打开 `<短片>.html?lang=zh&play` 可实时预览。渲染需要 Chrome 与 `ffmpeg`，Chrome 不在 macOS 默认位置时设置 `CHROME_PATH`。
 
-产物：README 引用的 `screenshots/plan-week.{en,zh}.gif`，以及带声音的 `promo/out/plan-week.{en,zh}.mp4`（不提交）。
+产物：README 引用的 `screenshots/<短片>.{en,zh}.gif`，以及带声音的 `promo/out/<短片>.{en,zh}.mp4`（不提交）。
 
-片中的卡片文字、字段顺序与命令返回取自插件在对应语言下的真实运行，命令返回有删减；Agent 的对话是编写的脚本。插件界面或 CLI 输出变化后，先实跑核对再改文案。
+片中的卡片文字、计数、笔记内容、字段顺序与命令返回取自插件在对应语言下的真实运行，命令返回有删减；Agent 的对话是编写的脚本。插件界面或 CLI 输出变化后，先实跑核对再改文案。
