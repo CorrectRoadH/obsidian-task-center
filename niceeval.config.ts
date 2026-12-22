@@ -3,15 +3,20 @@ import { OpenAIProvider } from "niceeval/judge";
 import { Remote } from "niceeval/reporters";
 
 const JUDGE_BASE_URL = process.env.JUDGE_BASE_URL?.trim() || process.env.CODEX_BASE_URL?.trim();
+const REPORT_URL = process.env.NICEEVAL_REPORT_URL?.trim() || process.env.EVAL_CENTER_URL?.trim();
 
 export default defineConfig({
-  reporters: [
-    Remote({
-      url: "https://eval.350124.xyz",
-      project: "obsidian-task-center",
-      projectName: "Obsidian Task Center",
-    }),
-  ],
+  ...(REPORT_URL
+    ? {
+        reporters: [
+          Remote({
+            url: REPORT_URL,
+            project: "obsidian-task-center",
+            projectName: "Obsidian Task Center",
+          }),
+        ],
+      }
+    : {}),
   judgeProvider: OpenAIProvider({
     model: "gpt-6.3-astra",
     ...(JUDGE_BASE_URL ? { baseUrl: JUDGE_BASE_URL } : {}),
