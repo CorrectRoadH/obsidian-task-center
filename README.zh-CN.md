@@ -26,7 +26,7 @@
 - [x] 修完回归问题 ✅ 2026-04-28 [actual:: 45m]
 ```
 
-![Claude Code 阅读笔记，把发布目标拆成有先后顺序的步骤，并排进 Task Center 周看板](screenshots/plan-week.gif)
+![让 Claude Code 安排这周的工作，它读完笔记后把任务逐条排进 Task Center 周看板](screenshots/plan-week.zh.gif)
 
 ## 安装
 

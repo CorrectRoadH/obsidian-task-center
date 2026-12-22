@@ -1,0 +1,106 @@
+<!doctype html><meta charset="utf-8"><title>Task Center promo</title>
+<!-- render(t) is a pure function of time in seconds, so any frame can be drawn on its own. Preview: open with ?lang=zh&play -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#131314;color:#dadada;font-family:"SF Pro Text","Helvetica Neue",Arial,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+.h{position:absolute;left:80px;top:70px;font-size:84px;font-weight:650;letter-spacing:-2.6px;line-height:1.15;color:#f4f4f5;white-space:nowrap;will-change:transform}
+:lang(zh) .h{letter-spacing:0}
+.win{position:absolute;top:214px;height:806px;border:1px solid #363636;border-radius:18px;overflow:hidden}
+#ob{left:80px;width:1040px;background:#1e1e1e}#cc{left:1144px;width:696px;background:#18181a}
+.bar{height:52px;border-bottom:1px solid #303030;padding:14px 24px;font-size:19px;color:#a0a0a6}
+.mono{font-family:"SF Mono",ui-monospace,Menlo,"PingFang SC",monospace}
+#board{position:absolute;left:0;top:52px;width:1040px;height:754px}
+.dow{position:absolute;top:20px;font-size:22px;font-weight:600;white-space:nowrap}.dow b{display:inline-block;margin-left:8px;min-width:38px;text-align:center;border-radius:10px;padding:3px 5px;font-weight:600}
+.today b{background:#7f5fe0;color:#fff}.st{position:absolute;top:26px;font-size:17px;white-space:nowrap;color:#929298}
+.ln{position:absolute;top:0;width:1px;height:500px;background:#303030}.bg{position:absolute;top:0;height:500px;background:#8a6cf0;opacity:0}
+.card{position:absolute;left:0;top:0;width:190px;background:#242424;border:1px solid #363636;border-radius:12px;padding:12px 10px 12px 42px;will-change:transform}
+.card i{position:absolute;left:13px;top:15px;width:19px;height:19px;border:2px solid #8b8b90;border-radius:50%}
+.card .t{font-size:19.5px;line-height:1.28;color:#e4e4e6}.card .m{font-size:16.5px;color:#929298;margin-top:4px;line-height:1.4}
+#goal{width:400px}#cnt{position:absolute;right:16px;top:14px;font-size:18px;color:#b9b9be}
+.un{position:absolute;left:20px;top:524px;font-size:21px;font-weight:600}
+#scr{position:absolute;left:0;top:52px;right:0;bottom:92px;overflow:hidden}
+#log{position:absolute;left:26px;right:22px;top:22px;font-size:18px;line-height:1.5;white-space:pre-wrap;word-break:break-word;will-change:transform}
+#log>div{padding-bottom:14px;position:relative;padding-left:24px}#log em{position:absolute;left:0;font-style:normal}
+.u{color:#fff}.r{color:#85858b}.a{color:#ececee}.c{color:#c9c9cd}.c b{color:#fff}.nb{white-space:nowrap}
+.step{display:inline-block;width:270px}.need{color:#a48bf7}
+#inp{position:absolute;left:18px;right:18px;bottom:18px;height:58px;border-top:1px solid #48484d;border-bottom:1px solid #48484d;padding:14px 8px;font-size:18px;white-space:nowrap;color:#fff}
+#caret{display:inline-block;width:10px;height:21px;background:#dadada;vertical-align:-4px;margin-left:2px}
+#end div{position:absolute;left:0;width:1920px;text-align:center}
+#e1{top:372px;font-size:112px;font-weight:650;letter-spacing:-3.8px;line-height:1.12;color:#f4f4f5}:lang(zh) #e1{letter-spacing:0}
+#e2{top:660px;font-size:38px;font-weight:600}#e3{top:722px;font-size:28px;color:#a0a0a6}
+</style>
+<body><div id="heads"></div>
+<div id="ob" class="win"><div class="bar">Obsidian / Task Center</div><div id="board"></div></div>
+<div id="cc" class="win"><div class="bar"><b style="color:#d97757">✻</b>&nbsp; Claude Code</div><div id="scr"><div id="log" class="mono"></div></div><div id="inp" class="mono">&gt; <span id="typed"></span><span id="caret"></span></div></div>
+<div id="end"><div id="e1"></div><div id="e2">Task Center for Obsidian</div><div id="e3"></div></div>
+<script>
+const lang=new URLSearchParams(location.search).get('lang')==='zh'?'zh':'en';document.documentElement.lang=lang;
+// Card text, command output and field order follow real runs of the plugin in each language.
+const T={
+en:{ask:"Help me plan this week's work.",
+ heads:['Plan your week in one sentence.','Claude Code reads your notes.','It finds the right order.','Each step lands on your week.','Wednesday is full. It plans around it.'],
+ end:'Plan your week<br>in one sentence.',foot:'Works with Claude Code. Free and open source.',
+ days:['Mon','Tue','Wed','Thu','Fri'],unscheduled:'Unscheduled',
+ cards:{plan:['Plan the week','est 20m<br>May 11'],dent:['Book dentist','est 10m<br>May 11 &nbsp;#home'],rev:['Design review','est 2h &nbsp;May 11<br>#work'],prep:['Prep team offsite','est 1h30m<br>May 11 &nbsp;#work'],goal:['Launch the beta','Due May 20 &nbsp;Launch &nbsp;#work']},
+ steps:['Fix signup copy','Record demo video','Draft release notes','Invite beta testers'],meta:e=>`Due May 20<br>est ${e} &nbsp;Launch`,
+ note:'Projects/Launch.md',meet:'Meetings/Beta sync.md',
+ week:'Daily/2026-05-11.md:L3  todo  Plan the week  20m\nDaily/2026-05-11.md:L4  todo  Book dentist  10m  #home\nDaily/2026-05-11.md:L5  todo  Design review  120m  #work\n… +2 lines',
+ read:n=>`Read ${n} lines`,first:'I’ll read your week and your notes first.',order:'The launch is due May 20. Four steps, in this order:',need:n=>`needs ${n}`,
+ done:'Your week is planned. Wednesday already had 3h30m of work, so I kept it clear.'},
+zh:{ask:'帮我安排一下这周的工作',
+ heads:['一句话，安排好这周','Claude Code 先读你的笔记','理清先后顺序','每一步都排进本周','周三满了，自动避开'],
+ end:'一句话<br>安排好这周',foot:'支持 Claude Code，免费开源',
+ days:['周一','周二','周三','周四','周五'],unscheduled:'未排期',
+ cards:{plan:['规划本周','预估 20m<br>2026-05-11'],dent:['预约牙医','预估 10m<br>2026-05-11<br>#生活'],rev:['设计评审','预估 2h<br>2026-05-11<br>#工作'],prep:['准备团建','预估 1h30m<br>2026-05-11<br>#工作'],goal:['发布 Beta 版','截止 5月20日 &nbsp;发布 &nbsp;#工作']},
+ steps:['修改注册文案','录制演示视频','撰写发布说明','邀请内测用户'],meta:e=>`截止 5月20日<br>预估 ${e} &nbsp;发布`,
+ note:'项目/发布.md',meet:'会议/内测同步.md',
+ week:'日记/2026-05-11.md:L3  todo  规划本周  20m\n日记/2026-05-11.md:L4  todo  预约牙医  10m  #生活\n日记/2026-05-11.md:L5  todo  设计评审  120m  #工作\n… +2 lines',
+ read:n=>`Read ${n} lines`,first:'我先看看你这周的安排和笔记。',order:'发布截止 5 月 20 日，要按顺序做四步：',need:n=>`依赖 ${n}`,
+ done:'这周排好了。周三已有 3h30m 的工作，我没有再加任务。'}}[lang];
+
+const DURATION=15.5,CUT=12.3,ADD=[6.5,7.1,7.7,8.3],FLY=.75,WED=9.5;
+const HEAD=[0,2.1,4.5,6.35,9.4,CUT];
+const $=q=>document.querySelector(q),C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,k)=>a+(b-a)*k;
+const soft=x=>x*x*x*(x*(6*x-15)+10),out=x=>1-Math.pow(1-x,4),P=(t,a,d,f=soft)=>f(C((t-a)/d));
+$('#heads').innerHTML=T.heads.map(h=>`<div class="h">${h}</div>`).join('');$('#e1').innerHTML=T.end;$('#e3').textContent=T.foot;
+const cw=208,goalAt=[14,564];
+$('#board').innerHTML=T.days.map((d,i)=>`<div class="bg" id="bg${i}" style="left:${i*cw}px;width:${cw}px"></div>${i?`<div class="ln" style="left:${i*cw}px"></div>`:''}<div class="dow ${i?'':'today'}" style="left:${i*cw+14}px">${d}<b>${11+i}</b></div><div class="st" id="st${i}" style="right:${1040-(i+1)*cw+10}px"></div>`).join('')+`<div class="un">${T.unscheduled}</div>`;
+const est=['30m','1h','45m','20m'],cards={...T.cards};T.steps.forEach((s,i)=>cards['s'+i]=[s,T.meta(est[i])]);
+const el={};for(const id in cards){const e=document.createElement('div');e.className='card';e.id=id;e.innerHTML=`<i></i><div class="t">${cards[id][0]}</div><div class="m">${cards[id][1]}</div>`;$('#board').append(e);el[id]=e}
+el.goal.insertAdjacentHTML('beforeend','<span id="cnt"></span>');
+const lay=cols=>{const r={goal:goalAt};cols.forEach((ids,i)=>{let y=72;for(const id of ids){r[id]=[i*cw+9,y];y+=el[id].offsetHeight+10}});return r};
+const base=[['plan'],['dent'],['rev','prep'],[],[]],S=[lay(base)];
+[0,1,3,4].forEach((day,i)=>{base[day].unshift('s'+i);S.push(lay(base))});
+const land=ADD.map(x=>x+.12);
+const add=i=>`<b>Bash</b>(obsidian task-center:add text="${T.steps[i]}" parent=${T.note}:L5 estimate=${['30m','60m','45m','20m'][i]} <span class="nb">scheduled=2026-05-${[11,12,14,15][i]})</span>`;
+const log=[[1.7,'u','>',T.ask],[2,'a','⏺',T.first],[2.3,'c','⏺','<b>Bash</b>(obsidian task-center:week format=compact)'],[2.55,'r','⎿',T.week],
+[3.2,'c','⏺',`<b>Read</b>(${T.note})`],[3.4,'r','⎿',T.read(8)],[3.75,'c','⏺',`<b>Read</b>(${T.meet})`],[3.95,'r','⎿',T.read(6)],[4.5,'a','⏺',T.order],
+...T.steps.map((s,i)=>[4.8+i*.32,'a','',`<span class="step">${i+1}. ${s}</span><span class="need">${i?T.need(i):''}</span>`]),
+...T.steps.flatMap((s,i)=>[[ADD[i]-.15,'c','⏺',add(i)],[ADD[i]+.12,'r','⎿',`ok  ${T.note}:L${6+i}  created`]]),[WED,'a','⏺',T.done]];
+$('#log').innerHTML=log.map(x=>`<div class="${x[1]}"><em style="${x[1]=='c'?'color:#7fc99a':''}">${x[2]}</em>${x[3]}</div>`).join('');
+const rows=[...$('#log').children],LH=rows.map(e=>e.offsetHeight),VH=$('#scr').offsetHeight-36,scan=['plan','dent','rev','prep','goal'];
+const pulse=(t,a,b,i=.2,o=.35)=>P(t,a,i)*(1-P(t,b,o));
+const edge=g=>`rgb(${L(54,138,g)},${L(54,108,g)},${L(54,240,g)})`;
+window.DURATION=DURATION;
+window.render=t=>{
+ const off=P(t,CUT-.1,.45);
+ T.heads.forEach((_,i)=>{const e=$('#heads').children[i],a=i?P(t,HEAD[i],.42,out):1,b=P(t,HEAD[i+1]-.12,.24);e.style.opacity=a*(1-b);e.style.transform=`translateY(${(1-a)*34-b*22}px)`});
+ for(const q of['#ob','#cc']){$(q).style.opacity=1-off;$(q).style.transform=`scale(${1-.035*off})`}
+ const pos={...S[0]};
+ for(let i=1;i<S.length;i++){const k=P(t,land[i-1],FLY);for(const id in S[i]){const to=S[i][id],from=pos[id]||[goalAt[0]+30,goalAt[1]],arc=pos[id]?0:Math.sin(k*Math.PI)*30;pos[id]=[L(from[0],to[0],k),L(from[1],to[1],k)-arc]}}
+ const wed=pulse(t,WED,CUT+1,.4);
+ for(const id in cards){const e=el[id],n=id[0]=='s'?+id[1]:-1,[x,y]=pos[id];let o=1,g=0,lift=0;
+  if(n>=0){o=P(t,land[n],.18);g=pulse(t,land[n]-.05,land[n]+1,.1);lift=Math.sin(P(t,land[n],FLY)*Math.PI)}
+  else{const s=2.5+scan.indexOf(id)*.17;g=pulse(t,s,s+.3,.15);if(id=='goal')g=Math.max(g,pulse(t,3.3,9.1,.3))}
+  if(id!='rev'&&id!='prep')o*=1-.5*wed;
+  e.style.opacity=o;e.style.zIndex=id=='goal'?7:lift>0?6:1;e.style.borderColor=edge(g);e.style.boxShadow=lift?`0 ${16*lift}px ${38*lift}px rgba(0,0,0,${.5*lift})`:'none';e.style.transform=`translate(${x}px,${y}px) scale(${1+.04*lift})`}
+ const n=land.filter(x=>t>=x+FLY*.75).length;$('#cnt').textContent=n?`0/${n}`:'';
+ [n>0?'2 · 50m':'1 · 20m',n>1?'2 · 1h10m':'1 · 10m','2 · 3h30m',n>2?'1 · 45m':'',n>3?'1 · 20m':''].forEach((x,i)=>$('#st'+i).textContent=x);
+ $('#st2').style.color=wed>.5?'#fff':'#929298';$('#bg2').style.opacity=.15*wed;
+ let H=0;log.forEach((x,i)=>{rows[i].style.opacity=P(t,x[0],.18,out);H+=LH[i]*P(t,x[0]-.08,.34)});$('#log').style.transform=`translateY(${-Math.max(0,H-VH)}px)`;
+ $('#typed').textContent=t<1.7?T.ask.slice(0,Math.round(T.ask.length*C((t-.35)/1.1))):'';$('#caret').style.opacity=t<1.7||t*1.6%1<.55?1:0;
+ $('#end').style.visibility=t<CUT+.1?'hidden':'visible';[['#e1',.2],['#e2',.45],['#e3',.58]].forEach(([q,a])=>{const k=P(t,CUT+a,.5,out);$(q).style.opacity=k;$(q).style.transform=`translateY(${(1-k)*28}px)`});
+};
+render(0);
+if(location.search.includes('play')){const t0=performance.now();(function f(){render((performance.now()-t0)/1000%DURATION);requestAnimationFrame(f)})()}
+</script>

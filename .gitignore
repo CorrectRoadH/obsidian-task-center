@@ -11,3 +11,4 @@ test/.compiled/
 .env
 .env.local
 .niceeval/
+promo/out/
