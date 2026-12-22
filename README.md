@@ -26,7 +26,7 @@ Bring tasks from daily notes, meeting notes, and project pages together. Drag ca
 - [x] Ship the fix ✅ 2026-04-28 [actual:: 45m]
 ```
 
-![Asked to plan the week, Claude Code reads the notes and fills the Task Center week board step by step](screenshots/plan-week.en.gif)
+![Asked to plan the week, an AI agent merges duplicate todos, breaks the big one into subtasks and schedules them on the Task Center week board](screenshots/plan-week.en.gif)
 
 ## Install
 

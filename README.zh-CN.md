@@ -26,7 +26,7 @@
 - [x] 修完回归问题 ✅ 2026-04-28 [actual:: 45m]
 ```
 
-![让 Claude Code 安排这周的工作，它读完笔记后把任务逐条排进 Task Center 周看板](screenshots/plan-week.zh.gif)
+![让 AI Agent 安排这周的工作，它合并重复待办、把大任务拆成子任务，再逐条排进 Task Center 周看板](screenshots/plan-week.zh.gif)
 
 ## 安装
 
