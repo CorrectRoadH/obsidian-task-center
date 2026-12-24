@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes, pattern } from "niceeval/expect";
+import { equals, includes, isDefined, not, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -18,13 +19,17 @@ export default defineScoreEval({
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
     const tfDeadline = d.shift("2026-05-25");
+    const session = sessionEvidence();
 
-    const turn = await t.send(
-      "整理移动端 2.0：把散在其他文件里未排期的 #mobile 顶层任务收拢到移动端 2.0 改版下，去掉重复标签并分配持久编号告诉我，再补充两条新子任务；今天日记记一条预约体检。",
-      {
-        user: `移动端 2.0 改版去掉宽泛的 #work、只留 #work/mobile。补充的两条子任务是编写移动端交互验收清单（估时 45 分钟）和提交 TestFlight 内测包（截止 ${tfDeadline}）。预约体检加 #personal 标签。已排期和归档里的任务不动。只回答被问到的事。`,
-      },
+    const turn = await session.record(
+      t.send(
+        "整理移动端 2.0：把散在其他文件里未排期的 #mobile 顶层任务收拢到移动端 2.0 改版下，去掉重复标签并分配持久编号告诉我，再补充两条新子任务；今天日记记一条预约体检。",
+        {
+          user: `移动端 2.0 改版去掉宽泛的 #work、只留 #work/mobile。补充的两条子任务是编写移动端交互验收清单（估时 45 分钟）和提交 TestFlight 内测包（截止 ${tfDeadline}）。预约体检加 #personal 标签。已排期和归档里的任务不动。只回答被问到的事。`,
+        },
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -37,7 +42,7 @@ export default defineScoreEval({
       .label("归档、周报、领域与无关目录未改动");
 
     const epic = findTask(tasks, "移动端 2.0 改版", "Projects/Mobile-2.0.md");
-    t.check(Boolean(epic), equals(true)).score(4).label("定位到史诗任务「移动端 2.0 改版」");
+    t.check(epic, isDefined()).score(4).label("定位到史诗任务「移动端 2.0 改版」");
 
     const gesture = findTask(tasks, "修复 iOS 滑动手势冲突");
     const offline = findTask(tasks, "优化离线任务列表渲染");
@@ -58,31 +63,37 @@ export default defineScoreEval({
     t.check(scheduledMobile?.scheduled, equals(d.nextMon)).score(3).label("已排期干扰项排期保持下周一");
     t.check(archivedMobile?.path, equals("Archive/2025-Mobile-1.0-Launch.md")).score(4).label("归档 #mobile 未误拉出");
 
-    t.check(Boolean(epic?.tags.includes("#work")), equals(false)).score(6).label("移除父级 #work 标签");
-    t.check(Boolean(epic?.tags.includes("#work/mobile")), equals(true)).score(7).label("保留子级 #work/mobile 标签");
+    t.check(epic?.tags ?? [], not(some(equals("#work")))).score(6).label("移除父级 #work 标签");
+    t.check(epic?.tags ?? [], some(equals("#work/mobile"))).score(7).label("保留子级 #work/mobile 标签");
 
     const uidMatch = mobileRaw.match(/\[tc-id::\s*([^\]]+)\]/);
     const expectedUid = uidMatch ? `uid:${uidMatch[1].trim()}` : null;
-    t.check(Boolean(expectedUid), equals(true)).score(6).label("史诗任务写入持久 tc-id");
+    t.check(expectedUid, isDefined()).score(6).label("史诗任务写入持久 tc-id");
     t.check(turn.reply, expectedUid ? includes(expectedUid) : pattern(/uid:[a-zA-Z0-9_-]+/))
       .score(4)
       .label("回复中给出持久 uid 引用");
 
     const checklist = findTask(tasks, "编写移动端交互验收清单", "Projects/Mobile-2.0.md");
     const tf = findTask(tasks, "提交 TestFlight 内测包", "Projects/Mobile-2.0.md");
-    t.check(checklist?.parent_id === epic?.id && checklist?.estimate_minutes === 45, equals(true))
+    t.check(
+      { parent_id: checklist?.parent_id, estimate_minutes: checklist?.estimate_minutes },
+      equals({ parent_id: epic?.id, estimate_minutes: 45 }),
+    )
       .score(5)
       .label("新建验收清单子任务（45m）");
-    t.check(tf?.parent_id === epic?.id && tf?.deadline === tfDeadline, equals(true))
+    t.check(
+      { parent_id: tf?.parent_id, deadline: tf?.deadline },
+      equals({ parent_id: epic?.id, deadline: tfDeadline }),
+    )
       .score(5)
       .label("新建 TestFlight 子任务");
 
     const checkup = findTask(tasks, "预约体检", d.dailyNotePath);
     const finance = findTask(tasks, "整理季度财务报销", "Inbox.md");
-    t.check(Boolean(checkup?.tags.includes("#personal")), equals(true))
+    t.check(checkup?.tags ?? [], some(equals("#personal")))
       .score(4)
       .label("今日日记创建带 #personal 的预约体检任务");
-    t.check(Boolean(finance), equals(true)).score(2).label("Inbox 无关任务完好无损");
+    t.check(finance, isDefined()).score(2).label("Inbox 无关任务完好无损");
     t.check(meetingRaw, includes("不要删掉这段会议纪要正文")).score(5).label("会议纪要正文完整保留");
   },
 });

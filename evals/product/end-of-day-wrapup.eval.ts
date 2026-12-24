@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes } from "niceeval/expect";
+import { equals, includes, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -17,13 +18,17 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
+    const session = sessionEvidence();
 
-    await t.send(
-      "做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；确认下数据库备份演练是否已完成。逾期未完成的 #work 顺延到下周一，#personal 顺延到明天。",
+    await session.record(
+      t.send(
+        "做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；确认下数据库备份演练是否已完成。逾期未完成的 #work 顺延到下周一，#personal 顺延到明天。",
+      ),
     );
-    const finalTurn = await t.send(
-      "把核对上线门禁改名为最终核对上线门禁并加上 #p0，然后给一份今天和近 7 天的复盘。",
+    const finalTurn = await session.record(
+      t.send("把核对上线门禁改名为最终核对上线门禁并加上 #p0，然后给一份今天和近 7 天的复盘。"),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const snapshotRes = await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD);
     const tasks = await parseVaultSnapshot(snapshotRes);
@@ -53,10 +58,10 @@ export default defineScoreEval({
     const gateTask = findTask(tasks, "最终核对上线门禁", "Projects/Release-v3.md");
     t.check(gwParent?.status, equals("dropped")).score(4).label("网关父任务标为放弃");
     t.check(gwTodo?.status, equals("dropped")).score(4).label("未完成子任务级联放弃");
-    t.check(gwDone?.status === "done" && gwDone?.completed === d.yesterday, equals(true))
+    t.check({ status: gwDone?.status, completed: gwDone?.completed }, equals({ status: "done", completed: d.yesterday }))
       .score(4)
       .label("已完成子任务保留 done 与原完成日");
-    t.check(Boolean(gateTask?.tags.includes("#p0")), equals(true)).score(4).label("上线门禁改名并加 #p0");
+    t.check(gateTask?.tags ?? [], some(equals("#p0"))).score(4).label("上线门禁改名并加 #p0");
     t.check(releaseRaw, includes("[[发布清单]]")).score(2).label("自动保留原有双链 [[发布清单]]");
     t.check(releaseRaw, includes("^release-gate")).score(2).label("自动保留原有块引用 ^release-gate");
 

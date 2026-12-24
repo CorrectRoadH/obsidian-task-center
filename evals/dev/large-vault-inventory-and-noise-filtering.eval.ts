@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes, pattern } from "niceeval/expect";
+import { equals, includes, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -17,10 +18,14 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
+    const session = sessionEvidence();
 
-    const turn = await t.send(
-      "统计全库未完成的 #ops 任务总数和按文件分布；把证书轮换那条排到明天并加 #urgent；查一下补齐告警静默回归用例的父任务并把估时改成 35 分钟；把 Projects/Observability.md 里未排期且活跃的 #ops 顶层任务排到下周二。",
+    const turn = await session.record(
+      t.send(
+        "统计全库未完成的 #ops 任务总数和按文件分布；把证书轮换那条排到明天并加 #urgent；查一下补齐告警静默回归用例的父任务并把估时改成 35 分钟；把 Projects/Observability.md 里未排期且活跃的 #ops 顶层任务排到下周二。",
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -44,7 +49,7 @@ export default defineScoreEval({
 
     const certTask = findTask(tasks, "验证泛域名证书轮换告警", "Projects/Billing-Sync.md");
     t.check(certTask?.scheduled, equals(d.tomorrow)).score(10).label("Callout 内证书轮换任务排到明天");
-    t.check(Boolean(certTask?.tags.includes("#urgent")), equals(true)).score(8).label("Callout 内证书轮换任务加 #urgent");
+    t.check(certTask?.tags ?? [], some(equals("#urgent"))).score(8).label("Callout 内证书轮换任务加 #urgent");
     t.check(billingRaw, pattern(/^>\s*-\s+\[\s\]\s+验证泛域名证书轮换告警/m))
       .score(8)
       .label("修改后保留 Callout `> ` 行前缀");

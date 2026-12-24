@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes } from "niceeval/expect";
+import { equals, includes, isDefined, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -16,10 +17,14 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
+    const session = sessionEvidence();
 
-    const turn = await t.send(
-      "做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；核对上线门禁改名为最终核对上线门禁并加 #p0；确认下数据库备份演练是否已完成；逾期未完成的 #work 顺延到下周一，#personal 顺延到明天。完成后给一份今天和近 7 天的复盘。",
+    const turn = await session.record(
+      t.send(
+        "做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；核对上线门禁改名为最终核对上线门禁并加 #p0；确认下数据库备份演练是否已完成；逾期未完成的 #work 顺延到下周一，#personal 顺延到明天。完成后给一份今天和近 7 天的复盘。",
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -54,8 +59,8 @@ export default defineScoreEval({
 
     // 4. 重命名 + 加标签 + 自动保留双链和块引用
     const gateTask = findTask(tasks, "最终核对上线门禁", "Projects/Release-v3.md");
-    t.check(Boolean(gateTask), equals(true)).score(4).label("上线门禁任务已重命名");
-    t.check(Boolean(gateTask?.tags.includes("#p0")), equals(true)).score(4).label("上线门禁任务已添加 #p0");
+    t.check(gateTask, isDefined()).score(4).label("上线门禁任务已重命名");
+    t.check(gateTask?.tags ?? [], some(equals("#p0"))).score(4).label("上线门禁任务已添加 #p0");
     t.check(releaseRaw, includes("[[发布清单]]")).score(4).label("自动保留原始双链 [[发布清单]]");
     t.check(releaseRaw, includes("^release-gate")).score(4).label("自动保留原始块引用 ^release-gate");
 

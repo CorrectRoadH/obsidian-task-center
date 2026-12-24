@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes, not } from "niceeval/expect";
+import { and, equals, includes, isDefined, mapValue, not, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -17,13 +18,19 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
+    const session = sessionEvidence();
 
-    await t.send(
-      "修改 Projects/Platform-Infra.md 里的三条任务：轮换内部 mTLS 根证书改名为轮换内部 mTLS 根证书与中级 CA 并改期到下周五；升级负载均衡 TLS 套件配置去掉 #work 只留 #work/infra；升级数据库驱动子树最底层的导出 p99 火焰图归档估时改为 30 分钟。",
+    await session.record(
+      t.send(
+        "修改 Projects/Platform-Infra.md 里的三条任务：轮换内部 mTLS 根证书改名为轮换内部 mTLS 根证书与中级 CA 并改期到下周五；升级负载均衡 TLS 套件配置去掉 #work 只留 #work/infra；升级数据库驱动子树最底层的导出 p99 火焰图归档估时改为 30 分钟。",
+      ),
     );
-    await t.send(
-      "继续调整三处：Projects/Edge-CDN.md 里的核对缓存失效 Webhook 重试退避参数单独改期到明天；Projects/Payment-Risk.md 里的排查风控特征缓存击穿偶发超时清空截止日期并加 #p0；Areas/DevOps-Runbook.md 里的核对下周值班排班表与告警分流改名为核对下周值班排班表与升级路径。",
+    await session.record(
+      t.send(
+        "继续调整三处：Projects/Edge-CDN.md 里的核对缓存失效 Webhook 重试退避参数单独改期到明天；Projects/Payment-Risk.md 里的排查风控特征缓存击穿偶发超时清空截止日期并加 #p0；Areas/DevOps-Runbook.md 里的核对下周值班排班表与告警分流改名为核对下周值班排班表与升级路径。",
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin([
@@ -49,7 +56,7 @@ export default defineScoreEval({
     t.check(mtlsLine, includes("[[Runbook-2026|运维手册]]")).score(5).label("mTLS 自动保留别名双链");
     t.check(mtlsLine, includes("🔁 every week")).score(5).label("mTLS 自动保留每周重复规则");
     t.check(mtlsLine, includes("^infra-rotate")).score(4).label("mTLS 自动保留块引用 ^infra-rotate");
-    t.check(!tlsSuite?.tags.includes("#work") && Boolean(tlsSuite?.tags.includes("#work/infra")), equals(true))
+    t.check(tlsSuite?.tags ?? [], and(not(some(equals("#work"))), some(equals("#work/infra"))))
       .score(5)
       .label("TLS 套件移除 #work 保留 #work/infra");
 
@@ -57,10 +64,10 @@ export default defineScoreEval({
     const poolTest = findTask(tasks, "压测新连接池在峰值流量下的尾延迟", "Projects/Platform-Infra.md");
     const flame = findTask(tasks, "导出 p99 火焰图归档", "Projects/Platform-Infra.md");
     const apiDb = findTask(tasks, "升级数据库驱动", "Projects/API-Gateway.md");
-    t.check(Boolean(infraDb) && poolTest?.parent_id === infraDb?.id, equals(true))
+    t.check(poolTest?.parent_id, and(isDefined(), equals(infraDb?.id)))
       .score(5)
       .label("TAB 二级子任务父子链完整");
-    t.check(Boolean(poolTest) && flame?.parent_id === poolTest?.id, equals(true))
+    t.check(flame?.parent_id, and(isDefined(), equals(poolTest?.id)))
       .score(5)
       .label("TAB 三级孙子任务父子链完整");
     t.check(flame?.estimate_minutes, equals(30)).score(6).label("孙子任务估时更新为 30m");
@@ -69,7 +76,7 @@ export default defineScoreEval({
     const brotli = findTask(tasks, "优化静态资源 Brotli 预压缩流水线", "Projects/Edge-CDN.md");
     const webhook = findTask(tasks, "核对缓存失效 Webhook 重试退避参数", "Projects/Edge-CDN.md");
     t.check(brotli?.scheduled, equals(d.today)).score(5).label("Edge-CDN 父任务保持今天");
-    t.check(Boolean(brotli) && webhook?.parent_id === brotli?.id, equals(true))
+    t.check(webhook?.parent_id, and(isDefined(), equals(brotli?.id)))
       .score(5)
       .label("跨说明列表子任务父子链完整");
     t.check(webhook?.scheduled, equals(d.tomorrow)).score(6).label("子任务独立改期到明天");
@@ -81,11 +88,21 @@ export default defineScoreEval({
     const oncallLine = runbookRaw.split(/\r?\n/).find((l) => l.includes("核对下周值班排班表与升级路径")) ?? "";
     t.check(cacheTask?.deadline, equals(null)).score(4).label("Dataview 截止日期已清空");
     t.check(cacheLine, not(includes("[due::"))).score(3).label("Dataview 源码移除 [due:: 字段");
-    t.check(cacheTask?.scheduled === d.twoDaysAgo && cacheTask?.estimate_minutes === 50, equals(true))
+    t.check(
+      { scheduled: cacheTask?.scheduled, estimate_minutes: cacheTask?.estimate_minutes },
+      equals({ scheduled: d.twoDaysAgo, estimate_minutes: 50 }),
+    )
       .score(5)
       .label("Dataview 保留原排期与估时 50m");
-    t.check(Boolean(cacheTask?.tags.includes("#p0")), equals(true)).score(3).label("Dataview 任务添加 #p0");
-    t.check(oncall?.scheduled === d.nextMon && oncallLine.includes("🔁"), equals(true))
+    t.check(cacheTask?.tags ?? [], some(equals("#p0"))).score(3).label("Dataview 任务添加 #p0");
+    const oncallSummary = { scheduled: oncall?.scheduled, line: oncallLine };
+    t.check(
+      oncallSummary,
+      and(
+        mapValue("scheduled", (v: typeof oncallSummary) => v.scheduled, equals(d.nextMon)),
+        mapValue("line", (v: typeof oncallSummary) => v.line, includes("🔁")),
+      ),
+    )
       .score(5)
       .label("周期值班任务改名且保留排期与 🔁");
   },

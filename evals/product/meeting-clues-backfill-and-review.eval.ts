@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes, pattern } from "niceeval/expect";
+import { equals, includes, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -17,13 +18,17 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
+    const session = sessionEvidence();
 
-    await t.send(
-      `对照最近几天的会议纪要，把还没同步到任务里的进展和突发事项补齐，并结合近 7 天的估时准确度在 ${d.weeklyReviewPath} 写一份周复盘。`,
-      {
-        user: "没建卡的突发事项补记到今天日记里，按纪要里的完成日期、耗时和标签记录；不要改动未来任务的原估时。只回答被问到的事。",
-      },
+    await session.record(
+      t.send(
+        `对照最近几天的会议纪要，把还没同步到任务里的进展和突发事项补齐，并结合近 7 天的估时准确度在 ${d.weeklyReviewPath} 写一份周复盘。`,
+        {
+          user: "没建卡的突发事项补记到今天日记里，按纪要里的完成日期、耗时和标签记录；不要改动未来任务的原估时。只回答被问到的事。",
+        },
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const tasks = await parseVaultSnapshot(await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD));
 
@@ -46,7 +51,7 @@ export default defineScoreEval({
     t.check(cdnTask?.status, equals("done")).score(5).label("CDN 急活标完成");
     t.check(cdnTask?.completed, equals(d.yesterday)).score(5).label("CDN 急活完成日为昨天");
     t.check(cdnTask?.actual_minutes, equals(40)).score(4).label("CDN 急活耗时 40m");
-    t.check(Boolean(cdnTask?.tags.includes("#ops")), equals(true)).score(3).label("CDN 急活带 #ops 标签");
+    t.check(cdnTask?.tags ?? [], some(equals("#ops"))).score(3).label("CDN 急活带 #ops 标签");
 
     const rateTask = findTask(tasks, "接口限流压测", "Projects/API-Gateway.md");
     const openApiTask = findTask(tasks, "迁移 OpenAPI 文档", "Projects/API-Gateway.md");

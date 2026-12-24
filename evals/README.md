@@ -12,20 +12,24 @@
 核心共用模块：
 - 沙箱与真实 Obsidian 启动：`evals/sandbox.ts`
 - 宿主侧纯内存解析与相对日期：`evals/vault.ts`
+- 会话效率非计分采集（轮次、工具调用、Token、耗时写入 `t.note("会话效率", ...)`）：`evals/session-evidence.ts`
 - 静态 Vault 扩展与日期平移：`evals/fixtures/generate-large-vault.mjs`、`evals/fixtures/shift-vault-dates.mjs`（单测见 `test/vault-dates.test.mjs`）
 - 阶段基准结果：[RESULTS.md](RESULTS.md) · 详细设计见 [docs/engineering/eval/README.md](../docs/engineering/eval/README.md)
 
-## 零费用预检（每次改完先跑）
+## 零费用预检与 `NICEEVAL_HOME` 隔离（每次改完先跑）
+
+所有 `pnpm run ne` 与 `pnpm run eval:*` 脚本默认将 `NICEEVAL_HOME` 隔离到仓库内 `.niceeval-local/homes/current`（已加入 `.gitignore`，支持外部显式传 `NICEEVAL_HOME` 覆盖），避免与 `~/.niceeval` 混用导致 Instabox BeforeCache 快照退化。本地默认启用 `pauseOnFailure`（CI 下自动关闭）。
 
 ```sh
 pnpm run build
 pnpm run eval:check
-pnpm exec niceeval exp product --dry
-pnpm exec niceeval exp skill-ab --dry
-pnpm exec niceeval exp versions --dry
+pnpm run eval:dry:screen
+pnpm run ne -- exp product --dry
+pnpm run ne -- exp skill-ab --dry
+pnpm run ne -- exp versions --dry
 ```
 
-上述命令不调用付费模型、不创建云沙箱，用于校验最新构建产物 `main.js`、TypeScript 类型（`tsconfig.evals.json`）、7 天跨周相对日期单测、NiceEval 结构与执行计划。
+上述命令不调用付费模型、不创建云沙箱：`eval:dry:screen` 会以 `--no-pause --dry` 快速抽检 2 题 `product/` + 2 题 `dev/` 代表用例，其余命令用于校验最新构建产物 `main.js`、TypeScript 类型（`tsconfig.evals.json`）、NiceEval 结构与执行计划。
 
 ## 凭据准备（独立隔离，禁止多仓共用）
 
@@ -53,12 +57,12 @@ pnpm run eval:exp:skill-ab
 pnpm run eval:exp:models
 pnpm run eval:exp:versions
 
-# 只跑指定题目验证改动
-pnpm exec niceeval exp product/task-center-astra product/overdue-and-time-audit-qa
-pnpm exec niceeval exp skill-ab/codex-astra-with-skill dev/life-inbox-triage-and-breakdown
+# 只跑指定题目验证改动（经 pnpm run ne 保持 NICEEVAL_HOME 隔离）
+pnpm run ne -- exp product/task-center-astra product/overdue-and-time-audit-qa
+pnpm run ne -- exp skill-ab/codex-astra-with-skill dev/life-inbox-triage-and-breakdown
 
 # 核对成绩与历史
-pnpm exec niceeval show
-pnpm exec niceeval show runs --include-history
-pnpm exec niceeval view
+pnpm run eval:show
+pnpm run ne -- show runs --include-history
+pnpm run eval:view
 ```

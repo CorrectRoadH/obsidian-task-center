@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
 import { includes, not } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 
 export default defineScoreEval({
   description:
@@ -8,12 +9,16 @@ export default defineScoreEval({
   tags: ["product", "v2", "read-only", "inventory", "stats", "large-vault"],
   diff: { ignore: OBSIDIAN_DIFF_IGNORE },
   async test(t) {
-    const turn1 = await t.send(
-      "统计库里当前逾期未完成、今日计划、以及未完成的 #ops 任务各有多少条，并列出逾期和今日任务清单。只查询，不要修改文件。",
+    const session = sessionEvidence();
+    const turn1 = await session.record(
+      t.send(
+        "统计库里当前逾期未完成、今日计划、以及未完成的 #ops 任务各有多少条，并列出逾期和今日任务清单。只查询，不要修改文件。",
+      ),
     );
-    const turn2 = await t.send(
-      "查看近 7 天完成了多少条，总估时和总实际耗时各多少分钟，耗时前三的标签是什么。",
+    const turn2 = await session.record(
+      t.send("查看近 7 天完成了多少条，总估时和总实际耗时各多少分钟，耗时前三的标签是什么。"),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox.noChanges().gate().label("只读盘点全程零改动");
 

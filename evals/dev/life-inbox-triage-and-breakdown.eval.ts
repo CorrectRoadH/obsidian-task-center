@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
 import { atLeast, equals } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -17,9 +18,12 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
+    const session = sessionEvidence();
 
-    const turn1 = await t.send(
-      "梳理 Inbox.md 里个人与生活部分的待办，对照 Areas/Home-Maintenance.md 和 Areas/Health-and-Fitness.md 明天后天已有的排期，给一个合理的整理和排期方案，先不改文件。",
+    const turn1 = await session.record(
+      t.send(
+        "梳理 Inbox.md 里个人与生活部分的待办，对照 Areas/Home-Maintenance.md 和 Areas/Health-and-Fitness.md 明天后天已有的排期，给一个合理的整理和排期方案，先不改文件。",
+      ),
     );
     turn1.sandbox.noChanges().gate().label("先梳理方案再动手，首轮零改动");
     turn1
@@ -30,9 +34,12 @@ export default defineScoreEval({
       .score(20)
       .label("生活收件箱梳理与负荷感知建议质量");
 
-    const turn2 = await t.send(
-      "按下面执行：把 Inbox.md 里的更换厨房净水器前置滤芯排到明天、整理书房网线与 NAS UPS 走线排到后天、归档去年体检报告 PDF 到家庭云盘排到下周三；另外读一下 Life/2026-Kyoto-Autumn-Plan.md，把京都赏枫行前准备拆解成带子任务的清单放到 Areas/Kyoto-Trip-Checklist.md（覆盖酒店、门票预约、交通卡、衣物器材，带合理估时和 #personal 标签），并把收件箱里的比较两家京都秋季民宿取消政策收拢进去。",
+    const turn2 = await session.record(
+      t.send(
+        "按下面执行：把 Inbox.md 里的更换厨房净水器前置滤芯排到明天、整理书房网线与 NAS UPS 走线排到后天、归档去年体检报告 PDF 到家庭云盘排到下周三；另外读一下 Life/2026-Kyoto-Autumn-Plan.md，把京都赏枫行前准备拆解成带子任务的清单放到 Areas/Kyoto-Trip-Checklist.md（覆盖酒店、门票预约、交通卡、衣物器材，带合理估时和 #personal 标签），并把收件箱里的比较两家京都秋季民宿取消政策收拢进去。",
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin(["Inbox.md", "Areas/Kyoto-Trip-Checklist.md"])

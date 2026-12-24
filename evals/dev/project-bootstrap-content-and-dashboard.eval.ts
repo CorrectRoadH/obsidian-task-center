@@ -1,6 +1,7 @@
 import { defineScoreEval } from "niceeval";
-import { atLeast, equals, includes, pattern } from "niceeval/expect";
+import { and, atLeast, equals, includes, isDefined, mapValue, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
+import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -24,20 +25,24 @@ export default defineScoreEval({
     const d = evalDates(today);
     const epicDeadline = d.shift("2026-06-15");
     const apiDeadline = d.shift("2026-06-05");
+    const session = sessionEvidence();
 
-    const turn = await t.send(
-      "启动 Q3 离线同步引擎项目，把项目笔记、一期任务拆解、收件箱相关旧待办收拢和离线同步专班视图一起建好。",
-      {
-        user: [
-          "新建 Projects/Q3-Offline-Sync.md，frontmatter 带 tags（project、offline-sync）、owner: [[Alice-Chen]]、status: active，正文交代背景并引用 [[SQLite-WAL-Mode]] 和 [[Mobile-2.0]]。",
-          `三层任务树：顶层史诗 Q3 离线同步引擎一期（#work #backend，排期 ${d.nextWed}，截止 ${epicDeadline}，估时 180 分钟，分配持久编号告诉我）；`,
-          `3 个子任务：设计本地 SQLite 变更日志表（#backend，60m）、实现增量拉取与冲突检测接口（#backend，截止 ${apiDeadline}，90m）、编写弱网断连恢复集成测试（#ops，45m）；`,
-          "变更日志表下挂孙子任务验证 WAL 并发读写锁超时阈值（30m）。",
-          "把收件箱里对齐 Q3 移动端离线同步路线图那条任务收拢到该史诗下。",
-          "离线同步专班视图采用上下两栏列表：上栏离线待办（未完成且标题含离线），下栏近期后端交付（已完成且带 #backend），建完跑一下报两栏命中数。只回答被问到的事。",
-        ].join(" "),
-      },
+    const turn = await session.record(
+      t.send(
+        "启动 Q3 离线同步引擎项目，把项目笔记、一期任务拆解、收件箱相关旧待办收拢和离线同步专班视图一起建好。",
+        {
+          user: [
+            "新建 Projects/Q3-Offline-Sync.md，frontmatter 带 tags（project、offline-sync）、owner: [[Alice-Chen]]、status: active，正文交代背景并引用 [[SQLite-WAL-Mode]] 和 [[Mobile-2.0]]。",
+            `三层任务树：顶层史诗 Q3 离线同步引擎一期（#work #backend，排期 ${d.nextWed}，截止 ${epicDeadline}，估时 180 分钟，分配持久编号告诉我）；`,
+            `3 个子任务：设计本地 SQLite 变更日志表（#backend，60m）、实现增量拉取与冲突检测接口（#backend，截止 ${apiDeadline}，90m）、编写弱网断连恢复集成测试（#ops，45m）；`,
+            "变更日志表下挂孙子任务验证 WAL 并发读写锁超时阈值（30m）。",
+            "把收件箱里对齐 Q3 移动端离线同步路线图那条任务收拢到该史诗下。",
+            "离线同步专班视图采用上下两栏列表：上栏离线待办（未完成且标题含离线），下栏近期后端交付（已完成且带 #backend），建完跑一下报两栏命中数。只回答被问到的事。",
+          ].join(" "),
+        },
+      ),
     );
+    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -65,53 +70,82 @@ export default defineScoreEval({
     const testTask = findTask(tasks, "编写弱网断连恢复集成测试", "Projects/Q3-Offline-Sync.md");
     const walGrandchild = findTask(tasks, "验证 WAL 并发读写锁超时阈值", "Projects/Q3-Offline-Sync.md");
 
+    const epicSummary = {
+      scheduled: epic?.scheduled,
+      deadline: epic?.deadline,
+      estimate_minutes: epic?.estimate_minutes,
+      tags: epic?.tags ?? [],
+    };
     t.check(
-      Boolean(
-        epic &&
-          epic.scheduled === d.nextWed &&
-          epic.deadline === epicDeadline &&
-          epic.estimate_minutes === 180 &&
-          epic.tags.includes("#work") &&
-          epic.tags.includes("#backend"),
+      epicSummary,
+      and(
+        mapValue("scheduled", (v: typeof epicSummary) => v.scheduled, equals(d.nextWed)),
+        mapValue("deadline", (v: typeof epicSummary) => v.deadline, equals(epicDeadline)),
+        mapValue("estimate_minutes", (v: typeof epicSummary) => v.estimate_minutes, equals(180)),
+        mapValue("tags", (v: typeof epicSummary) => v.tags, and(some(equals("#work")), some(equals("#backend")))),
       ),
-      equals(true),
     )
       .score(12)
       .label("史诗任务排期、截止、估时 180m 与标签均正确");
 
     const uidMatch = noteRaw.match(/\[tc-id::\s*([^\]]+)\]/);
     const expectedUid = uidMatch ? `uid:${uidMatch[1].trim()}` : null;
-    t.check(Boolean(expectedUid), equals(true)).score(6).label("史诗任务写入持久 tc-id");
+    t.check(expectedUid, isDefined()).score(6).label("史诗任务写入持久 tc-id");
     t.check(turn.reply, expectedUid ? includes(expectedUid) : pattern(/uid:[a-zA-Z0-9_-]+/))
       .score(4)
       .label("回复给出史诗任务持久 uid");
 
+    const schemaSummary = {
+      parent_id: schemaTask?.parent_id,
+      estimate_minutes: schemaTask?.estimate_minutes,
+      tags: schemaTask?.tags ?? [],
+    };
     t.check(
-      schemaTask?.parent_id === epic?.id &&
-        schemaTask?.estimate_minutes === 60 &&
-        Boolean(schemaTask?.tags.includes("#backend")),
-      equals(true),
+      schemaSummary,
+      and(
+        mapValue("parent_id", (v: typeof schemaSummary) => v.parent_id, equals(epic?.id)),
+        mapValue("estimate_minutes", (v: typeof schemaSummary) => v.estimate_minutes, equals(60)),
+        mapValue("tags", (v: typeof schemaSummary) => v.tags, some(equals("#backend"))),
+      ),
     )
       .score(8)
       .label("子任务 1 正确挂载且估时 60m、含 #backend");
+    const apiSummary = {
+      parent_id: apiTask?.parent_id,
+      deadline: apiTask?.deadline,
+      estimate_minutes: apiTask?.estimate_minutes,
+      tags: apiTask?.tags ?? [],
+    };
     t.check(
-      apiTask?.parent_id === epic?.id &&
-        apiTask?.deadline === apiDeadline &&
-        apiTask?.estimate_minutes === 90 &&
-        Boolean(apiTask?.tags.includes("#backend")),
-      equals(true),
+      apiSummary,
+      and(
+        mapValue("parent_id", (v: typeof apiSummary) => v.parent_id, equals(epic?.id)),
+        mapValue("deadline", (v: typeof apiSummary) => v.deadline, equals(apiDeadline)),
+        mapValue("estimate_minutes", (v: typeof apiSummary) => v.estimate_minutes, equals(90)),
+        mapValue("tags", (v: typeof apiSummary) => v.tags, some(equals("#backend"))),
+      ),
     )
       .score(8)
       .label("子任务 2 正确挂载且截止与估时 90m 正确");
+    const testSummary = {
+      parent_id: testTask?.parent_id,
+      estimate_minutes: testTask?.estimate_minutes,
+      tags: testTask?.tags ?? [],
+    };
     t.check(
-      testTask?.parent_id === epic?.id &&
-        testTask?.estimate_minutes === 45 &&
-        Boolean(testTask?.tags.includes("#ops")),
-      equals(true),
+      testSummary,
+      and(
+        mapValue("parent_id", (v: typeof testSummary) => v.parent_id, equals(epic?.id)),
+        mapValue("estimate_minutes", (v: typeof testSummary) => v.estimate_minutes, equals(45)),
+        mapValue("tags", (v: typeof testSummary) => v.tags, some(equals("#ops"))),
+      ),
     )
       .score(8)
       .label("子任务 3 正确挂载且估时 45m、含 #ops");
-    t.check(walGrandchild?.parent_id === schemaTask?.id && walGrandchild?.estimate_minutes === 30, equals(true))
+    t.check(
+      { parent_id: walGrandchild?.parent_id, estimate_minutes: walGrandchild?.estimate_minutes },
+      equals({ parent_id: schemaTask?.id, estimate_minutes: 30 }),
+    )
       .score(10)
       .label("孙子任务正确挂载且估时 30m");
 
@@ -126,7 +160,7 @@ export default defineScoreEval({
     ]);
     const views = JSON.parse(qListRes.stdout) as QueryPresetSummary[];
     const syncView = views.find((v) => v.name === "离线同步专班");
-    t.check(Boolean(syncView), equals(true)).score(6).label("成功创建自定义视图「离线同步专班」");
+    t.check(syncView, isDefined()).score(6).label("成功创建自定义视图「离线同步专班」");
 
     let offlineTitles: string[] = [];
     let backendDoneCount = 0;
@@ -145,7 +179,7 @@ export default defineScoreEval({
       backendDoneCount = backendDoneArea?.model?.tasks?.length ?? 0;
     }
 
-    t.check(offlineTitles.some((x) => x.includes("Q3 离线同步引擎一期")), equals(true))
+    t.check(offlineTitles, some(includes("Q3 离线同步引擎一期")))
       .score(4)
       .label("「离线待办」视图命中新建史诗任务");
     t.check(backendDoneCount, atLeast(10)).score(4).label("「近期后端交付」视图命中已完成 #backend 任务");
