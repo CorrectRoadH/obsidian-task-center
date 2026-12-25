@@ -1,5 +1,5 @@
 import { defineScoreEval } from "niceeval";
-import { atLeast, countWhere, equals, greaterThan, hasLength, isDefined, mapValue } from "niceeval/expect";
+import { atLeast, countWhere, equals, greaterThan, hasLength, mapValue } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
 import {
   evalDates,
@@ -67,7 +67,7 @@ export default defineScoreEval({
     t.check(kyotoTasks, hasLength(atLeast(5))).score(6).label("拆出至少 5 条可执行行前任务");
     t.check(
       kyotoTasks,
-      countWhere(mapValue("parent_id", (item: TaskRecord) => item.parent_id, isDefined()), atLeast(3)),
+      countWhere(mapValue("has_parent", (item: TaskRecord) => Boolean(item.parent_id), equals(true)), atLeast(3)),
     )
       .score(8)
       .label("拆解结果具有父子层级任务树结构");

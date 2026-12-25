@@ -63,9 +63,9 @@ export default defineScoreEval({
     const walGrandchild = findTask(tasks, "验证 WAL 并发读写锁超时阈值", "Projects/Q3-Offline-Sync.md");
 
     const epicSummary = {
-      scheduled: epic?.scheduled,
-      deadline: epic?.deadline,
-      estimate_minutes: epic?.estimate_minutes,
+      scheduled: epic?.scheduled ?? "",
+      deadline: epic?.deadline ?? "",
+      estimate_minutes: epic?.estimate_minutes ?? -1,
       tags: epic?.tags ?? [],
     };
     t.check(
@@ -88,14 +88,14 @@ export default defineScoreEval({
       .label("回复给出史诗任务持久 uid");
 
     const schemaSummary = {
-      parent_id: schemaTask?.parent_id,
-      estimate_minutes: schemaTask?.estimate_minutes,
+      parent_id: schemaTask?.parent_id ?? "",
+      estimate_minutes: schemaTask?.estimate_minutes ?? -1,
       tags: schemaTask?.tags ?? [],
     };
     t.check(
       schemaSummary,
       and(
-        mapValue("parent_id", (v: typeof schemaSummary) => v.parent_id, equals(epic?.id)),
+        mapValue("parent_id", (v: typeof schemaSummary) => v.parent_id, equals(epic?.id ?? "__missing__")),
         mapValue("estimate_minutes", (v: typeof schemaSummary) => v.estimate_minutes, equals(60)),
         mapValue("tags", (v: typeof schemaSummary) => v.tags, some(equals("#backend"))),
       ),
@@ -103,15 +103,15 @@ export default defineScoreEval({
       .score(8)
       .label("子任务 1 正确挂载且估时 60m、含 #backend");
     const apiSummary = {
-      parent_id: apiTask?.parent_id,
-      deadline: apiTask?.deadline,
-      estimate_minutes: apiTask?.estimate_minutes,
+      parent_id: apiTask?.parent_id ?? "",
+      deadline: apiTask?.deadline ?? "",
+      estimate_minutes: apiTask?.estimate_minutes ?? -1,
       tags: apiTask?.tags ?? [],
     };
     t.check(
       apiSummary,
       and(
-        mapValue("parent_id", (v: typeof apiSummary) => v.parent_id, equals(epic?.id)),
+        mapValue("parent_id", (v: typeof apiSummary) => v.parent_id, equals(epic?.id ?? "__missing__")),
         mapValue("deadline", (v: typeof apiSummary) => v.deadline, equals(apiDeadline)),
         mapValue("estimate_minutes", (v: typeof apiSummary) => v.estimate_minutes, equals(90)),
         mapValue("tags", (v: typeof apiSummary) => v.tags, some(equals("#backend"))),
@@ -120,14 +120,14 @@ export default defineScoreEval({
       .score(8)
       .label("子任务 2 正确挂载且截止与估时 90m 正确");
     const testSummary = {
-      parent_id: testTask?.parent_id,
-      estimate_minutes: testTask?.estimate_minutes,
+      parent_id: testTask?.parent_id ?? "",
+      estimate_minutes: testTask?.estimate_minutes ?? -1,
       tags: testTask?.tags ?? [],
     };
     t.check(
       testSummary,
       and(
-        mapValue("parent_id", (v: typeof testSummary) => v.parent_id, equals(epic?.id)),
+        mapValue("parent_id", (v: typeof testSummary) => v.parent_id, equals(epic?.id ?? "__missing__")),
         mapValue("estimate_minutes", (v: typeof testSummary) => v.estimate_minutes, equals(45)),
         mapValue("tags", (v: typeof testSummary) => v.tags, some(equals("#ops"))),
       ),

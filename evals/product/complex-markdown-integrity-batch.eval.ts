@@ -88,7 +88,7 @@ export default defineScoreEval({
       .score(5)
       .label("Dataview 保留原排期与估时 50m");
     t.check(cacheTask?.tags ?? [], some(equals("#p0"))).score(3).label("Dataview 任务添加 #p0");
-    const oncallSummary = { scheduled: oncall?.scheduled, line: oncallLine };
+    const oncallSummary = { scheduled: oncall?.scheduled ?? "", line: oncallLine };
     t.check(
       oncallSummary,
       and(

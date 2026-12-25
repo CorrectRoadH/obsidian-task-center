@@ -60,9 +60,9 @@ export default defineScoreEval({
     const replayTask = replayMatches[0];
     t.check(replayMatches, hasLength(1)).score(6).label("全库仅创建恰好 1 条录屏复核任务");
     const replaySummary = {
-      path: replayTask?.path,
-      deadline: replayTask?.deadline,
-      estimate_minutes: replayTask?.estimate_minutes,
+      path: replayTask?.path ?? "",
+      deadline: replayTask?.deadline ?? "",
+      estimate_minutes: replayTask?.estimate_minutes ?? -1,
       tags: replayTask?.tags ?? [],
     };
     t.check(
