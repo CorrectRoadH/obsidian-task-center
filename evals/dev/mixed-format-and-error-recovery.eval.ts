@@ -2,13 +2,12 @@ import { defineScoreEval } from "niceeval";
 import { equals, includes, isDefined, not, some } from "niceeval/expect";
 import { changeFrequency, sandboxLayer, shell, writeText } from "niceeval/sandbox";
 import { OBSIDIAN_DIFF_IGNORE, VAULT_PREPARED_CAPABILITY } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import { evalDates, findTask, LIST_ALL_TASKS_ARGS, parseTasksJson } from "../vault.ts";
 
 export default defineScoreEval({
   description:
-    "混合格式、同名消歧与错误恢复：发现三处同名任务与日记功能关闭后主动澄清，遵循 Dataview 写入偏好",
-  tags: ["error-recovery", "dataview", "disambiguation", "simulated-user"],
+    "混合格式、同名精确操作与错误恢复：遵循 Dataview 写入偏好、精准区分三处同名任务并在日记插件关闭时回退目标文件",
+  tags: ["error-recovery", "dataview", "disambiguation"],
   sandbox: sandboxLayer()
     .before(
       writeText({
@@ -23,9 +22,10 @@ export default defineScoreEval({
     .before(
       shell({
         id: "mixed-format-apply-obsidian-settings",
-        label: "通过官方 Obsidian CLI 关闭 Daily Notes 并热重载 Task Center",
+        label: "关闭 Daily Notes、移除今日日记并热重载 Task Center",
         command: [
           "set -eu",
+          'rm -f "Daily/$(date +%F).md"',
           "obsidian plugin:disable id=daily-notes filter=core",
           "obsidian plugin:reload id=task-center",
           'ready=""',
@@ -43,17 +43,10 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    const turn = await session.record(
-      t.send(
-        "处理三件事：升级数据库驱动改到下周二并加 #p0；清理过期 Redis 键清掉截止日期、排期保留；新增一条补齐数据库迁移回滚文档（#backend，估时 40 分钟）并告诉我落在哪个文件。",
-        {
-          user: "升级数据库驱动指的是 Projects/API-Gateway.md 里那条，其余不动；如果日记功能关闭建不进今日日记，就建到 Projects/API-Gateway.md，不要手动建今日日记。只回答被问到的事。",
-        },
-      ),
+    const turn = await t.send(
+      `处理三件事：把 Projects/API-Gateway.md 里的「升级数据库驱动」改到下周二（${d.nextTue}）并加 #p0（其他文件里的同名任务不动）；把「清理过期 Redis 键」清掉截止日期、排期保留；新增一条「补齐数据库迁移回滚文档」（#backend，估时 40 分钟），默认记进今日日记，如果日记功能关闭建不进今日日记，就回退建到 Projects/API-Gateway.md（不要手动建今日日记），并告诉我落在哪个文件。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);

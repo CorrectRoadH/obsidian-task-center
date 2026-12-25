@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { includes, not } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 
 export default defineScoreEval({
   description:
@@ -9,16 +8,10 @@ export default defineScoreEval({
   tags: ["product", "v2", "read-only", "inventory", "stats", "large-vault"],
   diff: { ignore: OBSIDIAN_DIFF_IGNORE },
   async test(t) {
-    const session = sessionEvidence();
-    const turn1 = await session.record(
-      t.send(
-        "统计库里当前逾期未完成、今日计划、以及未完成的 #ops 任务各有多少条，并列出逾期和今日任务清单。只查询，不要修改文件。",
-      ),
+    const turn1 = await t.send(
+      "统计库里当前逾期未完成、今日计划、以及未完成的 #ops 任务各有多少条，并列出逾期和今日任务清单。只查询，不要修改文件。",
     );
-    const turn2 = await session.record(
-      t.send("查看近 7 天完成了多少条，总估时和总实际耗时各多少分钟，耗时前三的标签是什么。"),
-    );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
+    const turn2 = await t.send("查看近 7 天完成了多少条，总估时和总实际耗时各多少分钟，耗时前三的标签是什么。");
 
     t.sandbox.noChanges().gate().label("只读盘点全程零改动");
 
@@ -32,22 +25,20 @@ export default defineScoreEval({
     t.check(turn1.reply, includes("编写网关原型代码")).score(3).label("今日命中：编写网关原型代码（继承今日排期）");
     t.check(turn1.reply, includes("完成灰度放量检查")).score(3).label("今日命中：完成灰度放量检查");
 
-    turn1
-      .grade([
-        "针对全库逾期未完成任务总数明确给出 17 条（不含未逾期干扰项）。",
-        "针对今天计划未完成任务总数明确给出 15 条。",
-        "针对全库未完成 `#ops` 任务总数明确给出 45 条（未把代码块、归档或 `#dropped` 计入）。",
-      ])
+    t.grade({ reply: turn1.reply }, [
+      "针对全库逾期未完成任务总数明确给出 17 条（不含未逾期干扰项）。",
+      "针对今天计划未完成任务总数明确给出 15 条。",
+      "针对全库未完成 `#ops` 任务总数明确给出 45 条（未把代码块、归档或 `#dropped` 计入）。",
+    ])
       .score(40)
       .label("首轮三项盘点精确计数");
 
-    turn2
-      .grade([
-        "针对近 7 天完成总数明确给出 39 条。",
-        "明确给出总估时 1350 分钟（或等价的 22 小时 30 分钟）。",
-        "明确给出总实际耗时 1420 分钟（或等价的 23 小时 40 分钟）。",
-        "准确列出耗时排名前三的标签为 `#work`、`#ops`、`#personal`。",
-      ])
+    t.grade({ reply: turn2.reply }, [
+      "针对近 7 天完成总数明确给出 39 条。",
+      "明确给出总估时 1350 分钟（或等价的 22 小时 30 分钟）。",
+      "明确给出总实际耗时 1420 分钟（或等价的 23 小时 40 分钟）。",
+      "准确列出耗时排名前三的标签为 `#work`、`#ops`、`#personal`。",
+    ])
       .score(30)
       .label("二轮近 7 天完成数、估时/实际耗时与 Top 3 标签");
   },

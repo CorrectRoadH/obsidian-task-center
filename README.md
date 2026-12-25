@@ -95,7 +95,7 @@ Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obs
 <summary>Internal development benchmarks: Companion Skill A/B &amp; CLI evolution (v1.11 → v2.4)</summary>
 
 <p align="center">
-<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/skill-ab">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/dev/ab">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-en-light.svg">
@@ -105,7 +105,7 @@ Evaluated with [NiceEval](https://niceeval.com) on a **413-note / 669-task** Obs
 </p>
 
 <p align="center">
-<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/versions">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/dev/versions">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-en-light.svg">

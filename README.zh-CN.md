@@ -95,7 +95,7 @@
 <summary>展开查看内部研发基准：配套 Skill A/B 对照与版本演进（v1.11 → v2.4）</summary>
 
 <p align="center">
-<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/skill-ab">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/dev/ab">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/skill-ab-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/skill-ab-zh-light.svg">
@@ -105,7 +105,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/versions">
+<a href="https://github.com/CorrectRoadH/obsidian-task-center/tree/main/experiments/dev/versions">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmarks/evolution-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/benchmarks/evolution-zh-light.svg">

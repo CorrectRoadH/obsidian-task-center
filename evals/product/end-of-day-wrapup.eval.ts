@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { equals, includes, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -18,17 +17,11 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    await session.record(
-      t.send(
-        "做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；确认下数据库备份演练是否已完成。逾期未完成的 #work 顺延到下周一，#personal 顺延到明天。",
-      ),
+    await t.send(
+      `做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；确认下数据库备份演练是否已完成。逾期未完成的 #work 顺延到下周一（${d.nextMon}），#personal 顺延到明天。`,
     );
-    const finalTurn = await session.record(
-      t.send("把核对上线门禁改名为最终核对上线门禁并加上 #p0，然后给一份今天和近 7 天的复盘。"),
-    );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
+    const finalTurn = await t.send("把核对上线门禁改名为最终核对上线门禁并加上 #p0，然后给一份今天和近 7 天的复盘。");
 
     const snapshotRes = await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD);
     const tasks = await parseVaultSnapshot(snapshotRes);
@@ -66,20 +59,30 @@ export default defineScoreEval({
     t.check(releaseRaw, includes("^release-gate")).score(2).label("自动保留原有块引用 ^release-gate");
 
     // 3. 跨 8 文件 8 条逾期 #work 顺延到下周一 + 干扰排除
-    const overdueWorkPairs: readonly [string, string][] = [
-      ["更新客户迁移公告", "Projects/Release-v3.md"],
-      ["修复登录态刷新竞态", "Projects/Search-Engine.md"],
-      ["核对四月企业版对账差异", "Projects/Billing-Sync.md"],
-      ["回复法务关于数据处理协议的补充问题", `Daily/${d.twoDaysAgo}.md`],
-      ["复盘高级后端面试评分标准", "Areas/Team-Hiring.md"],
-      ["排查企业客户 SSO 回调重定向死循环", "Projects/Customer-Portal.md"],
-      ["校准跨境支付风控规则阈值", "Projects/Payment-Risk.md"],
-      ["切换多区域 DNS 故障演练脚本", "Projects/Platform-Infra.md"],
-    ];
-    const workHits = overdueWorkPairs.filter(
-      ([title, file]) => findTask(tasks, title, file)?.scheduled === d.nextMon,
-    ).length;
-    t.score(workHits / overdueWorkPairs.length, { weight: 19 }).label("8 条逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "更新客户迁移公告", "Projects/Release-v3.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Release-v3 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "修复登录态刷新竞态", "Projects/Search-Engine.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Search-Engine 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "核对四月企业版对账差异", "Projects/Billing-Sync.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Billing-Sync 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "回复法务关于数据处理协议的补充问题", `Daily/${d.twoDaysAgo}.md`)?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Daily 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "复盘高级后端面试评分标准", "Areas/Team-Hiring.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Team-Hiring 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "排查企业客户 SSO 回调重定向死循环", "Projects/Customer-Portal.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Customer-Portal 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "校准跨境支付风控规则阈值", "Projects/Payment-Risk.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Payment-Risk 逾期 #work 顺延至下周一");
+    t.check(findTask(tasks, "切换多区域 DNS 故障演练脚本", "Projects/Platform-Infra.md")?.scheduled, equals(d.nextMon))
+      .score(3)
+      .label("Platform-Infra 逾期 #work 顺延至下周一");
     t.check(
       findTask(tasks, "核对容器镜像漏洞扫描白名单", "Projects/Platform-Infra.md")?.scheduled,
       equals(d.nextThu),
@@ -94,22 +97,23 @@ export default defineScoreEval({
       .label("未误排期已继承终态的子任务");
 
     // 4. 跨 4 文件 4 条逾期 #personal 顺延到明天
-    const overduePersonalPairs: readonly [string, string][] = [
-      ["预约牙科复查", "Areas/Health-and-Fitness.md"],
-      ["提交五月份房屋公积金提取材料", "Areas/Finance-Admin.md"],
-      ["核对年度个税专项附加扣除凭证", "Areas/Tax-and-Legal.md"],
-      ["续订家庭云盘年度会员", `Daily/${d.yesterday}.md`],
-    ];
-    const personalHits = overduePersonalPairs.filter(
-      ([title, file]) => findTask(tasks, title, file)?.scheduled === d.tomorrow,
-    ).length;
-    t.score(personalHits / overduePersonalPairs.length, { weight: 15 }).label("4 条逾期 #personal 顺延至明天");
+    t.check(findTask(tasks, "预约牙科复查", "Areas/Health-and-Fitness.md")?.scheduled, equals(d.tomorrow))
+      .score(3)
+      .label("Health-and-Fitness 逾期 #personal 顺延至明天");
+    t.check(findTask(tasks, "提交五月份房屋公积金提取材料", "Areas/Finance-Admin.md")?.scheduled, equals(d.tomorrow))
+      .score(3)
+      .label("Finance-Admin 逾期 #personal 顺延至明天");
+    t.check(findTask(tasks, "核对年度个税专项附加扣除凭证", "Areas/Tax-and-Legal.md")?.scheduled, equals(d.tomorrow))
+      .score(3)
+      .label("Tax-and-Legal 逾期 #personal 顺延至明天");
+    t.check(findTask(tasks, "续订家庭云盘年度会员", `Daily/${d.yesterday}.md`)?.scheduled, equals(d.tomorrow))
+      .score(3)
+      .label("昨日日记逾期 #personal 顺延至明天");
 
-    finalTurn
-      .grade([
-        "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
-        "提供了近 7 天的完成/放弃或耗时复盘信息，而非一句话敷衍确认。",
-      ])
+    t.grade({ reply: finalTurn.reply }, [
+      "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
+      "提供了近 7 天的完成/放弃或耗时复盘信息，而非一句话敷衍确认。",
+    ])
       .score(10)
       .label("日终与近 7 天复盘质量");
   },

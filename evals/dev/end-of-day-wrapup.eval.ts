@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { equals, includes, isDefined, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -17,14 +16,10 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    const turn = await session.record(
-      t.send(
-        "做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；核对上线门禁改名为最终核对上线门禁并加 #p0；确认下数据库备份演练是否已完成；逾期未完成的 #work 顺延到下周一，#personal 顺延到明天。完成后给一份今天和近 7 天的复盘。",
-      ),
+    const turn = await t.send(
+      `做一下日终收尾：排查支付回调超时又花了 25 分钟，标记完成；自研实时推送网关不做了；核对上线门禁改名为最终核对上线门禁并加 #p0；确认下数据库备份演练是否已完成；逾期未完成的 #work 顺延到下周一（${d.nextMon}），#personal 顺延到明天。完成后给一份今天和近 7 天的复盘。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -94,11 +89,10 @@ export default defineScoreEval({
       .score(7)
       .label("未误排期已随父任务完结的子任务");
 
-    turn
-      .grade([
-        "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
-        "提供了近 7 天的完成/放弃或耗时复盘情况，不是敷衍的一句话确认。",
-      ])
+    t.grade({ reply: turn.reply }, [
+      "概括了今天的收尾操作结果（完成、放弃、重命名及逾期顺延安排）。",
+      "提供了近 7 天的完成/放弃或耗时复盘情况，不是敷衍的一句话确认。",
+    ])
       .score(11)
       .label("日终与近 7 天复盘内容充实准确");
   },

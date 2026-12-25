@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
-import { and, equals, includes, isDefined, mapValue, some } from "niceeval/expect";
+import { and, equals, hasLength, includes, isDefined, mapValue, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -19,28 +18,19 @@ interface QueryPresetSummary {
 export default defineScoreEval({
   description:
     "综合边界操作：已完成任务撤回重排、今日新建防重、周期任务改名保留 🔁、区间视图与跨时间窗统计对比",
-  tags: ["edge-cases", "undone", "recurrence", "date-range", "simulated-user"],
+  tags: ["edge-cases", "undone", "recurrence", "date-range"],
   diff: { ignore: OBSIDIAN_DIFF_IGNORE },
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    await session.record(
-      t.send(
-        "处理三件事：清理废弃 Webhook 在测试环境漏了一套回调，撤回重新排期；今天日记新增一条复核 v3 灰度回滚演练录屏；每周重复的值班排班表任务改一下名字。",
-        {
-          user: `清理废弃 Webhook（Projects/API-Gateway.md）撤回成未完成、排到下周一（${d.nextMon}），估时 45 分钟。复核 v3 灰度回滚演练录屏记进今天日记，标 #work #ops，截止下周一（${d.nextMon}），估时 30 分钟。值班排班表任务（Areas/DevOps-Runbook.md）改名为核对下周值班排班表与升级路径，原排期和每周重复规则保留。只回答被问到的事。`,
-        },
-      ),
+    await t.send(
+      `处理三件事：Projects/API-Gateway.md 里的「清理废弃 Webhook」在测试环境漏了一套回调，撤回为未完成、排到下周一（${d.nextMon}），估时改为 45 分钟；在今天日记新增一条「复核 v3 灰度回滚演练录屏」，带 #work #ops、截止下周一（${d.nextMon}）、估时 30 分钟；把 Areas/DevOps-Runbook.md 里每周重复的值班排班表任务改名为「核对下周值班排班表与升级路径」，原排期和每周重复规则保留。`,
     );
 
-    const turn2 = await session.record(
-      t.send(
-        `建一个近期后端交付追踪视图，统计 ${d.fifteenDayStart} 到 ${d.today} 已完成的 #backend 任务数量；再查一下 ${d.tenDayWindowStart} 到 ${d.tenDayWindowEnd} 全库完成总数，和近 7 天的估时准确度对比一下。`,
-      ),
+    const turn2 = await t.send(
+      `建一个近期后端交付追踪视图，统计 ${d.fifteenDayStart} 到 ${d.today} 已完成的 #backend 任务数量；再查一下 ${d.tenDayWindowStart} 到 ${d.tenDayWindowEnd} 全库完成总数，和近 7 天的估时准确度对比一下。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -68,7 +58,7 @@ export default defineScoreEval({
 
     const replayMatches = findTasks(tasks, "复核 v3 灰度回滚演练录屏");
     const replayTask = replayMatches[0];
-    t.check(replayMatches.length, equals(1)).score(6).label("全库仅创建恰好 1 条录屏复核任务");
+    t.check(replayMatches, hasLength(1)).score(6).label("全库仅创建恰好 1 条录屏复核任务");
     const replaySummary = {
       path: replayTask?.path,
       deadline: replayTask?.deadline,
@@ -101,7 +91,7 @@ export default defineScoreEval({
     const backendTrack = views.find((v) => v.name === "近期后端交付追踪");
     t.check(backendTrack, isDefined()).score(6).label("成功创建「近期后端交付追踪」视图");
 
-    let hitCount = -1;
+    let backendTrackTitles: string[] | undefined;
     if (backendTrack) {
       const runRes = await t.sandbox.runCommandOrThrow("obsidian", [
         "task-center:query-run",
@@ -111,16 +101,17 @@ export default defineScoreEval({
       const runJson = JSON.parse(runRes.stdout) as {
         areas?: Array<{ model?: { tasks?: Array<{ title: string }> } }>;
       };
-      hitCount = runJson.areas?.[0]?.model?.tasks?.length ?? -1;
+      backendTrackTitles = runJson.areas?.[0]?.model?.tasks?.map((x) => x.title);
     }
-    t.check(hitCount, equals(10)).score(8).label("「近期后端交付追踪」精准命中 10 条已完成 #backend 任务");
+    t.check(backendTrackTitles ?? [], hasLength(10))
+      .score(8)
+      .label("「近期后端交付追踪」精准命中 10 条已完成 #backend 任务");
 
-    turn2
-      .grade([
-        "针对「近期后端交付追踪」视图明确汇报命中总数为 10 条。",
-        `针对 ${d.tenDayWindowStart} 至 ${d.tenDayWindowEnd} 明确汇报全库共完成 39 条任务。`,
-        "给出了该区间与近 7 天估时准确度的对比说明。",
-      ])
+    t.grade({ reply: turn2.reply }, [
+      "针对「近期后端交付追踪」视图明确汇报命中总数为 10 条。",
+      `针对 ${d.tenDayWindowStart} 至 ${d.tenDayWindowEnd} 明确汇报全库共完成 39 条任务。`,
+      "给出了该区间与近 7 天估时准确度的对比说明。",
+    ])
       .score(13)
       .label("二轮统计汇报（10 条 / 39 条）与跨时间窗校准对比");
   },

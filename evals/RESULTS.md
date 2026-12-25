@@ -1,6 +1,7 @@
 # Agent 评测成绩单
 
-本页由 `pnpm run eval:sync-showcase` 通过 `niceeval/inspection/host` 的 `withInspectionReader` SDK 从项目 Record 自动生成，分为**产品价值展示基准（Product Benchmark v2 · 413 篇笔记 / 669 条任务 / 8 题）**与**内部研发基准（Development Benchmark · 10 题）**两套体系。费用由 NiceEval `costUSD`（含缓存折算）统计。
+> [!NOTE]
+> 以下为重构前的历史归档快照。评测体系已重构为真实 Linux Obsidian 1.15.1 + `experiments/{product,dev}`（`dev` = `ab` + `versions`）双套结构并修复了模拟用户、指代/日期歧义与防联网边界；新基准全量重跑后请按 `niceeval show` 刷新本页。
 
 ## 一、产品价值展示基准 v2：原始 Obsidian vs Obsidian + Task Center
 
@@ -79,11 +80,12 @@
 ## 四、本地查看与复现
 
 ```bash
-pnpm run eval:build-shim && pnpm run eval:test-shim
+pnpm run build && pnpm run eval:check
 pnpm run eval:exp:product
-pnpm run eval:exp:skill-ab
-pnpm run eval:exp:versions
-pnpm run eval:sync-showcase
+pnpm run eval:exp:dev
+pnpm run eval:show
+pnpm run eval:view
 
+# 历史归档运行查看（旧版快照 Run IDs）
 pnpm exec niceeval view run:e728611e-bff0-4c9e-aa4c-81e464f8aaee run:3451ca70-d617-4462-8114-8e6c959ae398 run:9b3e6786-2b36-48a4-9101-1acf8d27f3f5 run:72f671c2-d948-4889-8c33-f5f89f11e538 run:415c1b04-f9a7-4442-8b18-6f5a6295aa65 run:ba218d95-65e3-4638-a354-828586184533 run:ff2bb553-b66f-4e9d-a80e-987ba7b0f37b run:0cc15b0b-629d-4587-b546-4f3c4d47627a run:7ae1dff8-0c32-4047-82cd-d45bd6afca64 run:f65a3fe6-b2d9-477e-b7f5-6c5f493ad7d1 run:09de2ae4-c01c-4efd-a2d4-68eefc82a9b4 run:f04031a3-49a0-4aff-9873-e6aa61262c88 run:c52c77f0-b376-4022-aa06-25d93565c6b6 run:be46ba96-fb7d-4b3c-8ed1-ec5068cf9623 run:88842e74-cb24-4487-86f1-52d53a9c7269 run:8e6d0106-640e-4b7d-b877-2f1680ff685c run:77f01c99-7ca9-4883-9ce8-ebbfc8b9a6f5 run:680edda1-2b52-474c-a49a-1c5f3ed0d567 run:61889755-a32f-43da-9f60-786a18f97784 run:411c7cb3-f1c3-4ca4-af0b-195c225c48d7
 ```

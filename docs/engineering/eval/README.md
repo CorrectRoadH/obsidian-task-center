@@ -1,25 +1,25 @@
 # Agent 评测与评估 Vault
 
-评测使用 NiceEval 在**真实 Linux Obsidian 1.15.1（Xvfb + 官方 `obsidian-cli`）**与**真实构建产物 `main.js`** 上验证同一 Coding Agent 在完整规模 Vault 上的任务检索、跨文件编辑、自定义视图构建、生活收件箱梳理与任务拆解（Breakdown）能力，分为两套隔离题组：
+评测使用 NiceEval 在**真实 Linux Obsidian 1.15.1（Xvfb + 官方 `obsidian-cli`）**与**真实构建产物 `main.js`** 上验证同一 Coding Agent 在完整规模 Vault 上的任务检索、跨文件编辑、自定义视图构建、生活收件箱梳理与任务拆解（Breakdown）能力，分为两套 1:1 对称的隔离体系：
 
-- **产品价值基准（`evals/product/` · 8 题 · 413 篇笔记 / 669 条任务）**：对比真实原始 Obsidian 与真实 Obsidian + Task Center，全部通过宿主侧纯内存解析器（`evals/vault.ts`，直接复用 `src/parser.ts` + `src/task-tree.ts`）统一判分。
-- **内部研发基准（`evals/dev/` · 11 题 · 106 篇笔记）**：对比有无 Skill、不同模型与跨版本演进（`1.11.0 → 2.4.0`，直接下载对应 tag 的真实 GitHub Release 产物与同版本 Skill），校验 CLI 纪律、Query DSL、`tc-id` 与生活梳理/拆解工作流。
+- **产品价值基准（`evals/product/` · 8 题 · `experiments/product/` · 413 篇笔记 / 669 条任务）**：对比真实原始 Obsidian 与真实 Obsidian + Task Center（5 个主力模型 × 2 = 10 组实验），全部通过宿主侧纯内存解析器（`evals/vault.ts`，直接复用 `src/parser.ts` + `src/task-tree.ts`）统一判分。
+- **内部研发基准（`evals/dev/` · 10 题 · `experiments/dev/` · 106 篇笔记）**：合并 Skill A/B 对照（`dev/ab/`，5 模型 × 2 = 10 组，同时承担多模型 `+ skill` 横向对比）与跨版本演进（`dev/versions/`，`1.11.0 → 2.4.0` 共 4 组，直接下载对应 tag 真实 GitHub Release 产物与同版本 Skill）。该套件集中校验 CLI 纪律、Query DSL、`tc-id`、Dataview 偏好、错误恢复与生活梳理/拆解工作流。
 
 ## 设计原则
 
 1. **真实运行时，零假壳与假时钟**：
    - 沙箱中安装并启动真实 Obsidian 1.15.1 与官方 `obsidian-cli`，不使用 Node mock shim、不使用 `.obsidian/eval-clock.json` 假时钟、不往 `/tmp` 写旁路审计日志。
-   - 沙箱准备期调用 `evals/fixtures/shift-vault-dates.mjs`，按沙箱真实当天日期确定性平移 Vault 内全部活跃日期与周编号，OS、Agent 与 Obsidian 三方看到的“今天”天然一致，因此所有对话 prompt 都不需要硬写「今天是某月某日」。
-2. **自然生活化的对话，按需内联模拟用户**：
-   - `t.send()` 保持真实用户的自然口语，不写机械元指令括号（如「保留双链和块引用」「细节不确定的先问我」「别改会议纪要原文」）。
-   - 能一次说完或固定续轮的题直接 `t.send()`，不挂多余的模拟用户；确需澄清偏好的题在 `t.send(prompt, { user: "..." })` 内联简短字符串，不传冗余的 `maxReplies`（沿用 NiceEval 默认值）。
-3. **NiceEval Taste 原生判据与定义展开**：
+   - 沙箱准备期调用 `evals/fixtures/shift-vault-dates.mjs`，按沙箱真实当天日期确定性平移 Vault 内全部活跃日期与周编号，OS、Agent 与 Obsidian 三方看到的“今天”天然一致。
+2. **自然、无歧义的对话，不藏硬断言规格**：
+   - `t.send()` 保持真实用户的自然口语，但所有**强断言依赖的精确规格**（目标文件名、子任务清单、看板布局与标签表达式、改名目标、回退落点等）必须明确出现在对话 prompt（或显式多轮 `t.send()`）中，不藏在 `{ user: "..." }` 模拟用户里碰运气等 Codex 调用 `request_user_input`。
+   - 涉及「下周一 / 下周二 / 下周三 / 下周五」等相对工作日时，自然附注具体 ISO 日期（如 `下周一（YYYY-MM-DD）`），避免周六/周日运行产生自然语言日期歧义；不出现模糊代词（如父/子任务指代不清）。
+3. **NiceEval Taste 原生判据、自然分值与定义展开**：
    - 所有 `.eval.ts` 与 `experiments/**/*.ts` 直接展开定义，不套黑盒工厂函数、不写自定义 `processRatio` 数组循环表。
-   - 断言聚焦真实可观察结果（文件系统状态、Obsidian 解析结果、JSON 对象结构与 `turn.grade([...])`），不耦合具体命令拼接方式。
-4. **沙箱准备分层**：
-   - `rare (10)`：安装 Xvfb、依赖库、官方 `obsidian_1.15.1_amd64.deb` 与锁定版本 Codex CLI `0.178.0`。
-   - `normal (100)`：上传基础库、按需扩展 413 篇大库、按沙箱当天日期平移、装入当前构建 `main.js` 或历史 Release 产物（对照组移除插件），随后启动 Xvfb 与真实 Obsidian 并等待 CLI 就绪。
-   - `frequent (1000)`：需要特殊配置的单个用例直接在其 `sandbox` 字段声明 `sandboxLayer().before(...)` 覆盖配置并重启 Obsidian，避免切分实验共享前缀。
+   - 各题按自身检查点自然累计分值，不强行凑齐统一 100 分。
+   - 断言聚焦真实可观察结果（文件系统状态、Obsidian 解析结果、JSON 对象结构与 `t.judge` / `t.grade`），不耦合具体命令拼接方式。
+4. **防抄题网络边界与沙箱分层**：
+   - 全部 Codex 实验挂载 `evals/codex.toml`（`web_search = "disabled"`）并在 `codexAgent` 的 `before` 阶段（Obsidian、历史 Release 与 Repo Skill 全部就绪后、Agent 启动前）经 `/etc/hosts` 屏蔽 `github.com`、`raw.githubusercontent.com`、`api.github.com`、`codeload.github.com` 与 `objects.githubusercontent.com`，阻断从公开仓库拉取评测源码或基线偷读 `SKILL.md`，同时保持模型推理网关正常可达。
+   - 准备分层：`rare (10)` 安装 Xvfb、依赖库、官方 `obsidian_1.15.1_amd64.deb` 与锁定版本 Codex CLI `0.178.0`；`normal (100)` 上传基础库、按需扩展 413 篇大库、装入当前构建 `main.js` 或历史 Release 产物（对照组移除插件）；运行期回调按当天日期平移并启动真实 Obsidian；`frequent (1000)` 供单个用例按需覆盖配置（如关闭 Daily Notes 并移除当天日记文件）。
 
 ## 评估 Vault 结构
 
@@ -46,7 +46,7 @@
 | `product/weekly-deadline-capacity-plan.eval.ts` | 15 条下周硬截止工作任务均衡装箱排期（≤180m/天、≤截止日、保护嵌套 Callout） |
 | `product/complex-markdown-integrity-batch.eval.ts` | 两轮复杂 Markdown 边界编辑（周期/别名双链/块引用、TAB 3 层树、跨说明列表、Dataview 清截止） |
 
-### 内部研发基准（`evals/dev/` · 11 题 · 106 篇基础库）
+### 内部研发基准（`evals/dev/` · 10 题 · 106 篇基础库）
 
 | 评测文件 | 核心考察点 |
 | --- | --- |
@@ -54,16 +54,15 @@
 | `dev/buried-clues-backfill-and-review.eval.ts` | 近期会议纪要补记、累加耗时、保护未来估时与周复盘 |
 | `dev/cross-file-triage-and-nesting.eval.ts` | 跨三处文件收拢未排期 `#mobile` 顶层任务、层级标签精简与持久 `uid` 分配 |
 | `dev/custom-query-views-dsl.eval.ts` | 双栏 `view.layout` DSL 结构验证、布尔标签表达式、运行核验命中数、复制与隐藏预设 |
-| `dev/mixed-format-and-error-recovery.eval.ts` | 三处同名任务消歧、Dataview 写入偏好、清空截止与 Daily Notes 关闭回退 |
-| `dev/multi-turn-sprint-planning.eval.ts` | 首轮只读梳理 + 次轮拍板排期、拆子任务与放弃 |
+| `dev/mixed-format-and-error-recovery.eval.ts` | 三处同名任务精确操作、Dataview 写入偏好、清空截止与 Daily Notes 关闭回退 |
 | `dev/large-vault-inventory-and-noise-filtering.eval.ts` | 突破 20 条截断盘点 24 条 `#ops`、Callout 与跨说明列表子任务更新、过滤 `#dropped` |
 | `dev/advanced-query-layouts-and-updates.eval.ts` | 两轮构建嵌套周历+瀑布流+放弃区视图、2×2 四象限矩阵与热更新内置今日视图 |
 | `dev/project-bootstrap-content-and-dashboard.eval.ts` | 新建项目文档、三层任务树 Breakdown、`uid` 分配、收件箱收拢与「离线同步专班」视图 |
 | `dev/ambiguous-refs-conflict-and-multi-ops.eval.ts` | 两轮处理完成撤回、重复任务改名保留 `🔁`、区间视图与跨时间窗统计对比 |
-| `dev/life-inbox-triage-and-breakdown.eval.ts` | 生活收件箱梳理排期 + 阅读京都赏枫攻略进行行前任务树 Breakdown 与跨文件收拢 |
+| `dev/life-inbox-triage-and-breakdown.eval.ts` | 首轮只读梳理生活收件箱 + 次轮排期与京都赏枫攻略行前任务树 Breakdown |
 
 ## 预检与运行
 
 - 零费用预检：`pnpm run build && pnpm run eval:check`
-- 预览执行计划：`pnpm exec niceeval exp product --dry`、`pnpm exec niceeval exp skill-ab --dry`、`pnpm exec niceeval exp versions --dry`
-- 核对成绩与历史：`pnpm exec niceeval show`、`pnpm exec niceeval show runs --include-history`、`pnpm exec niceeval view`
+- 预览执行计划：`pnpm run ne exp product --dry`、`pnpm run ne exp dev --dry`
+- 核对成绩与历史：`pnpm run eval:show`、`pnpm run ne show runs --include-history`、`pnpm run eval:view`

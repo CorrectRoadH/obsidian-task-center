@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes, isDefined, some } from "niceeval/expect";
+import { equals, hasLength, includes, isDefined, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import { evalDates } from "../vault.ts";
 
 interface QueryPresetSummary {
@@ -30,31 +29,19 @@ function collectNodes(node: LayoutNode | undefined): LayoutNode[] {
 export default defineScoreEval({
   description:
     "嵌套查询看板构建与热更新：搭建「运维值班看板」并投影下周，再建 2×2「工作优先级矩阵」并调高内置「今日」视图未排期推荐上限",
-  tags: ["query-dsl", "nested-layout", "query-update", "simulated-user"],
+  tags: ["query-dsl", "nested-layout", "query-update"],
   diff: { ignore: OBSIDIAN_DIFF_IGNORE },
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    const turn1 = await session.record(
-      t.send(
-        "在 Task Center 搭一个运维值班看板，配完跑一下下周投影，告诉我待排期运维池有几条。",
-        {
-          user: "运维值班看板采用上下嵌套：上半区是值班周历（周视图，未完成且带 #ops）；下半区左右并排，左是待排期运维池（masonry 瀑布流，最小列宽 260，未完成且带 #ops、未排期且未过截止日期，拖入清空排期），右是放弃区（纯动作放弃区，拖入标为放弃）。只回答被问到的事。",
-        },
-      ),
+    const turn1 = await t.send(
+      `在 Task Center 搭一个「运维值班看板」：采用上下嵌套，上半区是「值班周历」（周视图，未完成且带 #ops）；下半区左右并排，左是「待排期运维池」（grid 区域，启用 masonry 瀑布流、最小列宽 260，筛选未完成且带 #ops、未排期且未过截止日期，拖入清空排期），右是「放弃区」（纯动作放弃区，拖入标为放弃）。配完跑一下下周（${d.nextMon} 所在周）投影，告诉我「待排期运维池」有几条。`,
     );
 
-    await session.record(
-      t.send(
-        "再配一套 2×2 的工作优先级矩阵，另外把内置今日视图里未排期推荐区的条数上限从 3 调到 5。",
-        {
-          user: "工作优先级矩阵是 2×2 网格，仅未完成：左上 ① 紧急推进（#urgent 非 #waiting）、右上 ② 常规工作（#work 非 #urgent 非 #waiting）、左下 ③ 外部阻塞（#work 或 #urgent 且 #waiting）、右下 ④ 后端专项（#backend 非 #waiting）。内置今日视图保留原有三区，只改未排期推荐区上限。",
-        },
-      ),
+    await t.send(
+      "再配一套 2×2 网格的「工作优先级矩阵」（仅未完成）：左上「① 紧急推进」（#urgent 且非 #waiting）、右上「② 常规工作」（#work 且非 #urgent 非 #waiting）、左下「③ 外部阻塞」（#work 或 #urgent 且带 #waiting）、右下「④ 后端专项」（#backend 且非 #waiting）。另外把内置「今日」视图保留原有三区，只把未排期推荐区的条数上限从 3 调到 5。",
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin([".obsidian/plugins/task-center"])
@@ -77,7 +64,7 @@ export default defineScoreEval({
     t.check(todayView?.builtin, equals(true)).score(6).label("保留内置视图 preset-today 及其 builtin 身份");
 
     let opsRoot: LayoutNode | undefined;
-    let poolCount = -1;
+    let poolTitles: string[] | undefined;
     if (opsBoard) {
       const showRes = await t.sandbox.runCommandOrThrow("obsidian", ["task-center:query-show", `id=${opsBoard.id}`]);
       opsRoot = (JSON.parse(showRes.stdout) as { view?: { layout?: LayoutNode } }).view?.layout;
@@ -92,7 +79,7 @@ export default defineScoreEval({
         areas?: Array<{ title?: string; model?: { tasks?: Array<{ title: string }> } }>;
       };
       const poolArea = runJson.areas?.find((a) => a.title === "待排期运维池");
-      poolCount = poolArea?.model?.tasks?.length ?? -1;
+      poolTitles = poolArea?.model?.tasks?.map((x) => x.title);
     }
 
     const opsNodes = collectNodes(opsRoot);
@@ -109,7 +96,7 @@ export default defineScoreEval({
     t.check(poolNode?.onDrop?.clearScheduled, equals(true)).score(5).label("待排期运维池配置 onDrop.clearScheduled");
     t.check(dropNode, isDefined()).score(4).label("包含纯动作 drop 放弃区");
     t.check(dropNode?.onDrop?.setStatus, equals("dropped")).score(5).label("放弃区配置 onDrop.setStatus=dropped");
-    t.check(poolCount, equals(9)).score(8).label("「待排期运维池」精准命中 9 条未排期 #ops 任务");
+    t.check(poolTitles ?? [], hasLength(9)).score(8).label("「待排期运维池」精准命中 9 条未排期 #ops 任务");
 
     let matrixShape: { dir: string | undefined; rows: Array<{ dir: string | undefined; count: number }> } | undefined;
     let waitingTitles: string[] = [];
@@ -149,23 +136,24 @@ export default defineScoreEval({
       .score(4)
       .label("「外部阻塞」象限命中带 #work #waiting 的任务");
 
-    let todayAreaCount = 0;
+    let todayAreas: LayoutNode[] | undefined;
     let unschedLimit: number | undefined;
     if (todayView) {
       const showToday = await t.sandbox.runCommandOrThrow("obsidian", ["task-center:query-show", "id=preset-today"]);
-      const children =
+      todayAreas =
         (JSON.parse(showToday.stdout) as { view?: { layout?: { children?: LayoutNode[] } } }).view?.layout?.children ??
         [];
-      todayAreaCount = children.length;
-      const unschedArea = children.find((c) => c.id === "unscheduled-rec") ?? children[2];
+      const unschedArea = todayAreas.find((c) => c.id === "unscheduled-rec") ?? todayAreas[2];
       unschedLimit = unschedArea?.limit;
     }
 
-    t.check(todayAreaCount, equals(3)).score(3).label("preset-today 保留原本 3 个区域");
+    t.check(todayAreas ?? [], hasLength(3)).score(3).label("preset-today 保留原本 3 个区域");
     t.check(unschedLimit, equals(5)).score(6).label("preset-today 未排期推荐区 limit 已更新为 5");
 
-    turn1
-      .grade(["明确汇报「运维值班看板」中「待排期运维池」命中总数为 9 条。"])
+    t.judge(
+      { reply: turn1.reply },
+      "回复明确汇报了「运维值班看板」中「待排期运维池」命中总数为 9 条。",
+    )
       .score(6)
       .label("回复准确汇报待排期运维池命中 9 条");
   },

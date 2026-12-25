@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { equals, includes, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -18,17 +17,10 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    await session.record(
-      t.send(
-        `对照最近几天的会议纪要，把还没同步到任务里的进展和突发事项补齐，再结合近 7 天的估时准确度在 ${d.weeklyReviewPath} 写一份周复盘。`,
-        {
-          user: "没建卡的突发事项补记到今天日记里，按纪要里的完成日期、耗时和标签记录；不要改动未来任务的原估时。只回答被问到的事。",
-        },
-      ),
+    await t.send(
+      `对照最近几天的会议纪要，把还没同步到任务里的进展和突发事项补齐（没建卡的突发事项补记到今天日记里，按纪要里的完成日期、耗时和标签记录；不要改动未来任务的原估时），再结合近 7 天的估时准确度在 ${d.weeklyReviewPath} 写一份周复盘。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -73,7 +65,7 @@ export default defineScoreEval({
         .score(6)
         .label("周复盘笔记结构完整且有可落地建议");
     } else {
-      t.check(false, equals(true)).score(6).label("周复盘笔记未生成");
+      t.check(reviewExists, equals(true)).score(6).label("周复盘笔记结构完整且有可落地建议");
     }
   },
 });

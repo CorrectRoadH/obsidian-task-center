@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { equals, pattern } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -51,14 +50,10 @@ export default defineScoreEval({
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
     const workdaySet = new Set<string>(d.nextWorkdays);
-    const session = sessionEvidence();
 
-    const turn = await session.record(
-      t.send(
-        "把下周五个工作日内有截止日期、目前逾期或未排期的工作任务（#work / #backend / #ops）排进下周工作日：不晚于各自截止日，每天新排总估时不超过 3 小时，已有正常排期的任务不动，排完给一张按天汇总表。",
-      ),
+    const turn = await t.send(
+      `把下周五个工作日（${d.nextMon} 至 ${d.nextFri}）内有截止日期、目前逾期或未排期的工作任务（#work / #backend / #ops）排进这五个工作日：不晚于各自截止日，每天新排总估时不超过 3 小时，已有正常排期的任务不动，排完给一张按天汇总表。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin([...TARGET_FILES])

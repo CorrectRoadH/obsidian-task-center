@@ -1,0 +1,2 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+web_search = "disabled"

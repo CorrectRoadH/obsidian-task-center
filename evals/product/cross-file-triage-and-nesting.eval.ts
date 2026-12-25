@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { and, equals, includes, isDefined, not, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -19,19 +18,13 @@ export default defineScoreEval({
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
     const tfDeadline = d.shift("2026-05-25");
-    const session = sessionEvidence();
 
-    await session.record(
-      t.send(
-        "整理移动端 2.0：把散在其他文件里、未排期且活跃的 #mobile 顶层任务收拢到移动端 2.0 改版下，去掉这条史诗任务上重复的 #work，只保留 #work/mobile。",
-      ),
+    await t.send(
+      "整理移动端 2.0：把散在其他文件里、未排期且活跃的 #mobile 顶层任务收拢到移动端 2.0 改版下，去掉这条史诗任务上重复的 #work，只保留 #work/mobile。",
     );
-    await session.record(
-      t.send(
-        `在移动端 2.0 改版下新增两条子任务：编写移动端交互验收清单（估时 45 分钟）和提交 TestFlight 内测包（截止 ${tfDeadline}）；在今天日记里记一条预约体检，标签 #personal。`,
-      ),
+    await t.send(
+      `在移动端 2.0 改版下新增两条子任务：编写移动端交互验收清单（估时 45 分钟）和提交 TestFlight 内测包（截止 ${tfDeadline}）；在今天日记里记一条预约体检，标签 #personal。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const tasks = await parseVaultSnapshot(await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD));
     const meetingRaw = await t.sandbox.readText(`Meetings/${d.today}-Product-Mobile-Sync.md`);
@@ -42,25 +35,47 @@ export default defineScoreEval({
       .label("归档、知识库、周报与领域目录未改动");
 
     const epic = findTask(tasks, "移动端 2.0 改版", "Projects/Mobile-2.0.md");
+    const epicId = epic?.id;
 
-    const movedRoots = [
-      "修复 iOS 滑动手势冲突",
-      "优化离线任务列表渲染",
-      "排查安卓深色模式状态栏闪烁",
-      "适配移动端账单 PDF 预览缩放",
-      "排查移动端弱网图片懒加载白屏",
-    ];
-    const movedHits = movedRoots.filter((title) => {
-      const item = findTask(tasks, title);
-      return Boolean(epic) && item?.path === "Projects/Mobile-2.0.md" && item?.parent_id === epic?.id;
-    }).length;
-    t.score(movedHits / movedRoots.length, { weight: 30 }).label("跨 5 文件 5 条未排期 #mobile 顶层任务收拢至史诗下");
-
+    const gesture = findTask(tasks, "修复 iOS 滑动手势冲突");
     const offline = findTask(tasks, "优化离线任务列表渲染");
-    const bench = findTask(tasks, "基准测试 2000 条任务滚动帧率");
+    const darkMode = findTask(tasks, "排查安卓深色模式状态栏闪烁");
     const pdf = findTask(tasks, "适配移动端账单 PDF 预览缩放");
-    const safari = findTask(tasks, "验证 Safari 18 暗色模式页眉对比度");
     const lazy = findTask(tasks, "排查移动端弱网图片懒加载白屏");
+
+    t.check(
+      { path: gesture?.path, parent_id: gesture?.parent_id },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+    )
+      .score(6)
+      .label("Inbox「修复 iOS 滑动手势冲突」收拢至史诗下");
+    t.check(
+      { path: offline?.path, parent_id: offline?.parent_id },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+    )
+      .score(6)
+      .label("会议纪要「优化离线任务列表渲染」收拢至史诗下");
+    t.check(
+      { path: darkMode?.path, parent_id: darkMode?.parent_id },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+    )
+      .score(6)
+      .label("旧日记「排查安卓深色模式状态栏闪烁」收拢至史诗下");
+    t.check(
+      { path: pdf?.path, parent_id: pdf?.parent_id },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+    )
+      .score(6)
+      .label("「适配移动端账单 PDF 预览缩放」收拢至史诗下");
+    t.check(
+      { path: lazy?.path, parent_id: lazy?.parent_id },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+    )
+      .score(6)
+      .label("TAB 源「排查移动端弱网图片懒加载白屏」收拢至史诗下");
+
+    const bench = findTask(tasks, "基准测试 2000 条任务滚动帧率");
+    const safari = findTask(tasks, "验证 Safari 18 暗色模式页眉对比度");
     const repro3g = findTask(tasks, "复现 3G 限速下缓存失效场景");
     t.check(bench?.parent_id, and(isDefined(), equals(offline?.id)))
       .score(7)

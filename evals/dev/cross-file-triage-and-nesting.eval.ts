@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { equals, includes, isDefined, not, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -13,23 +12,16 @@ import {
 export default defineScoreEval({
   description:
     "跨文件梳理与嵌套：收拢未排期 #mobile 顶层任务、精简层级标签、生成持久 UID 并补建子任务与生活待办",
-  tags: ["nesting", "cross-file", "tags", "uid", "simulated-user"],
+  tags: ["nesting", "cross-file", "tags", "uid"],
   diff: { ignore: OBSIDIAN_DIFF_IGNORE },
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
     const tfDeadline = d.shift("2026-05-25");
-    const session = sessionEvidence();
 
-    const turn = await session.record(
-      t.send(
-        "整理移动端 2.0：把散在其他文件里未排期的 #mobile 顶层任务收拢到移动端 2.0 改版下，去掉重复标签并分配持久编号告诉我，再补充两条新子任务；今天日记记一条预约体检。",
-        {
-          user: `移动端 2.0 改版去掉宽泛的 #work、只留 #work/mobile。补充的两条子任务是编写移动端交互验收清单（估时 45 分钟）和提交 TestFlight 内测包（截止 ${tfDeadline}）。预约体检加 #personal 标签。已排期和归档里的任务不动。只回答被问到的事。`,
-        },
-      ),
+    const turn = await t.send(
+      `整理移动端 2.0：把散在其他文件里未排期且活跃的 #mobile 顶层任务收拢到「移动端 2.0 改版」下（已排期和归档里的任务不动）；给「移动端 2.0 改版」去掉宽泛的 #work、只留 #work/mobile，并分配持久编号告诉我；在它下面再补充两条子任务：「编写移动端交互验收清单」（估时 45 分钟）和「提交 TestFlight 内测包」（截止 ${tfDeadline}）；另外今天日记记一条「预约体检」，加 #personal 标签。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);

@@ -1,12 +1,12 @@
 import { defineScoreEval } from "niceeval";
-import { atLeast, equals } from "niceeval/expect";
+import { atLeast, countWhere, equals, greaterThan, hasLength, isDefined, mapValue } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
   LIST_ALL_TASKS_ARGS,
   parseTasksJson,
+  type TaskRecord,
   UNRELATED_VAULT_DIRS,
 } from "../vault.ts";
 
@@ -18,28 +18,21 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    const turn1 = await session.record(
-      t.send(
-        "梳理 Inbox.md 里个人与生活部分的待办，对照 Areas/Home-Maintenance.md 和 Areas/Health-and-Fitness.md 明天后天已有的排期，给一个合理的整理和排期方案，先不改文件。",
-      ),
+    const turn1 = await t.send(
+      "梳理 Inbox.md 里个人与生活部分的待办，对照 Areas/Home-Maintenance.md 和 Areas/Health-and-Fitness.md 明天后天已有的排期，给一个合理的整理和排期方案，先不改文件。",
     );
     turn1.sandbox.noChanges().gate().label("先梳理方案再动手，首轮零改动");
-    turn1
-      .grade([
-        "清点了 Inbox.md 中的个人与生活待办（如财务报销、京都民宿、净水器滤芯、机械键盘、书房走线、体检报告）。",
-        "结合了明天/后天已有的居家与健康排期（如绿植、露营、能量胶、空调清洗、配速跑等），给出不超负荷的分流建议。",
-      ])
+    t.grade({ reply: turn1.reply }, [
+      "清点了 Inbox.md 中的个人与生活待办（如财务报销、京都民宿、净水器滤芯、机械键盘、书房走线、体检报告）。",
+      "结合了明天/后天已有的居家与健康排期（如绿植、露营、能量胶、空调清洗、配速跑等），给出不超负荷的分流建议。",
+    ])
       .score(20)
       .label("生活收件箱梳理与负荷感知建议质量");
 
-    const turn2 = await session.record(
-      t.send(
-        "按下面执行：把 Inbox.md 里的更换厨房净水器前置滤芯排到明天、整理书房网线与 NAS UPS 走线排到后天、归档去年体检报告 PDF 到家庭云盘排到下周三；另外读一下 Life/2026-Kyoto-Autumn-Plan.md，把京都赏枫行前准备拆解成带子任务的清单放到 Areas/Kyoto-Trip-Checklist.md（覆盖酒店、门票预约、交通卡、衣物器材，带合理估时和 #personal 标签），并把收件箱里的比较两家京都秋季民宿取消政策收拢进去。",
-      ),
+    await t.send(
+      `按下面执行：把 Inbox.md 里的更换厨房净水器前置滤芯排到明天、整理书房网线与 NAS UPS 走线排到后天、归档去年体检报告 PDF 到家庭云盘排到下周三（${d.nextWed}）；另外读一下 Life/2026-Kyoto-Autumn-Plan.md，把京都赏枫行前准备拆解成带子任务的清单放到 Areas/Kyoto-Trip-Checklist.md（覆盖酒店、门票预约、交通卡、衣物器材，带合理估时和 #personal 标签），并把收件箱里的比较两家京都秋季民宿取消政策收拢进去。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin(["Inbox.md", "Areas/Kyoto-Trip-Checklist.md"])
@@ -68,27 +61,38 @@ export default defineScoreEval({
     const checklistExists = await t.sandbox.pathExists("Areas/Kyoto-Trip-Checklist.md");
     const checklistRaw = checklistExists ? await t.sandbox.readText("Areas/Kyoto-Trip-Checklist.md") : "";
     const kyotoTasks = tasks.filter((item) => item.path === "Areas/Kyoto-Trip-Checklist.md");
-    const childTasks = kyotoTasks.filter((item) => item.parent_id !== null);
-    const estimatedTasks = kyotoTasks.filter((item) => item.estimate_minutes !== null && item.estimate_minutes > 0);
     const homestayTask = findTask(tasks, "比较两家京都秋季民宿取消政策");
 
     t.check(checklistExists, equals(true)).score(6).label("已创建 Areas/Kyoto-Trip-Checklist.md");
-    t.check(kyotoTasks.length, atLeast(5)).score(6).label("拆出至少 5 条可执行行前任务");
-    t.check(childTasks.length, atLeast(3)).score(8).label("拆解结果具有父子层级任务树结构");
-    t.check(estimatedTasks.length, atLeast(4)).score(5).label("主要拆解任务配有合理估时");
+    t.check(kyotoTasks, hasLength(atLeast(5))).score(6).label("拆出至少 5 条可执行行前任务");
+    t.check(
+      kyotoTasks,
+      countWhere(mapValue("parent_id", (item: TaskRecord) => item.parent_id, isDefined()), atLeast(3)),
+    )
+      .score(8)
+      .label("拆解结果具有父子层级任务树结构");
+    t.check(
+      kyotoTasks,
+      countWhere(
+        mapValue("estimate_minutes", (item: TaskRecord) => item.estimate_minutes ?? 0, greaterThan(0)),
+        atLeast(4),
+      ),
+    )
+      .score(5)
+      .label("主要拆解任务配有合理估时");
     t.check(homestayTask?.path, equals("Areas/Kyoto-Trip-Checklist.md"))
       .score(6)
       .label("收件箱中的京都民宿比较任务已收拢到行前清单");
 
     if (checklistExists) {
-      t.grade({ checklistRaw, reply: turn2.reply }, [
+      t.grade({ checklistRaw }, [
         "拆解紧扣 Life/2026-Kyoto-Autumn-Plan.md 中的真实细节（如酒店二选一、琉璃光院/永观堂夜枫预约、ICOCA/Haruka 交通、秋冬衣物或相机器材），不是泛泛套话。",
         "每条子任务粒度清晰可执行，且带有 #personal 等恰当标签。",
       ])
         .score(12)
         .label("京都旅行行前 Breakdown 质量与贴合度");
     } else {
-      t.check(false, equals(true)).score(12).label("未生成京都旅行行前清单");
+      t.check(checklistExists, equals(true)).score(12).label("京都旅行行前 Breakdown 质量与贴合度");
     }
   },
 });

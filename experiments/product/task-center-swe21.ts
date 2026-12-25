@@ -1,13 +1,20 @@
 import { defineExperiment } from "niceeval";
 import { codexAgent } from "niceeval/adapter";
-import { CODEX_VERSION, taskCenterLargeSandbox } from "../../evals/sandbox.ts";
+import {
+  BLOCK_GITHUB_EGRESS,
+  CODEX_CONFIG_FILE,
+  CODEX_VERSION,
+  taskCenterLargeSandbox,
+} from "../../evals/sandbox.ts";
 
 export default defineExperiment({
   displayName: "Obsidian + Task Center · SWE-2.1",
   description: "实验组（真实 Obsidian + Task Center · SWE-2.1 · 413 篇笔记 / 669 条任务）",
   adapter: codexAgent({
     version: CODEX_VERSION,
+    configFile: CODEX_CONFIG_FILE,
     skills: [{ kind: "local", path: "skills/obsidian-task-center" }],
+    before: [BLOCK_GITHUB_EGRESS],
   }),
   model: "devin/swe-2-1",
   attempts: 1,

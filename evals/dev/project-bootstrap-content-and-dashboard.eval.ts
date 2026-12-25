@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
-import { and, atLeast, equals, includes, isDefined, mapValue, pattern, some } from "niceeval/expect";
+import { and, atLeast, equals, hasLength, includes, isDefined, mapValue, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -18,31 +17,24 @@ interface QueryPresetSummary {
 export default defineScoreEval({
   description:
     "项目启动与任务拆解（Breakdown）：新建项目笔记、拆出三层任务树、收拢收件箱旧待办并搭建「离线同步专班」视图",
-  tags: ["content-creation", "breakdown", "nesting", "query-dsl", "uid", "simulated-user"],
+  tags: ["content-creation", "breakdown", "nesting", "query-dsl", "uid"],
   diff: { ignore: OBSIDIAN_DIFF_IGNORE },
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
     const epicDeadline = d.shift("2026-06-15");
     const apiDeadline = d.shift("2026-06-05");
-    const session = sessionEvidence();
 
-    const turn = await session.record(
-      t.send(
-        "启动 Q3 离线同步引擎项目，把项目笔记、一期任务拆解、收件箱相关旧待办收拢和离线同步专班视图一起建好。",
-        {
-          user: [
-            "新建 Projects/Q3-Offline-Sync.md，frontmatter 带 tags（project、offline-sync）、owner: [[Alice-Chen]]、status: active，正文交代背景并引用 [[SQLite-WAL-Mode]] 和 [[Mobile-2.0]]。",
-            `三层任务树：顶层史诗 Q3 离线同步引擎一期（#work #backend，排期 ${d.nextWed}，截止 ${epicDeadline}，估时 180 分钟，分配持久编号告诉我）；`,
-            `3 个子任务：设计本地 SQLite 变更日志表（#backend，60m）、实现增量拉取与冲突检测接口（#backend，截止 ${apiDeadline}，90m）、编写弱网断连恢复集成测试（#ops，45m）；`,
-            "变更日志表下挂孙子任务验证 WAL 并发读写锁超时阈值（30m）。",
-            "把收件箱里对齐 Q3 移动端离线同步路线图那条任务收拢到该史诗下。",
-            "离线同步专班视图采用上下两栏列表：上栏离线待办（未完成且标题含离线），下栏近期后端交付（已完成且带 #backend），建完跑一下报两栏命中数。只回答被问到的事。",
-          ].join(" "),
-        },
-      ),
+    const turn = await t.send(
+      [
+        "启动 Q3 离线同步引擎项目：新建 Projects/Q3-Offline-Sync.md，YAML frontmatter 带 tags（project、offline-sync）、owner: [[Alice-Chen]]、status: active，正文交代背景并引用 [[SQLite-WAL-Mode]] 和 [[Mobile-2.0]]。",
+        `在文档里建一棵三层任务树：顶层史诗「Q3 离线同步引擎一期」（#work #backend，排期下周三 ${d.nextWed}，截止 ${epicDeadline}，估时 180 分钟，分配持久编号告诉我）；`,
+        `下挂 3 个子任务：「设计本地 SQLite 变更日志表」（#backend，估时 60 分钟）、「实现增量拉取与冲突检测接口」（#backend，截止 ${apiDeadline}，估时 90 分钟）、「编写弱网断连恢复集成测试」（#ops，估时 45 分钟）；`,
+        "在「设计本地 SQLite 变更日志表」下挂孙子任务「验证 WAL 并发读写锁超时阈值」（估时 30 分钟）。",
+        "把 Inbox.md 里对齐 Q3 移动端离线同步路线图那条任务收拢到该史诗下。",
+        "另外在 Task Center 建一个自定义视图「离线同步专班」，采用上下两栏列表：上栏「离线待办」（未完成且标题含「离线」），下栏「近期后端交付」（已完成且带 #backend），建完跑一下告诉我两栏命中数。",
+      ].join(""),
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     const listRes = await t.sandbox.runCommandOrThrow("obsidian", [...LIST_ALL_TASKS_ARGS]);
     const tasks = parseTasksJson(listRes.stdout);
@@ -162,8 +154,8 @@ export default defineScoreEval({
     const syncView = views.find((v) => v.name === "离线同步专班");
     t.check(syncView, isDefined()).score(6).label("成功创建自定义视图「离线同步专班」");
 
-    let offlineTitles: string[] = [];
-    let backendDoneCount = 0;
+    let offlineTitles: string[] | undefined;
+    let backendDoneTitles: string[] | undefined;
     if (syncView) {
       const runRes = await t.sandbox.runCommandOrThrow("obsidian", [
         "task-center:query-run",
@@ -175,13 +167,15 @@ export default defineScoreEval({
       };
       const offlineArea = runJson.areas?.find((a) => a.title?.includes("离线待办")) ?? runJson.areas?.[0];
       const backendDoneArea = runJson.areas?.find((a) => a.title?.includes("近期后端交付")) ?? runJson.areas?.[1];
-      offlineTitles = (offlineArea?.model?.tasks ?? []).map((x) => x.title);
-      backendDoneCount = backendDoneArea?.model?.tasks?.length ?? 0;
+      offlineTitles = offlineArea?.model?.tasks?.map((x) => x.title);
+      backendDoneTitles = backendDoneArea?.model?.tasks?.map((x) => x.title);
     }
 
-    t.check(offlineTitles, some(includes("Q3 离线同步引擎一期")))
+    t.check(offlineTitles ?? [], some(includes("Q3 离线同步引擎一期")))
       .score(4)
       .label("「离线待办」视图命中新建史诗任务");
-    t.check(backendDoneCount, atLeast(10)).score(4).label("「近期后端交付」视图命中已完成 #backend 任务");
+    t.check(backendDoneTitles ?? [], hasLength(atLeast(10)))
+      .score(4)
+      .label("「近期后端交付」视图命中已完成 #backend 任务");
   },
 });

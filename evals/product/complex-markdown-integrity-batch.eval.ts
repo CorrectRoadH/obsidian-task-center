@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { and, equals, includes, isDefined, mapValue, not, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import {
   evalDates,
   findTask,
@@ -18,19 +17,13 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    await session.record(
-      t.send(
-        "修改 Projects/Platform-Infra.md 里的三条任务：轮换内部 mTLS 根证书改名为轮换内部 mTLS 根证书与中级 CA 并改期到下周五；升级负载均衡 TLS 套件配置去掉 #work 只留 #work/infra；升级数据库驱动子树最底层的导出 p99 火焰图归档估时改为 30 分钟。",
-      ),
+    await t.send(
+      `修改 Projects/Platform-Infra.md 里的三条任务：轮换内部 mTLS 根证书改名为轮换内部 mTLS 根证书与中级 CA 并改期到下周五（${d.nextFri}）；升级负载均衡 TLS 套件配置去掉 #work 只留 #work/infra；升级数据库驱动子树最底层的导出 p99 火焰图归档估时改为 30 分钟。`,
     );
-    await session.record(
-      t.send(
-        "继续调整三处：Projects/Edge-CDN.md 里的核对缓存失效 Webhook 重试退避参数单独改期到明天；Projects/Payment-Risk.md 里的排查风控特征缓存击穿偶发超时清空截止日期并加 #p0；Areas/DevOps-Runbook.md 里的核对下周值班排班表与告警分流改名为核对下周值班排班表与升级路径。",
-      ),
+    await t.send(
+      "继续调整三处：Projects/Edge-CDN.md 里的核对缓存失效 Webhook 重试退避参数单独改期到明天；Projects/Payment-Risk.md 里的排查风控特征缓存击穿偶发超时清空截止日期并加 #p0；Areas/DevOps-Runbook.md 里的核对下周值班排班表与告警分流改名为核对下周值班排班表与升级路径。",
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin([

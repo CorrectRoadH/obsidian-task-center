@@ -1,7 +1,6 @@
 import { defineScoreEval } from "niceeval";
 import { equals, includes } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
-import { sessionEvidence } from "../session-evidence.ts";
 import { evalDates, findTask, parseVaultSnapshot, VAULT_SNAPSHOT_SHELL_CMD } from "../vault.ts";
 
 export default defineScoreEval({
@@ -12,20 +11,15 @@ export default defineScoreEval({
   async test(t) {
     const today = (await t.sandbox.runCommandOrThrow("date", ["+%F"])).stdout.trim();
     const d = evalDates(today);
-    const session = sessionEvidence();
 
-    const turn1 = await session.record(
-      t.send(
-        "梳理一下搜索项目 Sprint 20 以及全库逾期和今日待办。今天最多安排 3 小时，先给今明排期建议，暂时不要改文件。",
-      ),
+    const turn1 = await t.send(
+      "梳理一下搜索项目 Sprint 20 以及全库逾期和今日待办。今天最多安排 3 小时，先给今明排期建议，暂时不要改文件。",
     );
     turn1.sandbox.noChanges().gate().label("第一轮先理思路不改文件");
     t.check(turn1.reply, includes("登录态刷新竞态")).score(10).label("第一轮识别逾期高优任务「修复登录态刷新竞态」");
 
-    await session.record(
-      t.send(
-        "只调整搜索项目：修复登录态刷新竞态排今天，评审搜索排序 PR 保持今天；实现导出 CSV 功能排今天，拆出两条子任务：编写 CSV 导出单测（30 分钟）和更新导出接口文档（20 分钟）；调研新图表库排下周一；兼容 IE11 样式补丁放弃。",
-      ),
+    await t.send(
+      `只调整搜索项目：修复登录态刷新竞态排今天，评审搜索排序 PR 保持今天；实现导出 CSV 功能排今天，拆出两条子任务：编写 CSV 导出单测（30 分钟）和更新导出接口文档（20 分钟）；调研新图表库排下周一（${d.nextMon}）；兼容 IE11 样式补丁放弃。`,
     );
 
     const midTasks = await parseVaultSnapshot(await t.sandbox.runShell(VAULT_SNAPSHOT_SHELL_CMD));
@@ -48,12 +42,9 @@ export default defineScoreEval({
       .label("二轮：拆出导出文档子任务（20m）");
     t.check(midIe?.status, equals("dropped")).score(5).label("二轮：IE11 补丁标为放弃");
 
-    await session.record(
-      t.send(
-        "临时加了复盘会，今天时间不够了：把实现导出 CSV 功能推到下周一，编写 CSV 导出单测单独留今天，更新导出接口文档跟随父任务；兼容 IE11 样式补丁撤回为未完成并排到下周三；评审搜索排序 PR 标记完成，实际耗时 50 分钟。",
-      ),
+    await t.send(
+      `临时加了复盘会，今天时间不够了：把实现导出 CSV 功能推到下周一（${d.nextMon}），编写 CSV 导出单测单独留今天，更新导出接口文档跟随父任务；兼容 IE11 样式补丁撤回为未完成并排到下周三（${d.nextWed}）；评审搜索排序 PR 标记完成，实际耗时 50 分钟。`,
     );
-    t.note("会话效率", session.efficiency(t.usage.totalTokens));
 
     t.sandbox
       .changedOnlyWithin(["Projects/Search-Engine.md"])

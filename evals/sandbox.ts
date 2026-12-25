@@ -27,6 +27,25 @@ const OBSIDIAN_DEB_URL = `https://github.com/obsidianmd/obsidian-releases/releas
 const RELEASE_REPO = "CorrectRoadH/obsidian-task-center";
 
 export const CODEX_VERSION = "0.178.0";
+export const CODEX_CONFIG_FILE = "evals/codex.toml";
+
+/**
+ * 在 agent 安装（含历史版本 Release 与 Repo Skill）完成后、Agent 启动前屏蔽 GitHub 出口，
+ * 防止沙箱内模型直接 curl 公开仓库的评测源码或基线偷读 SKILL.md，同时保持模型推理网关可达。
+ */
+export const BLOCK_GITHUB_EGRESS = shell(
+  [
+    "set -eu",
+    'if ! grep -q "niceeval-block-github" /etc/hosts; then',
+    "  cat >> /etc/hosts <<'EOF'",
+    "# niceeval-block-github",
+    "127.0.0.1 github.com api.github.com raw.githubusercontent.com codeload.github.com objects.githubusercontent.com",
+    "::1 github.com api.github.com raw.githubusercontent.com codeload.github.com objects.githubusercontent.com",
+    "EOF",
+    "fi",
+  ].join("\n"),
+  { user: "root" },
+);
 
 function createObsidianBaseSandbox() {
   return instaboxSandbox({
