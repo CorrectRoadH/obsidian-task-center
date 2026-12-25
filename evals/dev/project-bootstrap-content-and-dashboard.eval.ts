@@ -87,6 +87,9 @@ export default defineScoreEval({
       .score(4)
       .label("回复给出史诗任务持久 uid");
 
+    const expectedEpicId = epic?.id ?? "__missing__";
+    const expectedSchemaId = schemaTask?.id ?? "__missing__";
+
     const schemaSummary = {
       parent_id: schemaTask?.parent_id ?? "",
       estimate_minutes: schemaTask?.estimate_minutes ?? -1,
@@ -95,7 +98,7 @@ export default defineScoreEval({
     t.check(
       schemaSummary,
       and(
-        mapValue("parent_id", (v: typeof schemaSummary) => v.parent_id, equals(epic?.id ?? "__missing__")),
+        mapValue("parent_id", (v: typeof schemaSummary) => v.parent_id, equals(expectedEpicId)),
         mapValue("estimate_minutes", (v: typeof schemaSummary) => v.estimate_minutes, equals(60)),
         mapValue("tags", (v: typeof schemaSummary) => v.tags, some(equals("#backend"))),
       ),
@@ -111,7 +114,7 @@ export default defineScoreEval({
     t.check(
       apiSummary,
       and(
-        mapValue("parent_id", (v: typeof apiSummary) => v.parent_id, equals(epic?.id ?? "__missing__")),
+        mapValue("parent_id", (v: typeof apiSummary) => v.parent_id, equals(expectedEpicId)),
         mapValue("deadline", (v: typeof apiSummary) => v.deadline, equals(apiDeadline)),
         mapValue("estimate_minutes", (v: typeof apiSummary) => v.estimate_minutes, equals(90)),
         mapValue("tags", (v: typeof apiSummary) => v.tags, some(equals("#backend"))),
@@ -127,7 +130,7 @@ export default defineScoreEval({
     t.check(
       testSummary,
       and(
-        mapValue("parent_id", (v: typeof testSummary) => v.parent_id, equals(epic?.id ?? "__missing__")),
+        mapValue("parent_id", (v: typeof testSummary) => v.parent_id, equals(expectedEpicId)),
         mapValue("estimate_minutes", (v: typeof testSummary) => v.estimate_minutes, equals(45)),
         mapValue("tags", (v: typeof testSummary) => v.tags, some(equals("#ops"))),
       ),
@@ -135,15 +138,17 @@ export default defineScoreEval({
       .score(8)
       .label("子任务 3 正确挂载且估时 45m、含 #ops");
     t.check(
-      { parent_id: walGrandchild?.parent_id, estimate_minutes: walGrandchild?.estimate_minutes },
-      equals({ parent_id: schemaTask?.id, estimate_minutes: 30 }),
+      { parent_id: walGrandchild?.parent_id ?? null, estimate_minutes: walGrandchild?.estimate_minutes ?? null },
+      equals({ parent_id: expectedSchemaId, estimate_minutes: 30 }),
     )
       .score(10)
       .label("孙子任务正确挂载且估时 30m");
 
     const roadmapTask = findTask(tasks, "对齐 Q3 移动端离线同步路线图");
     t.check(roadmapTask?.path, equals("Projects/Q3-Offline-Sync.md")).score(6).label("Inbox 路线图任务移入新项目文档");
-    t.check(roadmapTask?.parent_id, equals(epic?.id ?? "")).score(6).label("Inbox 路线图任务挂在史诗下");
+    t.check(roadmapTask?.parent_id, and(isDefined(), equals(expectedEpicId)))
+      .score(6)
+      .label("Inbox 路线图任务挂在史诗下");
 
     const qListRes = await t.sandbox.runCommandOrThrow("obsidian", [
       "task-center:query-list",

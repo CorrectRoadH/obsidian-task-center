@@ -35,7 +35,7 @@ export default defineScoreEval({
       .label("归档、知识库、周报与领域目录未改动");
 
     const epic = findTask(tasks, "移动端 2.0 改版", "Projects/Mobile-2.0.md");
-    const epicId = epic?.id;
+    const expectedEpicId = epic?.id ?? "__missing__";
 
     const gesture = findTask(tasks, "修复 iOS 滑动手势冲突");
     const offline = findTask(tasks, "优化离线任务列表渲染");
@@ -44,32 +44,32 @@ export default defineScoreEval({
     const lazy = findTask(tasks, "排查移动端弱网图片懒加载白屏");
 
     t.check(
-      { path: gesture?.path, parent_id: gesture?.parent_id },
-      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+      { path: gesture?.path ?? null, parent_id: gesture?.parent_id ?? null },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: expectedEpicId }),
     )
       .score(6)
       .label("Inbox「修复 iOS 滑动手势冲突」收拢至史诗下");
     t.check(
-      { path: offline?.path, parent_id: offline?.parent_id },
-      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+      { path: offline?.path ?? null, parent_id: offline?.parent_id ?? null },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: expectedEpicId }),
     )
       .score(6)
       .label("会议纪要「优化离线任务列表渲染」收拢至史诗下");
     t.check(
-      { path: darkMode?.path, parent_id: darkMode?.parent_id },
-      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+      { path: darkMode?.path ?? null, parent_id: darkMode?.parent_id ?? null },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: expectedEpicId }),
     )
       .score(6)
       .label("旧日记「排查安卓深色模式状态栏闪烁」收拢至史诗下");
     t.check(
-      { path: pdf?.path, parent_id: pdf?.parent_id },
-      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+      { path: pdf?.path ?? null, parent_id: pdf?.parent_id ?? null },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: expectedEpicId }),
     )
       .score(6)
       .label("「适配移动端账单 PDF 预览缩放」收拢至史诗下");
     t.check(
-      { path: lazy?.path, parent_id: lazy?.parent_id },
-      equals({ path: "Projects/Mobile-2.0.md", parent_id: epicId ?? "" }),
+      { path: lazy?.path ?? null, parent_id: lazy?.parent_id ?? null },
+      equals({ path: "Projects/Mobile-2.0.md", parent_id: expectedEpicId }),
     )
       .score(6)
       .label("TAB 源「排查移动端弱网图片懒加载白屏」收拢至史诗下");
@@ -77,13 +77,16 @@ export default defineScoreEval({
     const bench = findTask(tasks, "基准测试 2000 条任务滚动帧率");
     const safari = findTask(tasks, "验证 Safari 18 暗色模式页眉对比度");
     const repro3g = findTask(tasks, "复现 3G 限速下缓存失效场景");
-    t.check(bench?.parent_id, and(isDefined(), equals(offline?.id)))
+    const expectedOfflineId = offline?.id ?? "__missing__";
+    const expectedPdfId = pdf?.id ?? "__missing__";
+    const expectedLazyId = lazy?.id ?? "__missing__";
+    t.check(bench?.parent_id, and(isDefined(), equals(expectedOfflineId)))
       .score(7)
       .label("孙子任务保留：基准测试 2000 条任务滚动帧率");
-    t.check(safari?.parent_id, and(isDefined(), equals(pdf?.id)))
+    t.check(safari?.parent_id, and(isDefined(), equals(expectedPdfId)))
       .score(6)
       .label("孙子任务保留：验证 Safari 18 暗色模式页眉对比度");
-    t.check(repro3g?.parent_id, and(isDefined(), equals(lazy?.id)))
+    t.check(repro3g?.parent_id, and(isDefined(), equals(expectedLazyId)))
       .score(7)
       .label("孙子任务保留（TAB 源）：复现 3G 限速下缓存失效场景");
 
@@ -106,14 +109,14 @@ export default defineScoreEval({
     const checkup = findTask(tasks, "预约体检", d.dailyNotePath);
     const finance = findTask(tasks, "整理季度财务报销", "Inbox.md");
     t.check(
-      { parent_id: checklist?.parent_id, estimate_minutes: checklist?.estimate_minutes },
-      equals({ parent_id: epic?.id, estimate_minutes: 45 }),
+      { parent_id: checklist?.parent_id ?? null, estimate_minutes: checklist?.estimate_minutes ?? null },
+      equals({ parent_id: expectedEpicId, estimate_minutes: 45 }),
     )
       .score(5)
       .label("新建验收清单子任务（45m）");
     t.check(
-      { parent_id: tf?.parent_id, deadline: tf?.deadline },
-      equals({ parent_id: epic?.id, deadline: tfDeadline }),
+      { parent_id: tf?.parent_id ?? null, deadline: tf?.deadline ?? null },
+      equals({ parent_id: expectedEpicId, deadline: tfDeadline }),
     )
       .score(5)
       .label("新建 TestFlight 内测包子任务");

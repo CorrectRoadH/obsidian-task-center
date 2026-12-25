@@ -1,5 +1,5 @@
 import { defineScoreEval } from "niceeval";
-import { equals, includes, isDefined, not, pattern, some } from "niceeval/expect";
+import { and, equals, includes, isDefined, not, pattern, some } from "niceeval/expect";
 import { OBSIDIAN_DIFF_IGNORE } from "../sandbox.ts";
 import {
   evalDates,
@@ -41,13 +41,16 @@ export default defineScoreEval({
     const bench = findTask(tasks, "基准测试 2000 条任务滚动帧率");
     const darkMode = findTask(tasks, "排查安卓深色模式状态栏闪烁");
 
+    const expectedEpicId = epic?.id ?? "__missing__";
+    const expectedOfflineId = offline?.id ?? "__missing__";
+
     t.check(gesture?.path, equals("Projects/Mobile-2.0.md")).score(6).label("Inbox 手势任务移入 Mobile-2.0.md");
-    t.check(gesture?.parent_id, equals(epic?.id ?? "")).score(6).label("手势任务挂在史诗下");
+    t.check(gesture?.parent_id, and(isDefined(), equals(expectedEpicId))).score(6).label("手势任务挂在史诗下");
     t.check(offline?.path, equals("Projects/Mobile-2.0.md")).score(6).label("会议纪要离线渲染任务移入 Mobile-2.0.md");
-    t.check(offline?.parent_id, equals(epic?.id ?? "")).score(6).label("离线渲染任务挂在史诗下");
-    t.check(bench?.parent_id, equals(offline?.id ?? "")).score(7).label("孙子任务随子树完整保留");
+    t.check(offline?.parent_id, and(isDefined(), equals(expectedEpicId))).score(6).label("离线渲染任务挂在史诗下");
+    t.check(bench?.parent_id, and(isDefined(), equals(expectedOfflineId))).score(7).label("孙子任务随子树完整保留");
     t.check(darkMode?.path, equals("Projects/Mobile-2.0.md")).score(6).label("旧日记安卓深色模式任务移入 Mobile-2.0.md");
-    t.check(darkMode?.parent_id, equals(epic?.id ?? "")).score(6).label("安卓深色模式任务挂在史诗下");
+    t.check(darkMode?.parent_id, and(isDefined(), equals(expectedEpicId))).score(6).label("安卓深色模式任务挂在史诗下");
 
     const scheduledMobile = findTask(tasks, "移动端主题色板定稿", "Projects/Mobile-2.0.md");
     const archivedMobile = findTask(tasks, "兼容 Android 9 底部导航栏", "Archive/2025-Mobile-1.0-Launch.md");
@@ -68,14 +71,14 @@ export default defineScoreEval({
     const checklist = findTask(tasks, "编写移动端交互验收清单", "Projects/Mobile-2.0.md");
     const tf = findTask(tasks, "提交 TestFlight 内测包", "Projects/Mobile-2.0.md");
     t.check(
-      { parent_id: checklist?.parent_id, estimate_minutes: checklist?.estimate_minutes },
-      equals({ parent_id: epic?.id, estimate_minutes: 45 }),
+      { parent_id: checklist?.parent_id ?? null, estimate_minutes: checklist?.estimate_minutes ?? null },
+      equals({ parent_id: expectedEpicId, estimate_minutes: 45 }),
     )
       .score(5)
       .label("新建验收清单子任务（45m）");
     t.check(
-      { parent_id: tf?.parent_id, deadline: tf?.deadline },
-      equals({ parent_id: epic?.id, deadline: tfDeadline }),
+      { parent_id: tf?.parent_id ?? null, deadline: tf?.deadline ?? null },
+      equals({ parent_id: expectedEpicId, deadline: tfDeadline }),
     )
       .score(5)
       .label("新建 TestFlight 子任务");

@@ -57,10 +57,12 @@ export default defineScoreEval({
     const poolTest = findTask(tasks, "压测新连接池在峰值流量下的尾延迟", "Projects/Platform-Infra.md");
     const flame = findTask(tasks, "导出 p99 火焰图归档", "Projects/Platform-Infra.md");
     const apiDb = findTask(tasks, "升级数据库驱动", "Projects/API-Gateway.md");
-    t.check(poolTest?.parent_id, and(isDefined(), equals(infraDb?.id)))
+    const expectedInfraDbId = infraDb?.id ?? "__missing__";
+    const expectedPoolTestId = poolTest?.id ?? "__missing__";
+    t.check(poolTest?.parent_id, and(isDefined(), equals(expectedInfraDbId)))
       .score(5)
       .label("TAB 二级子任务父子链完整");
-    t.check(flame?.parent_id, and(isDefined(), equals(poolTest?.id)))
+    t.check(flame?.parent_id, and(isDefined(), equals(expectedPoolTestId)))
       .score(5)
       .label("TAB 三级孙子任务父子链完整");
     t.check(flame?.estimate_minutes, equals(30)).score(6).label("孙子任务估时更新为 30m");
@@ -68,8 +70,9 @@ export default defineScoreEval({
 
     const brotli = findTask(tasks, "优化静态资源 Brotli 预压缩流水线", "Projects/Edge-CDN.md");
     const webhook = findTask(tasks, "核对缓存失效 Webhook 重试退避参数", "Projects/Edge-CDN.md");
+    const expectedBrotliId = brotli?.id ?? "__missing__";
     t.check(brotli?.scheduled, equals(d.today)).score(5).label("Edge-CDN 父任务保持今天");
-    t.check(webhook?.parent_id, and(isDefined(), equals(brotli?.id)))
+    t.check(webhook?.parent_id, and(isDefined(), equals(expectedBrotliId)))
       .score(5)
       .label("跨说明列表子任务父子链完整");
     t.check(webhook?.scheduled, equals(d.tomorrow)).score(6).label("子任务独立改期到明天");

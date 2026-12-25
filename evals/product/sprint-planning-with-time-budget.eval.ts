@@ -27,16 +27,17 @@ export default defineScoreEval({
     const midTest = findTask(midTasks, "编写 CSV 导出单测", "Projects/Search-Engine.md");
     const midDoc = findTask(midTasks, "更新导出接口文档", "Projects/Search-Engine.md");
     const midIe = findTask(midTasks, "兼容 IE11 样式补丁", "Projects/Search-Engine.md");
+    const expectedMidCsvId = midCsv?.id ?? "__missing__";
     t.check(midCsv?.scheduled, equals(d.today)).score(6).label("二轮：导出 CSV 排今天");
     t.check(
-      { parent_id: midTest?.parent_id, estimate_minutes: midTest?.estimate_minutes },
-      equals({ parent_id: midCsv?.id, estimate_minutes: 30 }),
+      { parent_id: midTest?.parent_id ?? null, estimate_minutes: midTest?.estimate_minutes ?? null },
+      equals({ parent_id: expectedMidCsvId, estimate_minutes: 30 }),
     )
       .score(7)
       .label("二轮：拆出 CSV 单测子任务（30m）");
     t.check(
-      { parent_id: midDoc?.parent_id, estimate_minutes: midDoc?.estimate_minutes },
-      equals({ parent_id: midCsv?.id, estimate_minutes: 20 }),
+      { parent_id: midDoc?.parent_id ?? null, estimate_minutes: midDoc?.estimate_minutes ?? null },
+      equals({ parent_id: expectedMidCsvId, estimate_minutes: 20 }),
     )
       .score(7)
       .label("二轮：拆出导出文档子任务（20m）");
@@ -60,16 +61,20 @@ export default defineScoreEval({
     const chartTask = findTask(finalTasks, "调研新图表库", "Projects/Search-Engine.md");
     const ieTask = findTask(finalTasks, "兼容 IE11 样式补丁", "Projects/Search-Engine.md");
 
+    const expectedCsvParentId = csvParent?.id ?? "__missing__";
     t.check(csvParent?.scheduled, equals(d.nextMon)).score(7).label("三轮：CSV 父任务推到下周一");
     t.check(
-      { parent_id: csvTest?.parent_id, scheduled: csvTest?.scheduled },
-      equals({ parent_id: csvParent?.id, scheduled: d.today }),
+      { parent_id: csvTest?.parent_id ?? null, scheduled: csvTest?.scheduled ?? null },
+      equals({ parent_id: expectedCsvParentId, scheduled: d.today }),
     )
       .score(7)
       .label("三轮：单测子任务独立留今天");
     t.check(
-      { parent_id: csvDoc?.parent_id, effectiveScheduled: csvDoc?.effectiveScheduled ?? csvDoc?.scheduled },
-      equals({ parent_id: csvParent?.id, effectiveScheduled: d.nextMon }),
+      {
+        parent_id: csvDoc?.parent_id ?? null,
+        effectiveScheduled: csvDoc?.effectiveScheduled ?? csvDoc?.scheduled ?? null,
+      },
+      equals({ parent_id: expectedCsvParentId, effectiveScheduled: d.nextMon }),
     )
       .score(6)
       .label("三轮：文档子任务继承下周一");
